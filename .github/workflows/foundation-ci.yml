@@ -23,3 +23,18 @@ jobs:
       - run: npx --no-install next typegen
       - run: npx --no-install tsc --noEmit
       - run: npm run build
+      - name: Install browser QA runner
+        run: |
+          npm install --prefix "$RUNNER_TEMP/gh-browser" --no-save --package-lock=false --ignore-scripts playwright@1.58.2
+          "$RUNNER_TEMP/gh-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Foundation browser smoke tests
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/gh-browser/node_modules/playwright
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/gh-foundation.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:3000/foundation >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/foundation-browser-qa.cjs
