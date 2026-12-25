@@ -28,7 +28,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
         }
         await page.addScriptTag({ path: process.env.AXE_SCRIPT });
         const audit = await page.evaluate(() =>
-          window.axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }),
+          window.axe.run({
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+          }),
         );
         results.push({ width, height, theme, violations: audit.violations });
         await page.screenshot({ path: `${output}/${width}-${theme}.png`, fullPage: true, animations: "disabled" });

@@ -12,7 +12,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="gh-shell" data-collapsed={collapsed} data-mobile-open={mobileOpen}>
-      <a className="gh-skip" href="#gh-main">Siirry sisältöön</a>
+      <a className="gh-skip" href="#gh-main">
+        Siirry sisältöön
+      </a>
       <aside className="gh-sidebar" id="gh-sidebar">
         <a aria-label="GhoulHouse OS" className="gh-brand" href="/foundation">
           <span className="gh-brand-short">GH</span>
@@ -59,7 +61,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <span className="gh-workspace-label text-sm font-medium">Sisäinen työtila</span>
           <ThemeToggle />
         </header>
-        <main className="min-w-0 p-4 sm:p-8" id="gh-main" tabIndex={-1}>{children}</main>
+        <main className="min-w-0 p-4 sm:p-8" id="gh-main" tabIndex={-1}>
+          {children}
+        </main>
       </div>
     </div>
   );
