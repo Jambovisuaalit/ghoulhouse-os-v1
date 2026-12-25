@@ -17,12 +17,12 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:17
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
           POSTGRES_DB: gh_rbac_fixture
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
-          - 5432:5432
+          - 127.0.0.1:5432:5432
         options: >-
           --health-cmd "pg_isready -U postgres -d gh_rbac_fixture"
           --health-interval 5s
@@ -45,3 +45,49 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
       - name: Server guard tests
         run: node --experimental-strip-types --test supabase/tests/rbac/authorization.test.mjs
+
+  migration_name:
+    name: Generate Supabase CLI migration candidate name
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate locally in an empty runner directory
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          mkdir gh-rbac-cli
+          cd gh-rbac-cli
+          npm exec --yes --package=supabase@2.81.3 -- supabase --version
+          npm exec --yes --package=supabase@2.81.3 -- supabase init --help
+          npm exec --yes --package=supabase@2.81.3 -- supabase init
+          npm exec --yes --package=supabase@2.81.3 -- supabase migration new --help
+          npm exec --yes --package=supabase@2.81.3 -- supabase migration new gh_os_rbac_rls_foundation_v1
+          find supabase/migrations -maxdepth 1 -name '*.sql' -print
+  quality:
+    name: Application quality baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies
+        id: install
+        run: |
+          node --version
+          npm ci
+      - name: Lint
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: npm run lint
+      - name: TypeScript
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: npx --no-install tsc --noEmit
+      - name: Dependency audit
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: npm audit --audit-level=high
+      - name: Production build (local runner only)
+        if: steps.install.outcome == 'success' && !cancelled()
+        run: npm run build

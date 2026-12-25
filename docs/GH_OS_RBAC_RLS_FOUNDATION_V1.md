@@ -36,3 +36,9 @@ Node tests (12) validate pure server guard behavior with fake clients. The CI jo
 - https://supabase.com/docs/guides/api/securing-your-api
 - https://supabase.com/docs/guides/deployment/database-migrations
 - https://github.com/Jambovisuaalit/ghoulhouse-os-v1/compare/main...feat/auth-security-v1
+
+## Verification evidence — initial commit
+- GitHub Actions push run 51860611683: success; PostgreSQL 17.12: 120 passing assertions; local server guard: 12/12. PR run 51860633639: success.
+- https://github.com/Jambovisuaalit/ghoulhouse-os-v1/actions/runs/51860611683
+- https://github.com/Jambovisuaalit/ghoulhouse-os-v1/actions/runs/51860633639
+- Database service isolated to CI; the next workflow revision pins the verified image digest and binds the test port to loopback. Full Supabase SSR/REST/E2E still unverified.
