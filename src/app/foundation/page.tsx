@@ -6,9 +6,7 @@ export default function FoundationPage() {
       <header className="border-b border-[#E6DFD5] pb-5">
         <p className="text-sm font-medium text-[#C9282D]">KEHITYSYMPÄRISTÖ</p>
         <h1 className="mt-2 text-3xl font-bold">Työpöytä</h1>
-        <p className="mt-2 text-sm">
-          Käyttöliittymän tekninen perusta. Ei asiakasdataa tai aktiivisia integraatioita.
-        </p>
+        <p className="mt-2 text-sm">Käyttöliittymän tekninen perusta. Ei asiakasdataa tai aktiivisia integraatioita.</p>
       </header>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {sections.map((section, index) => (
