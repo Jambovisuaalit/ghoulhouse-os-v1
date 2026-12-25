@@ -1,0 +1,47 @@
+name: GH RBAC Foundation Check
+on:
+  push:
+    branches: [feat/rbac-rls-foundation-v1]
+  pull_request:
+    paths:
+      - 'supabase/migration-drafts/GH_OS_RBAC_RLS_FOUNDATION_V1.sql'
+      - 'supabase/tests/rbac/**'
+      - 'src/lib/auth/authorization*'
+      - '.github/workflows/gh-rbac-foundation-check.yml'
+permissions:
+  contents: read
+jobs:
+  isolated:
+    name: Isolated RBAC PostgreSQL and server guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: gh_rbac_fixture
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gh_rbac_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply only to disposable runner database and test policies
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: gh_rbac_fixture
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/postgres-auth-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migration-drafts/GH_OS_RBAC_RLS_FOUNDATION_V1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
+      - name: Server guard tests
+        run: node --experimental-strip-types --test supabase/tests/rbac/authorization.test.mjs
