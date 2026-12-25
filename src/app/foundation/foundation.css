@@ -166,3 +166,17 @@
     padding: 8px;
   }
 }
+
+.gh-skip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 50;
+  transform: translateY(-200%);
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  padding: 12px;
+}
+.gh-skip:focus {
+  transform: none;
+}
