@@ -15,29 +15,22 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(APP_CONFIG.url),
   applicationName: APP_CONFIG.name,
-  authors: [{ name: "Arham Khan", url: "https://github.com/arhamkhnz" }],
+  authors: [{ name: "GhoulHouse" }],
   title: APP_CONFIG.meta.title,
   description: APP_CONFIG.meta.description,
   openGraph: {
     type: "website",
     siteName: APP_CONFIG.name,
-    locale: "en_US",
-  },
-  twitter: {
-    card: "summary_large_image",
-    creator: "@arhamkhnz",
+    locale: "fi_FI",
   },
 };
-
-const kobbeToken = process.env.NEXT_PUBLIC_KOBBE_TOKEN?.trim();
-const gaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const { theme_mode, theme_preset, content_layout, navbar_style, sidebar_variant, sidebar_collapsible, font } =
     PREFERENCE_DEFAULTS;
   return (
     <html
-      lang="en"
+      lang="fi"
       data-theme-mode={theme_mode}
       data-theme-preset={theme_preset}
       data-content-layout={content_layout}
@@ -48,26 +41,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       suppressHydrationWarning
     >
       <head>
-        {/* Kobbe tracker */}
-        {kobbeToken && <script src="https://app.kobbe.io/tracker.js" data-token={kobbeToken} defer />}
-        {/* Google tag (gtag.js) */}
-        {gaId && (
-          <>
-            <script async src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`} />
-            <script
-              data-ga-id={gaId}
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: static Google tag initialization
-              dangerouslySetInnerHTML={{
-                __html: `
-                  window.dataLayer = window.dataLayer || [];
-                  function gtag(){dataLayer.push(arguments);}
-                  gtag('js', new Date());
-                  gtag('config', document.currentScript.dataset.gaId);
-                `,
-              }}
-            />
-          </>
-        )}
         {/* Applies theme and layout preferences on load to avoid flicker and unnecessary server rerenders. */}
         <ThemeBootScript />
       </head>
