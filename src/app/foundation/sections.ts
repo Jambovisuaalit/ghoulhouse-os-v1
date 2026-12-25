@@ -1,1 +1,15 @@
-export const sections = ["Työpöytä", "Myynti ja CRM", "Asiakkuudet", "Tuotanto", "Talous", "Asetukset"];
+export const sections = [
+  "Työpöytä",
+  "Myynti ja CRM",
+  "Markkinointi",
+  "Asiakkuudet",
+  "Tuotanto",
+  "Talous",
+  "Henkilöstö",
+  "Academy",
+  "Raportointi",
+  "Dokumentit",
+  "Legal & Compliance",
+  "AI ja automaatiot",
+  "Järjestelmänhallinta",
+];

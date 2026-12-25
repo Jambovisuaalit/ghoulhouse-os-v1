@@ -109,3 +109,60 @@
     grid-template-columns: 248px minmax(0, 1fr);
   }
 }
+
+.gh-brand {
+  font-family: var(--gh-font-brand), sans-serif;
+  font-size: 24px;
+  line-height: 32px;
+}
+.gh-title,
+.gh-panel h2 {
+  font-family: var(--gh-font-heading), sans-serif;
+}
+.gh-brand-short,
+.gh-desktop-toggle {
+  display: none;
+}
+.gh-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 24px;
+}
+.gh-nav-number {
+  flex-shrink: 0;
+  width: 28px;
+  font-size: 12px;
+}
+@media (max-width: 1023px) {
+  .gh-shell[data-mobile-open="false"] .gh-sidebar {
+    display: none;
+  }
+  .gh-workspace-label {
+    display: none;
+  }
+}
+@media (min-width: 1024px) {
+  .gh-desktop-toggle {
+    display: inline-flex;
+  }
+  .gh-mobile-toggle {
+    display: none;
+  }
+  .gh-shell[data-collapsed="true"] {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .gh-shell[data-collapsed="true"] .gh-sidebar {
+    padding: 12px 8px;
+  }
+  .gh-shell[data-collapsed="true"] .gh-brand-short {
+    display: inline;
+  }
+  .gh-shell[data-collapsed="true"] .gh-brand-full,
+  .gh-shell[data-collapsed="true"] .gh-nav-label {
+    display: none;
+  }
+  .gh-shell[data-collapsed="true"] .gh-nav-link {
+    padding: 8px;
+  }
+}

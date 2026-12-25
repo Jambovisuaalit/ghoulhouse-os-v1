@@ -1,3 +1,4 @@
+import { Panel, Status } from "./components";
 import { sections } from "./sections";
 
 export default function FoundationPage() {
@@ -10,11 +11,11 @@ export default function FoundationPage() {
       </header>
       <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {sections.map((section, index) => (
-          <section className="gh-panel scroll-mt-4" id={`module-${index}`} key={section}>
+          <Panel id={`module-${index}`} key={section}>
             <h2 className="text-lg font-semibold">{section}</h2>
-            <span className="gh-status mt-3">Suunnitteilla</span>
+            <Status>Suunnitteilla</Status>
             <p className="mt-3 text-sm">Moduulin toteutus odottaa hyväksyttyä määrittelyä.</p>
-          </section>
+          </Panel>
         ))}
       </div>
       <section className="gh-panel mt-6">
