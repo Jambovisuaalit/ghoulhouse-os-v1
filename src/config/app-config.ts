@@ -10,7 +10,6 @@ export const APP_CONFIG = {
   copyright: `© ${currentYear}, GhoulHouse OS.`,
   meta: {
     title: "GhoulHouse OS",
-    description:
-      "GhoulHousen sisäinen työtila.",
+    description: "GhoulHousen sisäinen työtila.",
   },
 };

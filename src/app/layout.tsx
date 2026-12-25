@@ -15,6 +15,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(APP_CONFIG.url),
   applicationName: APP_CONFIG.name,
+  robots: { index: false, follow: false },
   authors: [{ name: "GhoulHouse" }],
   title: APP_CONFIG.meta.title,
   description: APP_CONFIG.meta.description,
