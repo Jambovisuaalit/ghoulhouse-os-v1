@@ -1,0 +1,51 @@
+name: Template import and validation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/template-import.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and import pinned upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          SHA=465d29fa417045df4bad67e2ac7b15bb4ab04c81
+          git fetch --no-tags https://github.com/arhamkhnz/next-shadcn-admin-dashboard.git "$SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$SHA"
+          git cat-file -e "$SHA:LICENSE"
+          git cat-file -e "$SHA:package-lock.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c feat/template-bootstrap
+          git merge --allow-unrelated-histories --no-ff "$SHA" -m "Import pinned Studio Admin template"
+          git diff --exit-code "$SHA" HEAD -- . ':!.github/workflows/template-import.yml'
+          git branch develop
+          git push --atomic origin refs/heads/develop refs/heads/feat/template-bootstrap
+  validate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: arhamkhnz/next-shadcn-admin-dashboard
+          ref: 465d29fa417045df4bad67e2ac7b15bb4ab04c81
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npx --no-install biome ci .
+      - run: npx --no-install tsc --noEmit
+      - run: npm run build
