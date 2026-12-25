@@ -22,6 +22,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
       assert.equal(await links.count(), 6);
       for (let i = 0; i < 6; i++) {
         await links.nth(i).click();
+        await page.waitForURL(`**/foundation#module-${i}`, { timeout: 10000 });
         assert.equal(new URL(page.url()).hash, `#module-${i}`);
         assert.equal(await page.locator(`#module-${i}`).count(), 1);
       }
