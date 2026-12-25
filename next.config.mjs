@@ -6,11 +6,11 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      {
-        source: "/dashboard",
-        destination: "/dashboard/default",
-        permanent: false,
-      },
+      { source: "/", destination: "/foundation", permanent: false },
+      { source: "/dashboard/:path*", destination: "/foundation", permanent: false },
+      { source: "/auth/:path*", destination: "/foundation", permanent: false },
+      { source: "/chat/:path*", destination: "/foundation", permanent: false },
+      { source: "/mail/:path*", destination: "/foundation", permanent: false },
     ];
   },
 };
