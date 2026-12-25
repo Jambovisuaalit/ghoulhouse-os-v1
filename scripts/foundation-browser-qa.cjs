@@ -27,6 +27,14 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
         assert.equal(await page.locator(`#module-${i}`).count(), 1);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const theme = page.getByRole("button", { name: "Tumma tila" });
+      await theme.click();
+      await page.waitForFunction(() => document.documentElement.dataset.ghTheme === "dark");
+      assert.equal(await theme.getAttribute("aria-pressed"), "true");
+      await theme.click();
+      await page.waitForFunction(() => document.documentElement.dataset.ghTheme === "light");
+      await page.getByRole("searchbox", { name: "Haku (esikatselu)" }).fill("testi");
+      assert.equal(await page.getByRole("table").count(), 1);
       assert.deepEqual(errors, []);
       console.log(`PASS viewport ${width}x${height}`);
       await page.close();

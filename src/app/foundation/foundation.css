@@ -1,0 +1,111 @@
+.gh-shell {
+  --gh-ink: #111111;
+  --gh-red: #c9282d;
+  --gh-ghost: #f7f4ef;
+  --gh-bone: #e6dfd5;
+  --gh-success: #15803d;
+  --gh-warning: #b45309;
+  --gh-danger: #b91c1c;
+  --gh-info: #1d4ed8;
+  --gh-bg: var(--gh-ghost);
+  --gh-surface: #ffffff;
+  --gh-text: var(--gh-ink);
+  --gh-border: var(--gh-bone);
+  min-height: 100vh;
+  background: var(--gh-bg);
+  color: var(--gh-text);
+  font-size: 14px;
+  line-height: 22px;
+}
+[data-gh-theme="dark"] .gh-shell {
+  --gh-bg: #111111;
+  --gh-surface: #1c1c1c;
+  --gh-text: #fafafa;
+  --gh-border: #454545;
+  --gh-red: #ff777b;
+}
+.gh-sidebar {
+  background: var(--gh-ink);
+  color: #ffffff;
+  padding: 20px;
+}
+.gh-nav-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 6px;
+}
+.gh-nav-link:hover {
+  background: #333333;
+}
+.gh-topbar {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--gh-border);
+  background: var(--gh-surface);
+}
+.gh-page-header {
+  border-bottom: 1px solid var(--gh-border);
+  padding-bottom: 20px;
+}
+.gh-eyebrow {
+  color: var(--gh-red);
+  font-weight: 600;
+}
+.gh-title {
+  margin-top: 8px;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 700;
+}
+.gh-panel {
+  background: var(--gh-surface);
+  border: 1px solid var(--gh-border);
+  border-radius: 8px;
+  padding: 20px;
+}
+.gh-button,
+.gh-input {
+  min-height: 44px;
+  border: 1px solid var(--gh-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: var(--gh-surface);
+  color: var(--gh-text);
+}
+.gh-input {
+  width: 100%;
+}
+.gh-status {
+  display: inline-block;
+  border: 1px solid var(--gh-border);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 12px;
+}
+.gh-table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.gh-table th,
+.gh-table td {
+  height: 44px;
+  padding: 8px;
+  border-bottom: 1px solid var(--gh-border);
+}
+.gh-shell :focus-visible {
+  outline: 2px solid #e05257;
+  outline-offset: 3px;
+}
+@media (min-width: 1024px) {
+  .gh-shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+  }
+}
