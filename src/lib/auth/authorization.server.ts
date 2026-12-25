@@ -1,3 +1,4 @@
+// biome-ignore lint/correctness/noUndeclaredDependencies: Next.js provides and enforces this framework marker internally.
 import "server-only";
 
 // Use only a request-scoped, user-authenticated Supabase SSR client.

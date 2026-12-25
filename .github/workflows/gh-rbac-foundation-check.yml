@@ -4,7 +4,7 @@ on:
     branches: [feat/rbac-rls-foundation-v1]
   pull_request:
     paths:
-      - 'supabase/migration-drafts/GH_OS_RBAC_RLS_FOUNDATION_V1.sql'
+      - 'supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql'
       - 'supabase/tests/rbac/**'
       - 'src/lib/auth/authorization*'
       - '.github/workflows/gh-rbac-foundation-check.yml'
@@ -41,28 +41,11 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/postgres-auth-fixture.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migration-drafts/GH_OS_RBAC_RLS_FOUNDATION_V1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
       - name: Server guard tests
         run: node --experimental-strip-types --test supabase/tests/rbac/authorization.test.mjs
 
-  migration_name:
-    name: Generate Supabase CLI migration candidate name
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Generate locally in an empty runner directory
-        working-directory: ${{ runner.temp }}
-        run: |
-          set -euo pipefail
-          mkdir gh-rbac-cli
-          cd gh-rbac-cli
-          npm exec --yes --package=supabase@2.81.3 -- supabase --version
-          npm exec --yes --package=supabase@2.81.3 -- supabase init --help
-          npm exec --yes --package=supabase@2.81.3 -- supabase init
-          npm exec --yes --package=supabase@2.81.3 -- supabase migration new --help
-          npm exec --yes --package=supabase@2.81.3 -- supabase migration new gh_os_rbac_rls_foundation_v1
-          find supabase/migrations -maxdepth 1 -name '*.sql' -print
   quality:
     name: Application quality baseline
     runs-on: ubuntu-latest
