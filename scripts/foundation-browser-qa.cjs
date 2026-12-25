@@ -4,7 +4,11 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
 (async () => {
   const browser = await chromium.launch();
   try {
-    for (const [width, height] of [[1920, 1080], [768, 1024], [390, 844]]) {
+    for (const [width, height] of [
+      [1920, 1080],
+      [768, 1024],
+      [390, 844],
+    ]) {
       const page = await browser.newPage({ viewport: { width, height } });
       const errors = [];
       page.on("pageerror", (error) => errors.push(error.message));
@@ -18,21 +22,21 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
       assert.equal(await links.count(), 6);
       for (let i = 0; i < 6; i++) {
         await links.nth(i).click();
-        assert.equal(new URL(page.url()).hash, "#module-" + i);
-        assert.equal(await page.locator("#module-" + i).count(), 1);
+        assert.equal(new URL(page.url()).hash, `#module-${i}`);
+        assert.equal(await page.locator(`#module-${i}`).count(), 1);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.deepEqual(errors, []);
-      console.log("PASS viewport " + width + "x" + height);
+      console.log(`PASS viewport ${width}x${height}`);
       await page.close();
     }
     const page = await browser.newPage();
     for (const route of ["/", "/dashboard/crm", "/auth/v1/login", "/chat", "/mail"]) {
-      const response = await page.goto("http://127.0.0.1:3000" + route);
+      const response = await page.goto(`http://127.0.0.1:3000${route}`);
       assert.equal(response.status(), 200);
       assert.equal(new URL(page.url()).pathname, "/foundation");
       assert.equal(await page.locator('input[type="password"]').count(), 0);
-      console.log("PASS redirect " + route);
+      console.log(`PASS redirect ${route}`);
     }
     const missing = await page.goto("http://127.0.0.1:3000/nonexistent-gh-test");
     assert.equal(missing.status(), 404);
