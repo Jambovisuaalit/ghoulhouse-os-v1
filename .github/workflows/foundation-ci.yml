@@ -1,7 +1,7 @@
 name: Foundation CI
 on:
   push:
-    branches: ['feat/foundation-v1']
+    branches: ['feat/foundation-v1', 'feat/template-sanitization-v1']
   pull_request:
     branches: [develop]
 permissions:
