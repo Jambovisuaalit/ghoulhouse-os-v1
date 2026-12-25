@@ -1,5 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+
+import Link from "next/link";
 
 const sections = ["Työpöytä", "Myynti ja CRM", "Asiakkuudet", "Tuotanto", "Talous", "Asetukset"];
 
