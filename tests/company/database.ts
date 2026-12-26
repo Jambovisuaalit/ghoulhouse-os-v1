@@ -1,0 +1,145 @@
+import { PGlite } from "@electric-sql/pglite";
+
+import type { LocalDataHandler } from "../auth/fixture";
+import { readdir, readFile } from "node:fs/promises";
+
+// SQL-backed REST subset ONLY for loopback tests. Not a PostgREST replacement or app code.
+export async function companyDatabase() {
+  const db = new PGlite();
+  await db.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
+  for (const name of (await readdir("supabase/migrations")).filter((n) => n.endsWith(".sql")).sort())
+    await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
+  let seeded = false;
+  const tables = new Set([
+    "crm_companies",
+    "crm_contactable_companies",
+    "crm_noncontactable_companies",
+    "crm_contacts",
+    "crm_contact_history",
+    "crm_import_reports",
+    "prospects",
+    "prospect_research",
+    "prospect_verifications",
+    "prospect_reviews",
+    "sales_opportunities",
+    "sales_pipeline_stages",
+    "sales_tasks",
+    "company_events",
+  ]);
+  const ident = (value: string) => {
+    if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw Error("Bad test identifier");
+    return `"${value}"`;
+  };
+  const handler: LocalDataHandler = async ({ url, method, body, accept, userId, orgA, orgB }) => {
+    const resource = url.pathname.replace("/rest/v1/", "");
+    if (!tables.has(resource) && !resource.startsWith("rpc/")) return null;
+    // PGlite transactions serialize all requests; roles/settings never leak to another request.
+    return db.transaction(async (tx) => {
+      if (!seeded) {
+        await tx.query("insert into auth.users(id,email) values($1,$2)", [userId, "fixture@example.invalid"]);
+        await tx.query("insert into public.profiles(id,display_name) values($1,$2)", [userId, "Fixture seller"]);
+        for (const org of [orgA, orgB]) {
+          await tx.query("insert into public.organizations(id,name) values($1,$2)", [
+            org,
+            org === orgA ? "Synthetic A" : "Synthetic B",
+          ]);
+          await tx.query("insert into public.memberships(organization_id,profile_id) values($1,$2)", [org, userId]);
+          await tx.query(
+            "insert into public.membership_roles(organization_id,profile_id,role_code) values($1,$2,'sales')",
+            [org, userId],
+          );
+        }
+        // Only synthetic operator-approved stage catalog, never seeded in deployment migration.
+        await tx.query(
+          "insert into public.sales_pipeline_stages(organization_id,code,label,position) values($1,'fixture','Testivaihe',1)",
+          [orgA],
+        );
+        seeded = true;
+      }
+      await tx.exec("set local role authenticated");
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [userId]);
+      await tx.exec(`select set_config('request.jwt.claims','{"is_anonymous":false}',true)`);
+      try {
+        // Savepoint lets expected failures roll back effects and still return an HTTP error.
+        await tx.exec("savepoint rest_call");
+        const q = tx;
+        return await (async () => {
+          if (resource.startsWith("rpc/")) {
+            if (resource === "rpc/gh_has_permission") {
+              const r = await q.query<{ value: boolean }>("select public.gh_has_permission($1,$2) as value", [
+                body.p_org,
+                body.p_permission,
+              ]);
+              return { status: 200, data: r.rows[0].value };
+            }
+            if (resource === "rpc/gh_crm_ready") {
+              const r = await q.query<{ value: boolean }>("select public.gh_crm_ready($1,$2) as value", [
+                body.p_org,
+                body.p_company,
+              ]);
+              return { status: 200, data: r.rows[0].value };
+            }
+            return { status: 404, data: {} };
+          }
+          const values: unknown[] = [];
+          const bind = (v: unknown) => {
+            values.push(v);
+            return `$${values.length}`;
+          };
+          const filters: string[] = [];
+          for (const [key, val] of url.searchParams) {
+            if (["select", "order", "offset", "limit"].includes(key)) continue;
+            const match = /^(eq|neq|is|ilike)\.(.*)$/.exec(val);
+            if (!match) continue;
+            const op = { eq: "=", neq: "<>", is: "is", ilike: "ilike" }[match[1] as "eq"];
+            filters.push(`${ident(key)} ${op} ${match[1] === "is" ? "null" : bind(match[2])}`);
+          }
+          const where = filters.length ? ` where ${filters.join(" and ")}` : "";
+          const rawSelect = url.searchParams.get("select") ?? "*";
+          const select = rawSelect === "*" ? "*" : rawSelect.split(",").map(ident).join(",");
+          let sql = "";
+          if (method === "POST") {
+            const keys = Object.keys(body);
+            sql = `insert into public.${ident(resource)} (${keys.map(ident).join(",")}) values (${keys.map((k) => bind(body[k])).join(",")}) returning ${select}`;
+          } else if (method === "PATCH") {
+            const assignments = Object.keys(body).map((k) => `${ident(k)}=${bind(body[k])}`);
+            sql = `update public.${ident(resource)} set ${assignments.join(",")}${where} returning ${select}`;
+          } else {
+            const fields = url.searchParams.get("select") === "*" ? "*" : select;
+            sql = `select ${fields} from public.${ident(resource)}${where}`;
+            const order = url.searchParams.get("order");
+            if (order)
+              sql +=
+                " order by " +
+                order
+                  .split(",")
+                  .map((part) => {
+                    const [col, direction] = part.split(".");
+                    return ident(col) + (direction === "desc" ? " desc" : " asc");
+                  })
+                  .join(",");
+            const limit = Math.min(500, Number(url.searchParams.get("limit") ?? 500));
+            const offset = Number(url.searchParams.get("offset") ?? 0);
+            sql += ` limit ${Math.max(0, limit)} offset ${Math.max(0, offset)}`;
+          }
+          const result = await q.query(sql, values);
+          if (accept.includes("vnd.pgrst.object"))
+            return result.rows.length === 1
+              ? { status: 200, data: result.rows[0] }
+              : result.rows.length === 0
+                ? { status: 200, data: null }
+                : { status: 406, data: { code: "PGRST116" } };
+          return { status: 200, data: result.rows, count: result.rows.length };
+        })();
+      } catch (error) {
+        await tx.exec("rollback to savepoint rest_call");
+        const code = (error as { code?: string }).code ?? "XX000";
+        return {
+          status: code === "42501" ? 403 : 400,
+          data: { code, message: "Synthetic database rejected operation" },
+        };
+      }
+    });
+  };
+  return { db, handler, close: () => db.close() };
+}

@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { assertInviteOnly } from "@/lib/auth/session";
 
-import { AuthSubmit } from "../submit";
 import { PasswordField } from "../password-field";
+import { AuthSubmit } from "../submit";
 
 const messages: Record<string, string> = {
   reset: "Salasana vaihdettiin. Kirjaudu sisään uudella salasanalla.",

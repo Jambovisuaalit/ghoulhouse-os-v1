@@ -1,0 +1,139 @@
+import { expect, test } from "@playwright/test";
+
+import { join } from "node:path";
+
+const fixtureURL = process.env.GH_TEST_AUTH_URL;
+if (!fixtureURL || new URL(fixtureURL).hostname !== "127.0.0.1") throw Error("Loopback fixture required");
+test("persistent company, evidence, checks, approval, opportunity and task workflow", async ({ page }, info) => {
+  const account = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+  await page.goto("/workspace/crm/create");
+  await page.getByLabel("Virallinen nimi").fill("Uusi pysyvä yritys");
+  await page.getByLabel("Y-tunnus").fill("2345678-0");
+  await page.getByLabel("Kunta", { exact: true }).fill("Espoo");
+  await page.getByRole("button", { name: "Luo yritys" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Uusi pysyvä yritys" })).toBeVisible();
+  await page.goto("/workspace/crm/companies?q=23456780&state=" + encodeURIComponent("EPÄSELVÄ"));
+  await expect(page.getByRole("link", { name: "Uusi pysyvä yritys", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
+  await page.goto("/workspace/crm/revenue");
+  const prospectForm = page.getByRole("form", { name: "Uusi prospekti", exact: true });
+  await expect(prospectForm).toHaveCount(1, { timeout: 5000 });
+  const companySelect = prospectForm.locator('select[name="company_id"]');
+  await expect(companySelect).toHaveCount(1, { timeout: 5000 });
+  const target = await companySelect
+    .locator("option")
+    .evaluateAll((options) =>
+      options.map((option) => ({ text: option.textContent, value: (option as HTMLOptionElement).value })),
+    );
+  const targetId = target.find((option) => option.text?.trim() === "Tutkimusyritys")?.value;
+  expect(targetId).toBeTruthy();
+  await companySelect.selectOption(targetId ?? "", { timeout: 5000 });
+  await prospectForm.getByRole("button", { name: "Tallenna", exact: true }).click();
+  const selected = new URL(page.url()).searchParams.get("id");
+  expect(selected).toBeTruthy();
+  const formNames: Record<string, string> = {
+    research: "Tutkimuslähde",
+    verification: "Kriteerin varmennus",
+    review: "Johdon päätös",
+    opportunity: "Uusi myyntimahdollisuus",
+    checks: "Kelpoisuustarkistukset",
+    task: "Uusi tehtävä",
+    "task-update": "Tehtävän päivitys",
+  };
+  const form = (action: string) => page.getByRole("form", { name: formNames[action], exact: true });
+  await form("research").getByLabel("Lähdeosoite").fill("https://example.invalid/research");
+  await form("research").getByLabel("Havainto").fill("Synteettinen lähdevarmennus");
+  await form("research").getByRole("button").click();
+  for (const criterion of ["industry", "region", "employee_count", "project_value", "decision_maker"]) {
+    await form("verification").getByLabel("Kriteeri").selectOption(criterion);
+    await form("verification").getByLabel("Tulos").selectOption("confirmed");
+    await form("verification").getByLabel("Perustelu").fill("Synteettinen todennettu kriteeri");
+    await form("verification").getByRole("button").click();
+  }
+  await expect(form("opportunity")).toHaveCount(0);
+  for (const label of ["Asiakkuushistoria", "Kontaktointihistoria", "Markkinointikiellot"])
+    await form("checks").getByRole("combobox", { name: label, exact: true }).selectOption("clear", { timeout: 5000 });
+  await form("checks").getByRole("button").click();
+  await form("review").getByLabel("Päätös").selectOption("OK");
+  await form("review").getByLabel("Perustelu").fill("Valtuutettu testihyväksyntä");
+  await form("review").getByRole("button").click();
+  await form("opportunity").getByLabel("Nimi", { exact: true }).fill("Testimahdollisuus");
+  await form("opportunity").getByLabel("Seuraava toimenpide").fill("Varmista sovittu yhteydenotto");
+  await form("opportunity").getByRole("button").click();
+  await expect(page.getByRole("heading", { name: "Testimahdollisuus" })).toBeVisible();
+  await form("task").getByLabel("Tehtävä", { exact: true }).fill("Testitehtävä");
+  await form("task").getByRole("button").click();
+  await page.reload();
+  await expect(page.getByText(/Testitehtävä/)).toBeVisible();
+  await form("task-update").getByLabel("Tehtävän tila").selectOption("done");
+  await form("task-update").getByRole("button").click();
+  await expect(page.getByText(/Testitehtävä · Valmis/)).toBeVisible();
+  // Tampering with the immutable company/tenant through a form never becomes approval.
+  const forged = await page.request.post("/workspace/crm/revenue/save", {
+    headers: { Origin: "https://foreign.invalid" },
+    form: { action: "review", prospect_id: selected ?? "", decision: "OK", reason: "Forged" },
+    maxRedirects: 0,
+  });
+  expect(forged.status()).toBe(403);
+  for (const [width, height] of [
+    [1280, 800],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.reload();
+    await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+    const issues = await page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run(opts: unknown): Promise<{ violations: { id: string }[] }> } }).axe;
+      return (
+        await axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } })
+      ).violations.map((v) => v.id);
+    });
+    expect(issues).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`${width}-workflow.png`), fullPage: true });
+  }
+  await page.goto("/workspace/crm/queue");
+  await expect(page.locator("table").first().getByRole("link", { name: "Tutkimusyritys", exact: true })).toBeVisible();
+  await expect(page.locator("table").nth(1).getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
+  const companyHref = await page
+    .locator("table")
+    .first()
+    .getByRole("link", { name: "Tutkimusyritys", exact: true })
+    .getAttribute("href");
+  const companyId = new URL(companyHref ?? "/", "http://127.0.0.1:3100").searchParams.get("id");
+  expect(companyId).toBeTruthy();
+  const suppressed = await page.request.post("/workspace/crm/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: {
+      action: "history",
+      company_id: companyId ?? "",
+      kind: "opt_out",
+      channel: "email",
+      note: "Synteettinen markkinointikielto",
+    },
+    maxRedirects: 0,
+  });
+  expect(suppressed.status()).toBe(303);
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
+  const bypass = await page.request.post("/workspace/crm/revenue/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: { action: "review", prospect_id: selected ?? "", decision: "OK", reason: "Kieltoa ei saa ohittaa" },
+    maxRedirects: 0,
+  });
+  expect(bypass.status()).toBe(400);
+  // The commercial UI is discoverable, but may not create real offers until its
+  // persistent, versioned and authorized backend has been approved.
+  await page.goto("/workspace/commercial/generator");
+  await expect(page.getByRole("heading", { name: "Tarjousgeneraattori" })).toBeVisible();
+  await expect(page.getByText("Suunnitteluesikatselu.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "5. Hyväksyntä", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Lähetä hyväksyttäväksi" })).toBeDisabled();
+});

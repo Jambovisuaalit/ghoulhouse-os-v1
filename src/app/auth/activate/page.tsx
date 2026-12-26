@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { verifiedIdentity } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-import { AuthSubmit } from "../submit";
 import { PasswordField } from "../password-field";
+import { AuthSubmit } from "../submit";
 
 export default async function ActivatePage() {
   const user = await (async () => {

@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { financeSections, financeMetrics, financePeriods, invoiceFields } from "@/lib/finance/registry";
+import { financeMetrics, financePeriods, financeSections, invoiceFields } from "@/lib/finance/registry";
+import { workspaceContext } from "@/lib/workspace/server";
 export default async function FinancePage({
   params,
   searchParams,

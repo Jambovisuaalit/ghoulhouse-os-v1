@@ -5,7 +5,8 @@ export const idSchema = z.uuid();
 export const businessIdSchema = z
   .string()
   .trim()
-  .regex(/^\d{7}-\d$/)
+  .transform((value) => value.replace(/\s/g, "").replace(/^(\d{7})(\d)$/, "$1-$2"))
+  .pipe(z.string().regex(/^\d{7}-\d$/))
   .refine((value) => {
     const weights = [7, 9, 10, 5, 8, 4, 2];
     const remainder = weights.reduce((sum, weight, index) => sum + Number(value[index]) * weight, 0) % 11;

@@ -8,7 +8,12 @@ export function CommandMenu({ commands }: { commands: readonly Command[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
-  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fi").trim();
+  const normalize = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLocaleLowerCase("fi")
+      .trim();
   const matches = commands.filter((command) => normalize(command.label).includes(normalize(query)));
 
   useEffect(() => {
@@ -24,22 +29,53 @@ export function CommandMenu({ commands }: { commands: readonly Command[] }) {
 
   return (
     <>
-      <button ref={trigger} className="gh-button gh-command-trigger" type="button" onClick={() => dialog.current?.showModal()}>
+      <button
+        ref={trigger}
+        className="gh-button gh-command-trigger"
+        type="button"
+        onClick={() => dialog.current?.showModal()}
+      >
         Haku <kbd>Ctrl/⌘ K</kbd>
       </button>
-      <dialog ref={dialog} className="gh-command-dialog" aria-labelledby="gh-command-title" onClose={() => { setQuery(""); trigger.current?.focus(); }}>
+      <dialog
+        ref={dialog}
+        className="gh-command-dialog"
+        aria-labelledby="gh-command-title"
+        onClose={() => {
+          setQuery("");
+          trigger.current?.focus();
+        }}
+      >
         <h2 id="gh-command-title">Siirry näkymään</h2>
         <label htmlFor="gh-command-query">Hae näkymää</label>
-        <input id="gh-command-query" className="gh-input" type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input
+          id="gh-command-query"
+          className="gh-input"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
         <p role="status">{matches.length} hakutulosta</p>
-        <ul>{matches.map((command) => (
-          <li key={command.id}><a className="gh-command-link" href={command.href} onClick={(event) => {
-            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
-            dialog.current?.close();
-            requestAnimationFrame(() => document.getElementById(command.id)?.focus());
-          }}>{command.label}</a></li>
-        ))}</ul>
-        <button className="gh-button" type="button" onClick={() => dialog.current?.close()}>Sulje</button>
+        <ul>
+          {matches.map((command) => (
+            <li key={command.id}>
+              <a
+                className="gh-command-link"
+                href={command.href}
+                onClick={(event) => {
+                  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                  dialog.current?.close();
+                  requestAnimationFrame(() => document.getElementById(command.id)?.focus());
+                }}
+              >
+                {command.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <button className="gh-button" type="button" onClick={() => dialog.current?.close()}>
+          Sulje
+        </button>
       </dialog>
     </>
   );

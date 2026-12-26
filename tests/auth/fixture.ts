@@ -3,7 +3,16 @@ import { createServer } from "node:http";
 
 // Protocol fixture only: NOT Supabase/GoTrue, not an application auth bypass.
 // Credentials and signing material exist only in memory and are generated per run.
-export async function startAuthFixture() {
+export type LocalDataHandler = (input: {
+  url: URL;
+  method: string;
+  body: Record<string, unknown>;
+  accept: string;
+  userId: string;
+  orgA: string;
+  orgB: string;
+}) => Promise<{ status: number; data: unknown; count?: number } | null>;
+export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   const signingMaterial = randomBytes(32);
   const email = `${randomUUID()}@example.invalid`;
   let password = randomBytes(24).toString("base64url");
@@ -114,7 +123,8 @@ export async function startAuthFixture() {
       return;
     }
     if (url.pathname === "/_control") {
-      if (Array.isArray(body.permissions)) permissions = body.permissions.filter((p): p is string => typeof p === "string");
+      if (Array.isArray(body.permissions))
+        permissions = body.permissions.filter((p): p is string => typeof p === "string");
       if (typeof body.wrongSubject === "boolean") wrongSubject = body.wrongSubject;
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
@@ -226,12 +236,35 @@ export async function startAuthFixture() {
     }
     // Real SDK HTTP requests hit this synthetic protocol fixture, never a remote project.
     if (url.pathname.startsWith("/rest/v1/")) {
+      if (dataHandler) {
+        const result = await dataHandler({
+          url,
+          method: request.method ?? "GET",
+          body,
+          accept: request.headers.accept ?? "",
+          userId,
+          orgA,
+          orgB,
+        });
+        if (result) {
+          if (result.count !== undefined)
+            response.setHeader("content-range", `0-${Math.max(result.count - 1, 0)}/${result.count}`);
+          send(result.status, result.data);
+          return;
+        }
+      }
       if (dataUnavailable) {
         send(503, { message: "Unavailable" });
         return;
       }
       if (url.pathname === "/rest/v1/rpc/gh_has_permission" && request.method === "POST") {
-        send(200, !noMemberships && ((body.p_org === orgA && !suspendedA) || body.p_org === orgB) && typeof body.p_permission === "string" && permissions.includes(body.p_permission));
+        send(
+          200,
+          !noMemberships &&
+            ((body.p_org === orgA && !suspendedA) || body.p_org === orgB) &&
+            typeof body.p_permission === "string" &&
+            permissions.includes(body.p_permission),
+        );
         return;
       }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {

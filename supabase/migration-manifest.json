@@ -2,12 +2,28 @@
   "version": 1,
   "migrations": [
     {
-      "file": "20261225225813_gh_os_rbac_rls_foundation_v1.sql",
+      "file": "20261226021432_gh_os_rbac_rls_foundation_v1.sql",
       "sha256": "5337d7221af0c7f82bb6dcd59a44d670192eb8eda7e78c63e9a0cb6ccafd777f"
     },
     {
-      "file": "20261226004501_gh_os_database_foundation_v1.sql",
+      "file": "20261226021439_gh_os_database_foundation_v1.sql",
       "sha256": "63e20c7be8cecdded39cb8dbae819960349bcc49c611a51f8e5669ef8b0eecf2"
+    },
+    {
+      "file": "20261226040118_gh_os_production_crm_v1.sql",
+      "sha256": "c89bb5aa0170795dd22ef0dc33e0b2d3be144e191e9efb8874b47cb41bfe2e71"
+    },
+    {
+      "file": "20261226040419_gh_os_crm_intake_v1.sql",
+      "sha256": "db4d0ee499154ae759b10b0f4ee242b9e285857618d021695ebcec00567409ab"
+    },
+    {
+      "file": "20261226041224_revenue_engine_database_v1.sql",
+      "sha256": "bc373d2edb39645b3afafc9d4d25bccc82a2a2d8abfb01f964c43774ab376cb1"
+    },
+    {
+      "file": "20261226083000_company_master_crm_v1.sql",
+      "sha256": "eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991"
     }
   ]
 }

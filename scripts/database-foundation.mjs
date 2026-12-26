@@ -40,14 +40,32 @@ try {
       `Migration changed: ${name}`,
     );
     hashes.push(`${name}: ${digest}`);
+    if (mode === "test" && name.includes("_revenue_engine_database_v1")) {
+      await db.exec(await readFile(new URL("supabase/tests/revenue/upgrade-fixture.sql", root), "utf8"));
+    }
     await db.exec(sql);
+    if (mode === "test" && name.includes("_revenue_engine_database_v1")) {
+      const before = assertions;
+      await db.exec(await readFile(new URL("supabase/tests/revenue/revenue-test.sql", root), "utf8"), notices);
+      assert.equal(assertions - before, 94, "Existing Revenue Engine regressions must pass before additive upgrade");
+    }
+    if (mode === "test" && name.includes("_rbac_rls_foundation_v1")) {
+      await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
+    }
+    if (mode === "test" && name.includes("_gh_os_database_foundation_v1")) {
+      await db.exec(await readFile(new URL("supabase/tests/database/foundation-test.sql", root), "utf8"), notices);
+      await db.exec(await readFile(new URL("supabase/tests/eu/tenant-boundaries.sql", root), "utf8"), notices);
+      assert.equal(assertions, 632, "Expected the full baseline, metadata and EU tenant assertion set");
+    }
   }
   if (mode === "test") {
-    await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
-    await db.exec(await readFile(new URL("supabase/tests/database/foundation-test.sql", root), "utf8"), notices);
-    await db.exec(await readFile(new URL("supabase/tests/eu/tenant-boundaries.sql", root), "utf8"), notices);
+    const baselineAssertions = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/revenue/company-master-test.sql", root), "utf8"), notices);
+    assert.equal(assertions - baselineAssertions, 31, "Company master critical acceptance coverage missing");
+    const guardAssertions = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/database/crm-approval-guard.sql", root), "utf8"), notices);
+    assert.equal(assertions - guardAssertions, 3, "Legacy approval regression coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
-    assert.equal(assertions, 632, "Expected the full baseline, metadata and EU tenant assertion set");
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
     console.log(
@@ -55,15 +73,21 @@ try {
     );
   } else {
     const columns =
-      await db.query(`select table_name,column_name,is_nullable,column_default,udt_name,is_identity,is_generated
-      from information_schema.columns where table_schema='public' order by table_name,ordinal_position`);
-    const tables = [...new Set(columns.rows.map((row) => row.table_name))];
+      await db.query(`select c.table_name,c.column_name,c.is_nullable,c.column_default,c.udt_name,c.is_identity,c.is_generated,t.table_type
+      from information_schema.columns c join information_schema.tables t using (table_catalog,table_schema,table_name)
+      where c.table_schema='public' order by c.table_name,c.ordinal_position`);
+    const tables = [
+      ...new Set(columns.rows.filter((row) => row.table_type === "BASE TABLE").map((row) => row.table_name)),
+    ];
+    const views = [...new Set(columns.rows.filter((row) => row.table_type === "VIEW").map((row) => row.table_name))];
     const quote = (value) => JSON.stringify(value);
     const tsType = (column) => {
       const types = {
         uuid: "string",
         text: "string",
         timestamptz: "string",
+        date: "string",
+        _text: "string[]",
         bool: "boolean",
         int2: "number",
         int4: "number",
@@ -89,7 +113,10 @@ try {
       for (const operation of ["Row", "Insert", "Update"]) {
         output += `        ${operation}: {\n`;
         for (const field of fields) {
-          assert.equal(field.is_generated, "NEVER", "Generated columns need explicit generator support");
+          if (field.is_generated !== "NEVER" && operation !== "Row") {
+            output += `          ${quote(field.column_name)}?: never;\n`;
+            continue;
+          }
           const optional =
             operation === "Update" ||
             (operation === "Insert" &&
@@ -107,14 +134,22 @@ try {
     const functions = await db.query(`select p.proname,pg_get_function_result(p.oid) as result,p.proargnames as names,
       array(select format_type(t,null) from unnest(p.proargtypes::oid[]) t) as types
       from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' order by p.proname`);
-    output += "    };\n    Views: { [_ in never]: never };\n    Functions: {\n";
+    output += "    };\n    Views: {\n";
+    for (const view of views) {
+      output += `      ${quote(view)}: { Row: {\n`;
+      for (const field of columns.rows.filter((row) => row.table_name === view)) {
+        output += `          ${quote(field.column_name)}: ${tsType(field)};\n`;
+      }
+      output += "        }; Relationships: [] };\n";
+    }
+    output += "    };\n    Functions: {\n";
+    const rpcType = (type) => {
+      const types = { uuid: "string", text: "string", boolean: "boolean", jsonb: "Json" };
+      assert.ok(Object.hasOwn(types, type), `Unsupported RPC type: ${type}`);
+      return types[type];
+    };
     for (const fn of functions.rows) {
-      assert.equal(fn.result, "boolean", "Unsupported function return type");
-      assert.ok(
-        fn.types.every((type) => ["uuid", "text"].includes(type)),
-        "Unsupported function argument type",
-      );
-      output += `      ${quote(fn.proname)}: { Args: { ${fn.names.map((name) => `${quote(name)}: string`).join("; ")} }; Returns: boolean };\n`;
+      output += `      ${quote(fn.proname)}: { Args: { ${fn.names.map((name, i) => `${quote(name)}: ${rpcType(fn.types[i])}`).join("; ")} }; Returns: ${rpcType(fn.result)} };\n`;
     }
     output += "    };\n    Enums: { [_ in never]: never };\n    CompositeTypes: { [_ in never]: never };\n  };\n};\n";
     const target = new URL("src/types/database.generated.ts", root);

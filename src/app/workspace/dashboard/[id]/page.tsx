@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+
 import { allowedDashboards } from "@/lib/dashboard/access.server";
 import { dashboards } from "@/lib/dashboard/registry";
 
@@ -11,7 +12,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ id: 
   if (!dashboard) redirect("/403");
   return (
     <div className="space-y-6">
-      <Link href="/workspace" className="inline-flex min-h-11 items-center underline">Työtila</Link>
+      <Link href="/workspace" className="inline-flex min-h-11 items-center underline">
+        Työtila
+      </Link>
       <h1 className="text-2xl font-bold">{dashboard.title} – dashboard</h1>
       <p className="text-muted-foreground text-sm">Mittareiden tietolähteitä ei ole vielä kytketty.</p>
       <section aria-label="Tunnusluvut" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
