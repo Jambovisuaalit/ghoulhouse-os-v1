@@ -20,7 +20,7 @@ permissions:
   contents: read
 jobs:
   postgres17:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
       postgres:
@@ -62,7 +62,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226083000_company_master_crm_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/company-master-test.sql
   catalog:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       HUSKY: 0
@@ -79,7 +79,7 @@ jobs:
       - run: npm run db:types:check
       - run: node --test scripts/migration-manifest.test.mjs
   application:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
       HUSKY: 0
