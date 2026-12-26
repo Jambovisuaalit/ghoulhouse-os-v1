@@ -1,15 +1,3 @@
-export const sections = [
-  "Työpöytä",
-  "Myynti ja CRM",
-  "Markkinointi",
-  "Asiakkuudet",
-  "Tuotanto",
-  "Talous",
-  "Henkilöstö",
-  "Koulutus",
-  "Raportointi",
-  "Dokumentit",
-  "Juridiikka ja vaatimustenmukaisuus",
-  "AI ja automaatiot",
-  "Järjestelmänhallinta",
-];
+import { previewRoutes } from "@/lib/navigation/route-registry";
+
+export const sections = previewRoutes.map((route) => route.label);
