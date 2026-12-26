@@ -46,13 +46,34 @@ test("valid invited password login issues private same-origin cookies", async ()
   assert.ok(response.cookies.getAll().some((cookie) => cookie.name.startsWith("gh-os-auth")));
 });
 
-test("non-invited password identity is rejected", async () => {
-  await control({ reset: true, invited: false });
-  // Apply after reset so the fixture models a non-invited existing account.
+test("existing confirmed password user without historical invitation can select only active memberships", async () => {
+  await control({ reset: true });
   await control({ invited: false });
   const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
   const response = await login(post("/auth/sign-in", { email: data.email, password: data.password }));
-  assert.match(response.headers.get("location") ?? "", /status=invalid$/);
+  assert.equal(response.headers.get("location"), `${origin}/auth/select-organization`);
+  const cookie = response.cookies
+    .getAll()
+    .filter((c) => c.value)
+    .map((c) => `${c.name}=${c.value}`)
+    .join("; ");
+  await control({ noMemberships: true });
+  const denied = await proxy(new NextRequest(`${origin}/workspace`, { headers: { cookie } }));
+  assert.equal(denied.headers.get("location"), `${origin}/auth/pending`);
+});
+
+test("unconfirmed and anonymous identities cannot sign in even with active membership fixture", async () => {
+  for (const flags of [{ emailConfirmed: false }, { anonymousIdentity: true }]) {
+    await control({ reset: true });
+    await control(flags);
+    const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+    const response = await login(post("/auth/sign-in", { email: data.email, password: data.password }));
+    assert.equal(response.headers.get("location"), `${origin}/login?status=invalid`);
+    assert.equal(
+      response.cookies.getAll().some((c) => Boolean(c.value)),
+      false,
+    );
+  }
 });
 
 test("open registration and provider outage both fail closed", async () => {

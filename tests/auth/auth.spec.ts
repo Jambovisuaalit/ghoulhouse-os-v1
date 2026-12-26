@@ -180,3 +180,27 @@ test("login accessibility in four viewports and both themes", async ({ page }) =
     }
   }
 });
+
+test("domain entry opens authentication, then existing member workspace with no invitation timestamp", async ({
+  page,
+}) => {
+  await control({ invited: false, permissions: ["sales.read"] });
+  const account = await fixture();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login\?status=session$/);
+  await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  await expect(nav.getByRole("link", { name: "CRM", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Talous", exact: true })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/workspace$/);
+  await control({ noMemberships: true });
+  await page.reload();
+  await expect(page).toHaveURL(/\/auth\/pending$/);
+});

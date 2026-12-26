@@ -1,3 +1,5 @@
+> **Päivitetty P0.1-toteutus tämän tiedoston lopussa.** Alla oleva alkuperäinen testinäyttö koskee lähtöcommittia ef31eb9. Nykyinen normaali kirjautuminen ei vaadi historiallista invited_at-kenttää; kutsuaktivoinnin valtuutus säilyy erillisenä.
+
 # GH_OS_AUTH_PASSWORD_REAUTHENTICATION_V1
 
 ## Rajaus ja varmennettu nykytila
@@ -64,7 +66,7 @@ Kohde: **twrpjexrsicaifnleewa**. Ellei toisin mainita, taulukko EI sisällä liv
 |---|---|---|
 | Secure password change / reauthentication | Normaali vaihto tekee tuoreen current-password signin + saman subjectin tarkistuksen; current_password myös updateUseriin. Provider-nonce/current-password-asetus vahvistettava | **BLOCKED**, ei väitettä ON/OFF |
 | Salasanavaatimukset | Aktivointi/reset/normal 12–128 merkkiä ja vahvistus. Leaked-password/merkkiluokat ovat providerin politiikkaa | **BLOCKED**, ei tunnettua nykyarvoa |
-| Sähköpostivarmennus | getUser.email_confirmed_at ja invited_at vaaditaan. Julkinen signup ja anonymous runtime-settings tarkistetaan fail-closed | **BLOCKED**, ei koko projektin live-auditointia |
+| Sähköpostivarmennus | getUser.email_confirmed_at vaaditaan. invited_at vaaditaan vain invite-tokenin aktivoinnissa (P0.1-jatko). Julkinen signup ja anonymous runtime-settings tarkistetaan fail-closed | **BLOCKED**, ei koko projektin live-auditointia |
 | Invite TTL | verifyOtp invite valvoo providerin aikarajaa ja kertakäyttöisyyttä. GET ei kuluta | **BLOCKED**, sekuntiarvo tuntematon |
 | Recovery TTL | verifyOtp recovery valvoo providerin aikarajaa ja kertakäyttöisyyttä | **BLOCKED**, sekuntiarvo tuntematon |
 | Rate limits / anti-abuse | Ei provider-kontrollien ohitusta, ei uutta muistirajoitinta globaaliksi suojaksi väitettynä; signin/recover rajat ja CAPTCHA täytyy hyväksymistestata | **BLOCKED** |
@@ -130,3 +132,29 @@ Lähteet (luettu 26.12.2026):
 - `tests/auth/integration.test.ts`
 - `tests/auth/reauthentication.spec.ts`
 - `tests/auth/reauthentication.test.ts`
+
+
+## GH_OS_PRODUCTION_COMPLETION_V1 — P0.1-jatko, 26.12.2026
+
+Kohde pysyy samana: Jambovisuaalit/ghoulhouse-os-v1, Supabase twrpjexrsicaifnleewa, Vercel ghoulhouse-os-v1, ghoulhouse.app. Ei uusia projekteja, repositorioita tai staging-selvityksiä. Tämän dokumentin aiemmat erillistä testiympäristöä koskevat seuraavat toimet eivät ole uusi ympäristövaatimus. Live-tulos puuttuu edelleen eikä fixtuuria tulkita live-näytöksi.
+
+### Toiminnalliset korjaukset
+
+- Juuriosoite ohjautuu `/workspace`-polulle esittelyn sijaan. Allekirjoittamaton tai virheellinen istunto ohjautuu kirjautumiseen; voimassa oleva salasanaistunto tarkistetaan palvelimella ja jäsenyys-/organisaatiovalinta säilyy. `/foundation` säilyy erillisenä esittelyreittinä, ei järjestelmän etusivuna.
+- Historiallinen `invited_at` EI ole normaalin sisäänkirjautumisen ehto. Supabase Adminin tai migraation kautta aiemmin perustettu käyttäjä voi olla vahvistettu ilman kutsuaikaleimaa. Aiempi testi todisti eston; uusi olemassa olevan käyttäjän hyväksyntätesti epäonnistui ennen korjausta (39 pass / 1 fail).
+- Tämä on tarkoituksellinen muutos käyttäjäkelpoisuuteen: providerin varmentama ei-anonyymi sähköpostikäyttäjä saa salasana-AMR-istunnolla siirtyä jäsenyystarkistukseen ilman kutsuhistoriaa. Julkinen rekisteröityminen ja anonyymi Auth pysyvät provider-asetustarkistuksella estettyinä. Aktiivinen jäsenyys aktiiviseen organisaatioon vaaditaan työtilaan; ilman sitä käyttäjä jää `/auth/pending`-sivulle. Omat profiilit ja jäsenyydet luetaan samoista olemassa olevista tauluista; mitään ei luoda tai myönnetä automaattisesti.
+- Aktivoinnin `invite`-token vaatii edelleen kutsutun käyttäjän ja OTP-vastauksen käyttäjän sekä `getUser`-identiteetin täsmäämisen. Recovery-token ja normaali nykyisellä salasanalla varmennettu vaihto toimivat myös ennen kutsukäytäntöä perustetulle vahvistetulle käyttäjälle. Tavallinen istunto ei edelleenkään korvaa kumpaakaan tokenia.
+- Organisaatiovalinnan vanhentunut teksti, joka väitti kaikkien liiketoimintatyönkulkujen puuttuvan, korvattu oikeuksiin perustuvalla ohjeella. Ei RBAC/RLS-, rooli-, SDK-eväste- tai riippuvuusmuutoksia.
+
+### Rajattu varmennus
+
+- Korjattu auth-integraatiosarja: **42/42 PASS**, mukaan lukien aiempi kattavuus ja vahvistamattoman/anonyymin identiteetin estot sekä olemassa olevan käyttäjän recovery/current-password.
+- Yritysmallin 4/4 ja kaupallisen moottorin 4/4 testit, tietokannan 786 SQL-tarkistusta ja tyyppien drift-tarkistus PASS. Ei ajettu ulkoista tietokantaa vasten.
+- Lint, koko repository-check, TypeScript ja production-buildin käännös PASS. Tarkastuksessa on ei-estäviä varoituksia; sääntöjä ei poistettu. Lopullinen täysi selainajo ja GitHub-headin tulos kirjataan PR #23:een valmistuttuaan.
+- Ensimmäinen paikallinen build-yritys pysähtyi testikloonin ulkopuolelle osoittavaan node_modules-symlinkkiin; korjattu vain paikallinen hakemisto, ei Next-konfiguraation turvarajoja tai riippuvuuksia.
+
+### Todellinen tuotantoraja ja seuraava toteutustoimi
+
+Vercelistä luettu tuotantocommit on edelleen 0e30cb4b92f9c69b015c9e86e6ef448aafbc7a1d ja tuotantokonfiguraation Supabase-host vastaa kanonista projektia. Vercel Authentication on `all`. PR #23:n Preview-haaraan ei ole listattua omaa Auth-env-kohdistusta. Tämän tehtävän aikana ei vaihdettu ympäristömuuttujia, tehty deploy/promotea, yhdistetty PR:ää, lähetetty kutsuja oikeille käyttäjille tai muutettu salasanoja tuotannossa.
+
+P0.1 ei ole toiminnallisesti tuotantovalmis ennen oikean kohteen kirjautumis-/jäsenyys-/oikeuspolun, sähköpostipohjien ja palautuksen varmentamista sekä julkaisua. Tarvittava puuttuva käyttöyhteys koskee olemassa olevaa kanonista projektia, ei uuden ympäristön perustamista. Korjaus sisältää edelleen PR #22:n ja RC1:n muutoksia: koko haaraa ei saa nimetä pelkäksi auth-hotfixiksi tuotantoon ilman pohjan ja migraatiotarpeen tarkastusta. Yksi koottu tuotantohyväksyntä rajataan nimettyyn julkaisucommittiin, tarkastettuun migraatiodeltaan ja tarvittaviin Auth/email/redirect-asetuksiin vasta kun nämä ovat tiedossa; tuntemattomia asetuksia tai sopimusehtoja ei hyväksytä oletuksena.

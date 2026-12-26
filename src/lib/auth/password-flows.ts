@@ -31,7 +31,10 @@ export async function tokenPassword(request: NextRequest, purpose: "invite" | "r
       const client = isolatedPasswordClient();
       try {
         const verified = await client.auth.verifyOtp({ token_hash, type: purpose });
-        if (verified.error || !(await verifiedIdentity(client))) throw Error("Token denied");
+        if (verified.error || !verified.data.user) throw Error("Token denied");
+        const identity = await verifiedIdentity(client);
+        if (!identity || identity.id !== verified.data.user.id || (purpose === "invite" && !identity.invited_at))
+          throw Error("Token identity denied");
         const changed = await client.auth.updateUser({ password });
         if (changed.error) throw Error("Password update unconfirmed");
         mutated = true;

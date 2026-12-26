@@ -36,6 +36,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let emptyWrites = false;
   let wrongSubject = false;
   let invited = true;
+  let emailConfirmed = true;
+  let anonymousIdentity = false;
   let disabled = true;
   let unavailable = false;
   let consumed = false;
@@ -61,9 +63,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
     user_metadata: {},
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    email_confirmed_at: new Date().toISOString(),
+    email_confirmed_at: emailConfirmed ? new Date().toISOString() : undefined,
     invited_at: invited ? new Date().toISOString() : undefined,
-    is_anonymous: false,
+    is_anonymous: anonymousIdentity,
   });
   const session = (method: string) => {
     revoked = false;
@@ -150,6 +152,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
       if (typeof body.emptyWrites === "boolean") emptyWrites = body.emptyWrites;
       if (typeof body.invited === "boolean") invited = body.invited;
+      if (typeof body.emailConfirmed === "boolean") emailConfirmed = body.emailConfirmed;
+      if (typeof body.anonymousIdentity === "boolean") anonymousIdentity = body.anonymousIdentity;
       if (typeof body.disable_signup === "boolean") disabled = body.disable_signup;
       if (typeof body.unavailable === "boolean") unavailable = body.unavailable;
       if (typeof body.revoked === "boolean") revoked = body.revoked;
@@ -171,6 +175,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         emptyWrites = false;
         wrongSubject = false;
         invited = true;
+        emailConfirmed = true;
+        anonymousIdentity = false;
         disabled = true;
         unavailable = false;
         consumed = false;

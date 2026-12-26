@@ -272,3 +272,75 @@ test("enforced CSP baseline forbids objects, framing, base replacement and cross
   assert.match(headers.get("cache-control") ?? "", /no-store/);
   assert.equal(headers.get("x-content-type-options"), "nosniff");
 });
+
+test("existing confirmed account can recover without an historical invitation but cannot activate as an invite", async () => {
+  await control({ reset: true });
+  await control({ invited: false });
+  const a = await state();
+  const value = secret();
+  assert.equal(
+    status(
+      await activate(
+        post("/auth/password", {
+          token_hash: a.invite,
+          password: value,
+          confirm: value,
+        }),
+      ),
+    ),
+    "invalid",
+  );
+  assert.equal((await state()).passwordUpdates, 0);
+  assert.equal(
+    status(
+      await reset(
+        post("/auth/reset-password/complete", {
+          token_hash: a.recovery,
+          password: value,
+          confirm: value,
+        }),
+      ),
+    ),
+    "reset",
+  );
+  assert.equal((await state()).passwordUpdates, 1);
+});
+
+test("existing confirmed account normal change still requires current password and same identity", async () => {
+  const { account, cookie } = await signin();
+  await control({ invited: false });
+  const value = secret();
+  assert.equal(
+    status(
+      await change(
+        post(
+          "/auth/change-password/complete",
+          {
+            password: value,
+            confirm: value,
+            current_password: secret(),
+          },
+          cookie,
+        ),
+      ),
+    ),
+    "unconfirmed",
+  );
+  assert.equal((await state()).passwordUpdates, 0);
+  assert.equal(
+    status(
+      await change(
+        post(
+          "/auth/change-password/complete",
+          {
+            password: value,
+            confirm: value,
+            current_password: account.password,
+          },
+          cookie,
+        ),
+      ),
+    ),
+    "password_changed",
+  );
+});
