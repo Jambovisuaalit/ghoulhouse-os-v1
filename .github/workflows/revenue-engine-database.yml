@@ -1,10 +1,15 @@
 name: Revenue Engine Database
 on:
   push:
-    branches: [feat/revenue-engine-database-v1, feat/revenue-engine-integration-v1]
+    branches: [feat/revenue-engine-database-v1, feat/revenue-engine-integration-v1, feat/company-master-crm-ci-validation-v1]
   pull_request:
     paths:
-      - 'src/app/workspace/crm/revenue/**'
+      - 'src/app/workspace/crm/**'
+      - 'src/lib/crm/**'
+      - 'tests/company/**'
+      - 'scripts/company-e2e.ts'
+      - 'playwright.company.config.ts'
+      - 'package.json'
       - 'supabase/migrations/**'
       - 'supabase/tests/revenue/**'
       - 'supabase/migration-manifest.json'
@@ -15,7 +20,7 @@ permissions:
   contents: read
 jobs:
   postgres17:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
       postgres:
@@ -54,8 +59,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/upgrade-fixture.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226041224_revenue_engine_database_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/revenue-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226083000_company_master_crm_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/company-master-test.sql
   catalog:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       HUSKY: 0
@@ -72,8 +79,8 @@ jobs:
       - run: npm run db:types:check
       - run: node --test scripts/migration-manifest.test.mjs
   application:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     env:
       HUSKY: 0
       NEXT_TELEMETRY_DISABLED: 1
@@ -92,5 +99,16 @@ jobs:
         if: success() || failure()
       - run: npm run test:auth
         if: success() || failure()
+      - run: npm run test:company
+        if: success() || failure()
       - run: npm run build
         if: success() || failure()
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e:company
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: company-crm-e2e-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
