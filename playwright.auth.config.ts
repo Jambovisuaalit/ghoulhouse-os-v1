@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/auth",
+  outputDir: "test-results/auth",
   testMatch: [
     "auth.spec.ts",
     "workspace.spec.ts",
