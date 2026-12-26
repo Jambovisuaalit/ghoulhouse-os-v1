@@ -6,7 +6,7 @@ select gh_private.provision_member('00000000-0000-4000-8000-000000000012','00000
 do $$
 begin
  if exists(select 1 from public.memberships where status <> 'suspended') then raise exception 'Provisioning must suspend'; end if;
-end $;
+end $$;
 select gh_private.activate_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','management');
 select gh_private.activate_member('00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000001','management');
 select gh_private.suspend_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001');
