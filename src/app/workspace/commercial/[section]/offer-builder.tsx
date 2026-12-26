@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { previewLine } from "@/lib/commercial/calculation";
 import { money } from "@/lib/commercial/persistence";
 
 type Catalog = { id: string; code: string; version: number; terms: string };
@@ -54,11 +55,9 @@ export function OfferBuilder({
   const catalog = catalogs.find((c) => c.id === catalogId);
   const available = products.filter((p) => p.catalog_id === catalogId);
   const selected = available.filter((p) => (quantities[p.id] ?? 0) > 0);
-  const net = selected.reduce((sum, p) => sum + p.net_unit_cents * quantities[p.id], 0);
-  const tax = selected.reduce(
-    (sum, p) => sum + Math.round((p.net_unit_cents * quantities[p.id] * p.tax_basis_points) / 10000),
-    0,
-  );
+  const calculated = selected.map((p) => previewLine(p.net_unit_cents, quantities[p.id], p.tax_basis_points));
+  const net = calculated.reduce((sum, line) => sum + line.netCents, 0);
+  const tax = calculated.reduce((sum, line) => sum + line.taxCents, 0);
   const ready = Boolean(opportunityId && catalog && title.trim() && selected.length);
   const next = () => {
     if (form.current?.reportValidity()) setStep((s) => Math.min(s + 1, 5));

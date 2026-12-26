@@ -19,6 +19,21 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await page.getByRole("button", { name: "Luo yritys" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Uusi pysyvä yritys" })).toBeVisible();
+  // A contact listing must work with both direct and junction-table company
+  // relationships. Exercise the empty state and canonical parent lookup.
+  const companyCardUrl = page.url();
+  await page.goto("/workspace/crm/contacts");
+  await expect(page.getByText("Ei yhteyshenkilöitä.", { exact: true })).toBeVisible();
+  await page.goto(companyCardUrl);
+  const contactForm = page.locator('form[action="/workspace/crm/save"]').filter({
+    has: page.getByRole("button", { name: "Lisää yhteyshenkilö", exact: true }),
+  });
+  await contactForm.getByLabel("Nimi", { exact: true }).fill("Synteettinen yhteyshenkilö");
+  await contactForm.getByRole("button", { name: "Lisää yhteyshenkilö", exact: true }).click();
+  await page.goto("/workspace/crm/contacts");
+  await expect(
+    page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
+  ).toBeVisible();
   await page.goto("/workspace/crm/companies?q=23456780&state=" + encodeURIComponent("EPÄSELVÄ"));
   await expect(page.getByRole("link", { name: "Uusi pysyvä yritys", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
