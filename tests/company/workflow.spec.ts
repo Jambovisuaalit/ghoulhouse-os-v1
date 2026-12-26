@@ -133,7 +133,9 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   // persistent, versioned and authorized backend has been approved.
   await page.goto("/workspace/commercial/generator");
   await expect(page.getByRole("heading", { name: "Tarjousgeneraattori" })).toBeVisible();
-  await expect(page.getByText("Suunnitteluesikatselu.", { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "5. Hyväksyntä", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Lähetä hyväksyttäväksi" })).toBeDisabled();
+  await expect(page.getByText("Pysyvä kaupallinen työtila.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tallenna tarjousversio", exact: true })).toBeDisabled();
+  await expect(
+    page.getByLabel("Julkaistu katalogi ja hinnasto", { exact: true }).locator("option:enabled"),
+  ).toHaveCount(0);
 });

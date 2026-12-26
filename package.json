@@ -19,7 +19,9 @@
     "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts",
     "test:e2e:workspace": "tsx scripts/auth-e2e.ts",
     "test:company": "tsx --test tests/company/company.test.ts",
-    "test:e2e:company": "tsx scripts/company-e2e.ts"
+    "test:e2e:company": "tsx scripts/company-e2e.ts",
+    "test:commercial": "tsx --test tests/commercial/commercial.test.ts",
+    "test:e2e:commercial": "tsx scripts/commercial-e2e.ts"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]
@@ -46,6 +48,7 @@
     "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "next-themes": "^0.4.6",
+    "pdf-lib": "1.17.1",
     "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-day-picker": "^10.0.3",

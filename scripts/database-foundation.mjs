@@ -65,6 +65,9 @@ try {
     const guardAssertions = assertions;
     await db.exec(await readFile(new URL("supabase/tests/database/crm-approval-guard.sql", root), "utf8"), notices);
     assert.equal(assertions - guardAssertions, 3, "Legacy approval regression coverage missing");
+    const commercialBefore = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/commercial/acceptance.sql", root), "utf8"), notices);
+    assert.equal(assertions - commercialBefore, 26, "Commercial acceptance missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
@@ -144,7 +147,7 @@ try {
     }
     output += "    };\n    Functions: {\n";
     const rpcType = (type) => {
-      const types = { uuid: "string", text: "string", boolean: "boolean", jsonb: "Json" };
+      const types = { uuid: "string", text: "string", boolean: "boolean", jsonb: "Json", integer: "number" };
       assert.ok(Object.hasOwn(types, type), `Unsupported RPC type: ${type}`);
       return types[type];
     };

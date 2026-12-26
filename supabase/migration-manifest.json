@@ -24,6 +24,10 @@
     {
       "file": "20261226083000_company_master_crm_v1.sql",
       "sha256": "eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991"
+    },
+    {
+      "file": "20261226111500_commercial_engine_v1.sql",
+      "sha256": "35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2"
     }
   ]
 }

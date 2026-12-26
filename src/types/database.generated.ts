@@ -6,6 +6,7 @@
 // 20261226040419_gh_os_crm_intake_v1.sql: db4d0ee499154ae759b10b0f4ee242b9e285857618d021695ebcec00567409ab
 // 20261226041224_revenue_engine_database_v1.sql: bc373d2edb39645b3afafc9d4d25bccc82a2a2d8abfb01f964c43774ab376cb1
 // 20261226083000_company_master_crm_v1.sql: eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991
+// 20261226111500_commercial_engine_v1.sql: 35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -53,6 +54,312 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_catalog_releases: {
+        Row: {
+          organization_id: string;
+          catalog_id: string;
+          approved_by: string;
+          approved_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          catalog_id: string;
+          approved_by?: string;
+          approved_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          catalog_id?: string;
+          approved_by?: string;
+          approved_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_catalog_releases_organization_id_approved_by_fkey";
+            columns: ["organization_id", "approved_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_catalog_releases_organization_id_catalog_id_fkey";
+            columns: ["organization_id", "catalog_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_catalog_versions";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      commercial_catalog_versions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          code: string;
+          version: number;
+          terms: string;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          code: string;
+          version: number;
+          terms: string;
+          created_by?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          code?: string;
+          version?: number;
+          terms?: string;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_catalog_versions_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_catalog_versions_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      commercial_contract_drafts: {
+        Row: {
+          id: string;
+          organization_id: string;
+          offer_id: string;
+          company_id: string;
+          snapshot: Json;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          offer_id: string;
+          company_id: string;
+          snapshot: Json;
+          created_by?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          offer_id?: string;
+          company_id?: string;
+          snapshot?: Json;
+          created_by?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_contract_drafts_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_contract_drafts_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_contract_drafts_organization_id_offer_id_fkey";
+            columns: ["organization_id", "offer_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_offer_approvals";
+            referencedColumns: ["organization_id", "offer_id"];
+          },
+        ];
+      };
+      commercial_offer_approvals: {
+        Row: {
+          organization_id: string;
+          offer_id: string;
+          approved_by: string;
+          reason: string;
+          approved_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          offer_id: string;
+          approved_by?: string;
+          reason: string;
+          approved_at?: string;
+        };
+        Update: {
+          organization_id?: string;
+          offer_id?: string;
+          approved_by?: string;
+          reason?: string;
+          approved_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_offer_approvals_organization_id_approved_by_fkey";
+            columns: ["organization_id", "approved_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_offer_approvals_organization_id_offer_id_fkey";
+            columns: ["organization_id", "offer_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_offers";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      commercial_offers: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_id: string;
+          opportunity_id: string;
+          catalog_id: string;
+          version: number;
+          previous_id: string | null;
+          title: string;
+          snapshot: Json;
+          net_cents: number;
+          tax_cents: number;
+          total_cents: number;
+          created_by: string;
+          created_at: string;
+          request_id: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          company_id: string;
+          opportunity_id: string;
+          catalog_id: string;
+          version: number;
+          previous_id?: string | null;
+          title: string;
+          snapshot: Json;
+          net_cents: number;
+          tax_cents: number;
+          total_cents: number;
+          created_by?: string;
+          created_at?: string;
+          request_id: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          company_id?: string;
+          opportunity_id?: string;
+          catalog_id?: string;
+          version?: number;
+          previous_id?: string | null;
+          title?: string;
+          snapshot?: Json;
+          net_cents?: number;
+          tax_cents?: number;
+          total_cents?: number;
+          created_by?: string;
+          created_at?: string;
+          request_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_offers_organization_id_catalog_id_fkey";
+            columns: ["organization_id", "catalog_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_catalog_releases";
+            referencedColumns: ["organization_id", "catalog_id"];
+          },
+          {
+            foreignKeyName: "commercial_offers_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_offers_organization_id_company_id_opportunity_i_fkey";
+            columns: ["organization_id", "company_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_opportunities";
+            referencedColumns: ["organization_id", "company_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_offers_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_offers_organization_id_previous_id_fkey";
+            columns: ["organization_id", "previous_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_offers";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      commercial_products: {
+        Row: {
+          id: string;
+          organization_id: string;
+          catalog_id: string;
+          code: string;
+          name: string;
+          description: string;
+          unit: string;
+          net_unit_cents: number;
+          tax_basis_points: number;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          catalog_id: string;
+          code: string;
+          name: string;
+          description: string;
+          unit: string;
+          net_unit_cents: number;
+          tax_basis_points: number;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          catalog_id?: string;
+          code?: string;
+          name?: string;
+          description?: string;
+          unit?: string;
+          net_unit_cents?: number;
+          tax_basis_points?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_products_organization_id_catalog_id_fkey";
+            columns: ["organization_id", "catalog_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_catalog_versions";
+            referencedColumns: ["organization_id", "id"];
           },
         ];
       };
@@ -1212,6 +1519,25 @@ export type Database = {
       };
     };
     Functions: {
+      gh_commercial_approve: { Args: { p_org: string; p_offer: string; p_reason: string }; Returns: string };
+      gh_commercial_catalog: {
+        Args: { p_org: string; p_code: string; p_version: number; p_terms: string; p_products: Json };
+        Returns: string;
+      };
+      gh_commercial_contract: { Args: { p_org: string; p_offer: string }; Returns: string };
+      gh_commercial_offer: {
+        Args: {
+          p_org: string;
+          p_opportunity: string;
+          p_catalog: string;
+          p_title: string;
+          p_lines: Json;
+          p_previous: string;
+          p_request: string;
+        };
+        Returns: string;
+      };
+      gh_commercial_release: { Args: { p_org: string; p_catalog: string }; Returns: string };
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
       gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };
