@@ -11,6 +11,8 @@ import { ThemeBootScript } from "@/scripts/theme-boot";
 import { PreferencesStoreProvider } from "@/stores/preferences/preferences-provider";
 
 import "./globals.css";
+import "../components/ghoulhouse/tokens.css";
+import "../components/ghoulhouse/patterns.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_CONFIG.url),

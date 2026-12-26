@@ -1,0 +1,58 @@
+:root {
+  --gh-ink: #111111;
+  --gh-ghost: #f7f4ef;
+  --gh-bone: #e6dfd5;
+  --gh-red: #c9282d;
+  --gh-bg: var(--gh-ghost);
+  --gh-surface: #ffffff;
+  --gh-text: var(--gh-ink);
+  --gh-muted: #595959;
+  --gh-border: var(--gh-bone);
+  --gh-control-border: #817a72;
+  --gh-primary: #c9282d;
+  --gh-on-primary: #ffffff;
+  --gh-success: #166534;
+  --gh-warning: #92400e;
+  --gh-danger: #b91c1c;
+  --gh-info: #1d4ed8;
+  --gh-focus: #b91c1c;
+  --gh-space-1: 4px;
+  --gh-space-2: 8px;
+  --gh-space-3: 12px;
+  --gh-space-4: 16px;
+  --gh-space-5: 24px;
+  --gh-space-6: 32px;
+  --gh-space-7: 48px;
+  --gh-radius-control: 6px;
+  --gh-radius-panel: 8px;
+  --gh-size-control: 44px;
+  --gh-size-sidebar: 256px;
+  --gh-size-sidebar-collapsed: 72px;
+  --gh-size-topbar: 64px;
+  --gh-text-xs: 0.75rem;
+  --gh-text-table: 0.8125rem;
+  --gh-text-body: 0.875rem;
+  --gh-text-card: 1rem;
+  --gh-text-section: 1.25rem;
+  --gh-text-title: 1.75rem;
+  --gh-motion-fast: 120ms;
+}
+:root[data-gh-theme="dark"] {
+  --gh-bg: #111111;
+  --gh-surface: #1c1c1c;
+  --gh-text: #fafafa;
+  --gh-muted: #b8b8b8;
+  --gh-border: #454545;
+  --gh-control-border: #858585;
+  --gh-red: #ff777b;
+  --gh-primary: #ff777b;
+  --gh-on-primary: #111111;
+  --gh-success: #86efac;
+  --gh-warning: #fcd34d;
+  --gh-danger: #fca5a5;
+  --gh-info: #93c5fd;
+  --gh-focus: #ff777b;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --gh-motion-fast: 0ms; }
+}
