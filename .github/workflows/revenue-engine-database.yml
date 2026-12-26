@@ -1,9 +1,10 @@
 name: Revenue Engine Database
 on:
   push:
-    branches: [feat/revenue-engine-database-v1]
+    branches: [feat/revenue-engine-database-v1, feat/revenue-engine-integration-v1]
   pull_request:
     paths:
+      - 'src/app/workspace/crm/revenue/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/revenue/**'
       - 'supabase/migration-manifest.json'
@@ -70,3 +71,26 @@ jobs:
       - run: npm run db:test
       - run: npm run db:types:check
       - run: node --test scripts/migration-manifest.test.mjs
+  application:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+        if: success() || failure()
+      - run: npx --no-install tsc --noEmit
+        if: success() || failure()
+      - run: npm run test:auth
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
