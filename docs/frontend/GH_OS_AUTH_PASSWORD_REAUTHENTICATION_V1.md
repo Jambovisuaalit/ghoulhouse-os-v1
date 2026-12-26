@@ -150,7 +150,7 @@ Kohde pysyy samana: Jambovisuaalit/ghoulhouse-os-v1, Supabase twrpjexrsicaifnlee
 
 - Korjattu auth-integraatiosarja: **42/42 PASS**, mukaan lukien aiempi kattavuus ja vahvistamattoman/anonyymin identiteetin estot sekä olemassa olevan käyttäjän recovery/current-password.
 - Yritysmallin 4/4 ja kaupallisen moottorin 4/4 testit, tietokannan 786 SQL-tarkistusta ja tyyppien drift-tarkistus PASS. Ei ajettu ulkoista tietokantaa vasten.
-- Lint, koko repository-check, TypeScript ja production-buildin käännös PASS. Tarkastuksessa on ei-estäviä varoituksia; sääntöjä ei poistettu. Lopullinen täysi selainajo ja GitHub-headin tulos kirjataan PR #23:een valmistuttuaan.
+- Lint, koko repository-check, TypeScript ja production-buildin käännös PASS. Tarkastuksessa on ei-estäviä varoituksia; sääntöjä ei poistettu. Lopullinen täysi selainajo ja GitHub-headin tulos kirjataan PR #23:een valmistuttuaan. Täyden buildin jälkeinen laatutarkistus ilmoittaa edelleen 73 ei-estävää varoitusta ja 14 infoa; niitä ei piilotettu.
 - Ensimmäinen paikallinen build-yritys pysähtyi testikloonin ulkopuolelle osoittavaan node_modules-symlinkkiin; korjattu vain paikallinen hakemisto, ei Next-konfiguraation turvarajoja tai riippuvuuksia.
 
 ### Todellinen tuotantoraja ja seuraava toteutustoimi
@@ -158,3 +158,6 @@ Kohde pysyy samana: Jambovisuaalit/ghoulhouse-os-v1, Supabase twrpjexrsicaifnlee
 Vercelistä luettu tuotantocommit on edelleen 0e30cb4b92f9c69b015c9e86e6ef448aafbc7a1d ja tuotantokonfiguraation Supabase-host vastaa kanonista projektia. Vercel Authentication on `all`. PR #23:n Preview-haaraan ei ole listattua omaa Auth-env-kohdistusta. Tämän tehtävän aikana ei vaihdettu ympäristömuuttujia, tehty deploy/promotea, yhdistetty PR:ää, lähetetty kutsuja oikeille käyttäjille tai muutettu salasanoja tuotannossa.
 
 P0.1 ei ole toiminnallisesti tuotantovalmis ennen oikean kohteen kirjautumis-/jäsenyys-/oikeuspolun, sähköpostipohjien ja palautuksen varmentamista sekä julkaisua. Tarvittava puuttuva käyttöyhteys koskee olemassa olevaa kanonista projektia, ei uuden ympäristön perustamista. Korjaus sisältää edelleen PR #22:n ja RC1:n muutoksia: koko haaraa ei saa nimetä pelkäksi auth-hotfixiksi tuotantoon ilman pohjan ja migraatiotarpeen tarkastusta. Yksi koottu tuotantohyväksyntä rajataan nimettyyn julkaisucommittiin, tarkastettuun migraatiodeltaan ja tarvittaviin Auth/email/redirect-asetuksiin vasta kun nämä ovat tiedossa; tuntemattomia asetuksia tai sopimusehtoja ei hyväksytä oletuksena.
+
+
+Täyden ensimmäisen selainajon 37 onnistumisen lisäksi yksi vanha testi pysähtyi strict locator -ristiriitaan: sovelluksen virheilmoitus ja Next.js:n reitti-ilmoittaja molemmat käyttävät alert-roolia. Selektori rajattiin näkyvään oikean virhetekstin sisältävään ilmoitukseen, ja testin tietokantapäivitysten nollatarkistus säilyi. Ei poistettu testiä, piilotettu alerttia tai lisätty retryä. Lopullinen uusi production-buildilla ajettu sarja läpäisi **38 pääsarjan testiä + 1 auth-disabled = 39 Playwright-testiä**. Myös uudelleen ajetut 42 integraatiotestiä, TypeScript ja koko lint/check läpäisivät. Tämä ei ole aidon tuotantopalvelun käyttäjätesti.

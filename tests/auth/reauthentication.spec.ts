@@ -47,7 +47,7 @@ test("normal password change requires current password, logs out, rejects old pa
   await page.getByLabel("Uusi salasana", { exact: true }).fill(value);
   await page.getByLabel("Salasana uudelleen", { exact: true }).fill(value);
   await page.getByRole("button", { name: "Vaihda salasana", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("ei voitu vahvistaa");
+  await expect(page.getByRole("alert").filter({ hasText: "ei voitu vahvistaa" })).toBeVisible();
   expect((await fixture()).passwordUpdates).toBe(0);
   await page.getByLabel("Nykyinen salasana", { exact: true }).fill(a.password);
   await page.getByLabel("Uusi salasana", { exact: true }).fill(value);
