@@ -40,7 +40,7 @@ for (const [width,height] of sizes) {
       for(const path of routes){
         const response=await page.goto(path);
         const name=path.replaceAll("/","-").slice(1);
-        await page.screenshot({path:info.outputPath(name+".png"),fullPage:true});
+        await page.screenshot({path:info.outputPath(`${name}.png`),fullPage:true});
         expect.soft(response?.status(),path).toBe(200);
         expect.soft(new URL(page.url()).pathname,path).toBe(path);
         expect.soft(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),path).toBe(true);
@@ -52,7 +52,7 @@ for (const [width,height] of sizes) {
       expect(errors).toEqual([]);
       await control({permissions:[]});
       for(const path of ["/workspace/hr/overview","/workspace/finance/overview","/workspace/admin/health","/workspace/reports/ceo"]){
-        await page.goto(path);expect.soft(new URL(page.url()).pathname).toBe("/403");
+        await page.goto(path);await expect.soft(page).toHaveURL(/\/403$/);
       }
       for(const path of ["/portal","/portal/approvals"]){expect((await page.request.get(path)).status()).toBe(404);}
     });

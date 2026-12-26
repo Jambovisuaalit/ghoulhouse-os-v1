@@ -19,9 +19,9 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run lint
+      - run: npm run lint -- --max-diagnostics=none
         if: success() || failure()
-      - run: npm run check
+      - run: npm run check -- --max-diagnostics=none
         if: success() || failure()
       - run: npx --no-install next typegen && npx --no-install tsc --noEmit
         if: success() || failure()

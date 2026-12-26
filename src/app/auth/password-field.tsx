@@ -20,10 +20,13 @@ export function PasswordField({ id, autoComplete, minLength = 1, disabled = fals
         maxLength={128}
         required
         disabled={disabled}
-        className="min-h-12 min-w-0 flex-1 rounded-md border border-[#817a72] bg-white px-3 text-[#111111] focus-visible:outline-2"
+        className="min-h-12 min-w-0 flex-1 rounded-md border border-[#817a72] bg-background px-3 text-foreground focus-visible:outline-2"
         onInvalid={(event) => {
           const field = event.currentTarget;
-          field.setCustomValidity(field.validity.valueMissing ? "Anna salasana." : field.validity.tooShort ? `Salasanassa on oltava vähintään ${minLength} merkkiä.` : "Tarkista salasana.");
+          let message = "Tarkista salasana.";
+          if (field.validity.valueMissing) message = "Anna salasana.";
+          else if (field.validity.tooShort) message = `Salasanassa on oltava vähintään ${minLength} merkkiä.`;
+          field.setCustomValidity(message);
         }}
         onInput={(event) => event.currentTarget.setCustomValidity("")}
       />
