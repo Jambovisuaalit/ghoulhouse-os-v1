@@ -17,6 +17,7 @@ export default async function WorkspacePage() {
       <Link className="inline-flex min-h-11 items-center underline" href="/auth/select-organization">
         Vaihda organisaatio
       </Link>
+      <Link className="inline-flex min-h-11 items-center underline" href="/workspace/organization/overview">Organisaation tiedot</Link>
       <section aria-label="Käytettävissä olevat dashboardit" className="grid gap-3 sm:grid-cols-2">
         {dashboards.map((dashboard) => <Link key={dashboard.id} href={`/workspace/dashboard/${dashboard.id}`} className="bg-card min-h-11 rounded-lg border p-4 font-medium underline">{dashboard.title}</Link>)}
         {!dashboards.length && <p>Dashboardien käyttöoikeuksia ei voitu varmentaa.</p>}
