@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { ThemeToggle } from "@/app/foundation/theme-toggle";
 import { workspaceContext } from "@/lib/workspace/server";
 
@@ -9,6 +11,9 @@ export default async function SettingsPage() {
     <>
       <Breadcrumb current="Asetukset" />
       <h1 className="text-2xl font-bold">Asetukset</h1>
+      <Link className="inline-flex min-h-11 items-center underline" href="/auth/change-password">
+        Vaihda salasana
+      </Link>
       <section className="space-y-4 rounded-md border p-5">
         <h2 className="text-lg font-semibold">Ulkoasu</h2>
         <p>

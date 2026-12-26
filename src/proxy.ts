@@ -20,6 +20,8 @@ const publicPaths = new Set([
   "/auth/reset-password",
   "/auth/reset-password/complete",
   "/auth/password",
+  "/auth/change-password",
+  "/auth/change-password/complete",
   "/auth/logout",
 ]);
 

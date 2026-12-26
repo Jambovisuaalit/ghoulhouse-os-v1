@@ -55,8 +55,8 @@ export default async function WorkspacePage() {
         <p>{context.active?.name ?? "Organisaatiota ei ole valittu tai aiempi valinta ei ole enää käytettävissä."}</p>
       </section>
       <p className="text-muted-foreground text-sm">
-        Organisaation valinta ei itsessään myönnä myynnin, talouden tai henkilöstön oikeuksia. Liiketoimintatyönkulut
-        eivät vielä ole käytössä tässä versiossa.
+        Organisaation valinta ei itsessään myönnä myynnin, talouden tai henkilöstön oikeuksia. Käytettävissä olevat
+        toiminnot määräytyvät jäsenyytesi ja käyttöoikeuksiesi perusteella.
       </p>
     </>
   );

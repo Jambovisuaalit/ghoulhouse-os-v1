@@ -14,6 +14,9 @@ export function PasswordField({
   disabled?: boolean;
 }) {
   const [visible, setVisible] = useState(false);
+  let description = "salasana";
+  if (id === "current_password") description = "nykyinen salasana";
+  if (id === "confirm") description = "vahvistus";
   return (
     <div className="flex min-w-0 items-center gap-2">
       <input
@@ -40,7 +43,7 @@ export function PasswordField({
         disabled={disabled}
         aria-controls={id}
         aria-pressed={visible}
-        aria-label={`Näytä salasana: ${id === "confirm" ? "vahvistus" : "salasana"}`}
+        aria-label={`Näytä salasana: ${description}`}
         className="min-h-12 shrink-0 rounded-md border border-[#817a72] px-3 text-sm"
         onClick={() => setVisible((value) => !value)}
       >

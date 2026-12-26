@@ -33,7 +33,10 @@ export async function verifiedIdentity(client: SupabaseClient): Promise<User | n
     await assertInviteOnly();
     const { data, error } = await client.auth.getUser();
     const user = data.user;
-    if (error || !user || user.is_anonymous === true || !user.invited_at || !user.email_confirmed_at) return null;
+    // invited_at is historical provisioning metadata, not an access grant.
+    // Existing admin-provisioned users may have no invitation timestamp.
+    // Workspace access still requires active memberships and per-action RBAC/RLS.
+    if (error || !user || user.is_anonymous === true || !user.email || !user.email_confirmed_at) return null;
     return user;
   } catch {
     return null;

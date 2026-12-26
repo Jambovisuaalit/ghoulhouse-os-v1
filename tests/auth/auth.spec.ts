@@ -42,29 +42,25 @@ test("password login, responsive protected page and logout", async ({ page, cont
 
 test("invite is not consumed by GET, activation requires password login, replay denied", async ({ page }) => {
   const account = await fixture();
-  await page.goto(`/auth/invite?token_hash=${account.invite}`);
+  await page.goto(`/auth/invite?token_hash=${account.invite}&type=invite`);
   await page.reload();
-  await page.getByRole("button", { name: "Hyväksy kutsu" }).click();
-  await expect(page).toHaveURL(/\/auth\/invite\?activate=true$/);
-  // An OTP-only invitation session cannot access the workspace.
-  const activationCookies = await page.context().cookies();
-  const probe = await page.context().newPage();
-  await probe.goto("/workspace");
-  await expect(probe).toHaveURL(/\/login/);
-  await probe.close();
-  await page.context().addCookies(activationCookies);
-  await page.goto("/auth/invite?activate=true");
+  expect((await fixture()).consumed).toBe(false);
   const password = randomBytes(24).toString("base64url");
   await page.getByLabel("Uusi salasana", { exact: true }).fill(password);
   await page.getByLabel("Salasana uudelleen", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Aseta salasana" }).click();
+  await page.getByRole("button", { name: "Hyväksy kutsu ja aseta salasana", exact: true }).click();
   await expect(page).toHaveURL(/status=activated$/);
+  expect((await page.context().cookies()).some((c) => c.name.startsWith("gh-os-auth") && c.value)).toBe(false);
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/login/);
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/select-organization$/);
-  await page.goto(`/auth/invite?token_hash=${account.invite}`);
-  await page.getByRole("button", { name: "Hyväksy kutsu" }).click();
+  await page.goto(`/auth/invite?token_hash=${account.invite}&type=invite`);
+  await page.getByLabel("Uusi salasana", { exact: true }).fill(password);
+  await page.getByLabel("Salasana uudelleen", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Hyväksy kutsu ja aseta salasana", exact: true }).click();
   await expect(page).toHaveURL(/status=invalid$/);
 });
 
@@ -183,4 +179,28 @@ test("login accessibility in four viewports and both themes", async ({ page }) =
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
   }
+});
+
+test("domain entry opens authentication, then existing member workspace with no invitation timestamp", async ({
+  page,
+}) => {
+  await control({ invited: false, permissions: ["sales.read"] });
+  const account = await fixture();
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login\?status=session$/);
+  await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  await expect(nav.getByRole("link", { name: "CRM", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Talous", exact: true })).toHaveCount(0);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/workspace$/);
+  await control({ noMemberships: true });
+  await page.reload();
+  await expect(page).toHaveURL(/\/auth\/pending$/);
 });

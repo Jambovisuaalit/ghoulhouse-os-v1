@@ -36,11 +36,21 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let emptyWrites = false;
   let wrongSubject = false;
   let invited = true;
+  let emailConfirmed = true;
+  let anonymousIdentity = false;
   let disabled = true;
   let unavailable = false;
   let consumed = false;
   let revoked = false;
   let refreshCount = 0;
+  let inviteExpired = false;
+  let recoveryExpired = false;
+  let passwordUpdateUnavailable = false;
+  let logoutUnavailable = false;
+  let reauthMismatch = false;
+  let passwordLogins = 0;
+  let passwordUpdates = 0;
+  const subjects = new Map<string, string>();
   const issued = new Map<string, string>();
   const refreshes = new Map<string, string>();
   const rotatedAt = new Map<string, number>();
@@ -53,9 +63,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
     user_metadata: {},
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    email_confirmed_at: new Date().toISOString(),
+    email_confirmed_at: emailConfirmed ? new Date().toISOString() : undefined,
     invited_at: invited ? new Date().toISOString() : undefined,
-    is_anonymous: false,
+    is_anonymous: anonymousIdentity,
   });
   const session = (method: string) => {
     revoked = false;
@@ -76,6 +86,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
     const access = `${header}.${payload}.${signature}`;
     const refresh = randomBytes(32).toString("hex");
     issued.set(access, method);
+    subjects.set(access, reauthMismatch && passwordLogins > 1 ? foreignOrg : userId);
     refreshes.set(refresh, method);
     return {
       access_token: access,
@@ -119,10 +130,19 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         foreignOrg,
         userId,
         displayName,
+        consumed,
+        passwordLogins,
+        passwordUpdates,
       });
       return;
     }
     if (url.pathname === "/_control") {
+      if (typeof body.inviteExpired === "boolean") inviteExpired = body.inviteExpired;
+      if (typeof body.recoveryExpired === "boolean") recoveryExpired = body.recoveryExpired;
+      if (typeof body.passwordUpdateUnavailable === "boolean")
+        passwordUpdateUnavailable = body.passwordUpdateUnavailable;
+      if (typeof body.logoutUnavailable === "boolean") logoutUnavailable = body.logoutUnavailable;
+      if (typeof body.reauthMismatch === "boolean") reauthMismatch = body.reauthMismatch;
       if (Array.isArray(body.permissions))
         permissions = body.permissions.filter((p): p is string => typeof p === "string");
       if (typeof body.wrongSubject === "boolean") wrongSubject = body.wrongSubject;
@@ -132,11 +152,21 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
       if (typeof body.emptyWrites === "boolean") emptyWrites = body.emptyWrites;
       if (typeof body.invited === "boolean") invited = body.invited;
+      if (typeof body.emailConfirmed === "boolean") emailConfirmed = body.emailConfirmed;
+      if (typeof body.anonymousIdentity === "boolean") anonymousIdentity = body.anonymousIdentity;
       if (typeof body.disable_signup === "boolean") disabled = body.disable_signup;
       if (typeof body.unavailable === "boolean") unavailable = body.unavailable;
       if (typeof body.revoked === "boolean") revoked = body.revoked;
       if (body.reset === true) {
         permissions = [];
+        inviteExpired = false;
+        recoveryExpired = false;
+        passwordUpdateUnavailable = false;
+        logoutUnavailable = false;
+        reauthMismatch = false;
+        passwordLogins = 0;
+        passwordUpdates = 0;
+        subjects.clear();
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
@@ -145,6 +175,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         emptyWrites = false;
         wrongSubject = false;
         invited = true;
+        emailConfirmed = true;
+        anonymousIdentity = false;
         disabled = true;
         unavailable = false;
         consumed = false;
@@ -184,6 +216,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         return;
       }
       if (url.searchParams.get("grant_type") === "password" && body.email === email && body.password === password) {
+        passwordLogins++;
         send(200, session("password"));
         return;
       }
@@ -216,12 +249,12 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       return;
     }
     if (url.pathname === "/auth/v1/verify") {
-      if (body.type === "recovery" && body.token_hash === recovery && !recoveryUsed) {
+      if (body.type === "recovery" && body.token_hash === recovery && !recoveryUsed && !recoveryExpired) {
         recoveryUsed = true;
         send(200, session("otp"));
         return;
       }
-      if (body.type === "invite" && body.token_hash === invite && !consumed) {
+      if (body.type === "invite" && body.token_hash === invite && !consumed && !inviteExpired) {
         consumed = true;
         send(200, session("otp"));
         return;
@@ -322,15 +355,28 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       return;
     }
     if (url.pathname === "/auth/v1/user" && request.method === "GET") {
-      send(200, user());
+      send(200, { ...user(), id: subjects.get(token) ?? userId });
       return;
     }
     if (url.pathname === "/auth/v1/user" && request.method === "PUT" && typeof body.password === "string") {
+      if (passwordUpdateUnavailable) {
+        send(503, { msg: "Synthetic unavailable" });
+        return;
+      }
+      if (body.current_password !== undefined && body.current_password !== password) {
+        send(400, { msg: "Synthetic current password mismatch" });
+        return;
+      }
+      passwordUpdates++;
       password = body.password;
       send(200, user());
       return;
     }
     if (url.pathname === "/auth/v1/logout") {
+      if (logoutUnavailable) {
+        send(503, { msg: "Synthetic unavailable" });
+        return;
+      }
       revoked = true;
       refreshes.clear();
       send(204, null);

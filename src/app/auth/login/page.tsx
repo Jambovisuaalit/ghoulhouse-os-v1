@@ -6,6 +6,9 @@ import { PasswordField } from "../password-field";
 import { AuthSubmit } from "../submit";
 
 const messages: Record<string, string> = {
+  password_change_unconfirmed:
+    "Salasana muuttui, mutta kaikkien istuntojen perumista ei voitu vahvistaa. Tämän selaimen istunto poistettiin. Kirjaudu uudella salasanalla tai pyydä palautuslinkki. Ota yhteys ylläpitoon.",
+  password_changed: "Salasana vaihdettiin. Kirjaudu uudelleen uudella salasanalla.",
   reset: "Salasana vaihdettiin. Kirjaudu sisään uudella salasanalla.",
   invalid: "Kirjautuminen tai kutsun vahvistaminen ei onnistunut. Tarkista tiedot tai pyydä uusi kutsu ylläpidolta.",
   session: "Kirjaudu sisään jatkaaksesi. Istunto voi olla vanhentunut tai käyttöoikeus puuttuu.",

@@ -11,6 +11,12 @@ export function privateResponse(response: NextResponse) {
   response.headers.set("Referrer-Policy", "strict-origin");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
+  // Enforced baseline, deliberately no unsafe script policy or untested nonce
+  // change. Full strict script CSP needs root inline-script compatibility QA.
+  response.headers.set(
+    "Content-Security-Policy",
+    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
+  );
   return response;
 }
 

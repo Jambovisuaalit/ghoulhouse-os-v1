@@ -31,6 +31,7 @@ export default async function ResetPasswordPage({
       </p>
       <form action="/auth/reset-password/complete" method="post" className="space-y-4">
         <input type="hidden" name="token_hash" value={token.data.token_hash} />
+        <input type="hidden" name="type" value="recovery" />
         <label className="block text-sm font-medium" htmlFor="password">
           Uusi salasana
         </label>

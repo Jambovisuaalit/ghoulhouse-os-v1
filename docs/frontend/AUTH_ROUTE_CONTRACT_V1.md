@@ -1,3 +1,5 @@
+> **Historiallinen reittisopimus:** GH_OS_AUTH_PASSWORD_REAUTHENTICATION_V1 muuttaa alla kuvattua aktivointia ja callbackia. Nykyinen toteutussopimus on [GH_OS_AUTH_PASSWORD_REAUTHENTICATION_V1.md](GH_OS_AUTH_PASSWORD_REAUTHENTICATION_V1.md): token ja salasana samassa invite-POSTissa, ei token-only-confirm-/PKCE-aktivointi-istuntoa, normaali salasananvaihto erillisellä nykyisen salasanan varmennuksella. Alla olevat vanhat testimäärät eivät ole uuden version hyväksyntänäyttöä.
+
 # AUTH_ROUTE_CONTRACT_V1
 
 Jatko PR #9:n commitille `65d6edff5e00b91b99bc2eb099f9b9f28d326136`, erillisessä `feat/auth-route-contract-v1`-haarassa. Toteuttaa käyttäjän 26.12.2026 antaman auth-reittisopimuksen. Ei main-mergeä, tuotantokytkentää, live-Auth-konfiguraatiota tai tuotantomigraatiota.
