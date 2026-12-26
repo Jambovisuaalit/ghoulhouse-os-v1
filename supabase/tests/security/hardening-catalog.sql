@@ -3,7 +3,7 @@ begin;
 do $$
 declare f text; r text;
 begin
- foreach f in array array['gh_private.provision_member(uuid,uuid,text)','gh_private.suspend_member(uuid,uuid)','gh_private.revoke_member_role(uuid,uuid,text)'] loop
+ foreach f in array array['gh_private.activate_member(uuid,uuid,text)','gh_private.provision_member(uuid,uuid,text)','gh_private.suspend_member(uuid,uuid)','gh_private.revoke_member_role(uuid,uuid,text)'] loop
   foreach r in array array['anon','authenticated','service_role'] loop
    if has_function_privilege(r,f,'EXECUTE') then raise exception 'Unexpected execute: % %',r,f; end if;
   end loop;

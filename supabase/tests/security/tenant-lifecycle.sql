@@ -3,8 +3,12 @@ insert into auth.users(id,email) values ('00000000-0000-4000-8000-000000000001',
 insert into public.organizations(id,name) values ('00000000-0000-4000-8000-000000000011','Fixture A'),('00000000-0000-4000-8000-000000000012','Fixture B');
 select gh_private.provision_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','Fixture');
 select gh_private.provision_member('00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000001','Fixture');
-insert into public.membership_roles(organization_id,profile_id,role_code)
-select id,'00000000-0000-4000-8000-000000000001','management' from public.organizations where name in ('Fixture A','Fixture B');
+do $
+begin
+ if exists(select 1 from public.memberships where status <> 'suspended') then raise exception 'Provisioning must suspend'; end if;
+end $;
+select gh_private.activate_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','management');
+select gh_private.activate_member('00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000001','management');
 select gh_private.suspend_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001');
 select gh_private.provision_member('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000001','Fixture');
 set local role authenticated;
