@@ -91,6 +91,12 @@ export async function PersistentCommercial({
       </section>
     );
   const published = new Set((releases.data ?? []).map((r) => r.catalog_id));
+  // Fail closed on truncated catalog/release lists: the active version cannot be established.
+  const activeCatalogs = (catalogs.data?.length === 100 || releases.data?.length === 100)
+    ? []
+    : (catalogs.data ?? []).filter((c) => published.has(c.id) && !(catalogs.data ?? []).some(
+        (other) => other.code === c.code && other.version > c.version && published.has(other.id),
+      ));
   return (
     <div className="flex flex-col gap-6">
       <p role="status">
@@ -131,7 +137,7 @@ export async function PersistentCommercial({
       )}
       {section === "generator" && create && (
         <OfferBuilder
-          catalogs={(catalogs.data ?? []).filter((c) => published.has(c.id))}
+          catalogs={activeCatalogs}
           products={products.data ?? []}
           opportunities={opportunities.data ?? []}
           previousOffers={offers.data ?? []}
