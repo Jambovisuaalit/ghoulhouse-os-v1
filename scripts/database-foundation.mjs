@@ -41,13 +41,17 @@ try {
     );
     hashes.push(`${name}: ${digest}`);
     await db.exec(sql);
+    if (mode === "test" && name.includes("_rbac_rls_foundation_v1")) {
+      await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
+    }
+    if (mode === "test" && name.includes("_gh_os_database_foundation_v1")) {
+      await db.exec(await readFile(new URL("supabase/tests/database/foundation-test.sql", root), "utf8"), notices);
+      await db.exec(await readFile(new URL("supabase/tests/eu/tenant-boundaries.sql", root), "utf8"), notices);
+      assert.equal(assertions, 632, "Expected the full baseline, metadata and EU tenant assertion set");
+    }
   }
   if (mode === "test") {
-    await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
-    await db.exec(await readFile(new URL("supabase/tests/database/foundation-test.sql", root), "utf8"), notices);
-    await db.exec(await readFile(new URL("supabase/tests/eu/tenant-boundaries.sql", root), "utf8"), notices);
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
-    assert.equal(assertions, 632, "Expected the full baseline, metadata and EU tenant assertion set");
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
     console.log(
