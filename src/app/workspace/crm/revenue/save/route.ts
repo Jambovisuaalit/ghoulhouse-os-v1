@@ -162,6 +162,28 @@ export async function POST(request: NextRequest) {
             if (edge.error) throw new WorkspaceUnavailable();
             if (!edge.data) throw new Error("Stage transition not allowed");
           }
+          const targetStage = await client
+            .from("sales_pipeline_stages")
+            .select("code,outcome")
+            .eq("organization_id", organization_id)
+            .eq("id", change.stage_id)
+            .eq("active", true)
+            .maybeSingle();
+          if (targetStage.error) throw new WorkspaceUnavailable();
+          if (!targetStage.data) throw new Error("Invalid target stage");
+          let gate: "proposal" | "won" | null = null;
+          if (["proposal", "proposal_sent", "offer_sent"].includes(targetStage.data.code.toLowerCase()))
+            gate = "proposal";
+          if (targetStage.data.outcome === "won") gate = "won";
+          if (gate) {
+            const evidence = await client.rpc("gh_commercial_gate", {
+              p_org: organization_id,
+              p_opportunity: opportunity.data.id,
+              p_phase: gate,
+            });
+            if (evidence.error) throw new WorkspaceUnavailable();
+            if (evidence.data !== true) throw new Error("Verified commercial evidence required");
+          }
           result = await client
             .from("sales_opportunities")
             .update(change)

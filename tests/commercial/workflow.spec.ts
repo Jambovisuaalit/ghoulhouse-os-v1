@@ -75,6 +75,48 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
 });
 test("phase2 independent approval, idempotent contract conversion and guarded PDF", async ({ page }, info) => {
   await login(page);
+  await page.goto("/workspace/sales/kanban");
+  const evidenceLink = page.getByRole("link", { name: "Toimitus- ja hyväksyntänäyttö", exact: true });
+  const evidencePath = await evidenceLink.getAttribute("href");
+  expect(evidencePath).toBeTruthy();
+  for (const [width, height] of [
+    [1280, 800],
+    [320, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => localStorage.setItem("gh-os-theme", value), theme);
+      await page.goto(evidencePath ?? "/workspace");
+      await expect(page.getByRole("heading", { name: "Toimitus- ja hyväksyntänäyttö", exact: true })).toBeVisible();
+      await expect(
+        page.getByRole("status").filter({ hasText: "PROPOSAL: Portti täyttyy. WON: Portti täyttyy." }),
+      ).toBeVisible();
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const problems = await page.evaluate(async () => {
+        const axe = (window as unknown as { axe: { run(o: unknown): Promise<{ violations: { id: string }[] }> } }).axe;
+        return (
+          await axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } })
+        ).violations.map((v) => v.id);
+      });
+      expect(problems).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`evidence-${width}-${theme}.png`), fullPage: true });
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/workspace/sales/kanban");
+  const shift = () =>
+    page
+      .locator('form[action="/workspace/crm/revenue/save"]')
+      .filter({ has: page.getByRole("button", { name: "Tallenna vaihesiirto", exact: true }) });
+  await shift().getByLabel("Seuraava vaihe").selectOption({ label: "PROPOSAL" });
+  await shift().getByRole("button", { name: "Tallenna vaihesiirto", exact: true }).click();
+  await page.goto("/workspace/sales/kanban");
+  await shift().getByLabel("Seuraava vaihe").selectOption({ label: "WON" });
+  await shift().getByRole("button", { name: "Tallenna vaihesiirto", exact: true }).click();
+  await page.goto("/workspace/sales/kanban");
+  await expect(page.getByRole("heading", { name: /WON/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("evidenced-won.png"), fullPage: true });
   await page.goto("/workspace/commercial/offers");
   await expect(page.getByText(/Sisäisesti hyväksytty/)).toBeVisible();
   const convert = page.getByRole("form", { name: "Muodosta sopimusluonnos" });

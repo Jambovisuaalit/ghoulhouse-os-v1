@@ -140,31 +140,9 @@ export default async function SalesRecordPage({
                 </form>
               )}
               {manager && write && (
-                <form
-                  method="post"
-                  action="/workspace/crm/sales-record/save"
-                  className="ghds-panel flex flex-col gap-3"
-                >
-                  <h2>Luovutuspyyntö tuotantoon</h2>
-                  <input type="hidden" name="kind" value="handoff_request" />
-                  <input type="hidden" name="opportunity_id" value={selected.id} />
-                  <p>
-                    Vain WON-kaupalle ja siihen liittyvälle hyväksytystä tarjouksesta syntyneelle sopimusluonnokselle.
-                    Pyyntö odottaa asiakkaan hyväksynnän varmentamista: se ei luo tuotantoprojektia eikä merkitse
-                    sopimusta allekirjoitetuksi.
-                  </p>
-                  <label>
-                    Sopimusluonnoksen tunniste
-                    <input name="contract_draft_id" required className="block w-full min-h-11 rounded border p-2" />
-                  </label>
-                  <label>
-                    Luovutuksen tiedot
-                    <textarea name="note" required maxLength={1000} className="block w-full rounded border p-2" />
-                  </label>
-                  <button type="submit" className="min-h-11 rounded border">
-                    Tallenna ehdollinen luovutuspyyntö
-                  </button>
-                </form>
+                <Link href={`/workspace/commercial/evidence?opportunity=${selected.id}`} className="underline">
+                  Valmistele näyttöön sidottu tuotantoonluovutus
+                </Link>
               )}
               <h2>Kirjaushistoria</h2>
               {records?.data?.map((r) => {

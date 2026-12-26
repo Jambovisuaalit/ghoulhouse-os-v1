@@ -361,7 +361,7 @@ test("discovery validates fields/eligibility, loss requires LOST stage and recor
     await f.close();
   }
 });
-test("approved contract draft permits only pending, idempotent handoff of own WON deal, never customer activation", async () => {
+test("approved internal contract draft does not by itself permit WON or legacy handoff", async () => {
   const f = await fixture();
   try {
     const { opp, stage } = await eligible(f);
@@ -414,22 +414,18 @@ test("approved contract draft permits only pending, idempotent handoff of own WO
       )
     ).rows[0].id;
     await f.db.query("insert into public.sales_stage_transitions values($1,$2,$3)", [f.org, stage, won]);
-    await f.call("update public.sales_opportunities set stage_id=$1 where id=$2", [won, opp]);
-    const payload = JSON.stringify({ contract_draft_id: draft, note: "Synthetic pending handoff" });
-    const first = await f.call<{ id: string }>(
-      "select public.gh_sales_record($1,$2,'handoff_request',$3::jsonb) as id",
-      [f.org, opp, payload],
+    await assert.rejects(
+      f.call("update public.sales_opportunities set stage_id=$1 where id=$2", [won, opp]),
+      (e) => code(e) === "23514",
     );
-    const retry = await f.call<{ id: string }>(
-      "select public.gh_sales_record($1,$2,'handoff_request',$3::jsonb) as id",
-      [f.org, opp, payload],
+    await assert.rejects(
+      f.call("select public.gh_sales_record($1,$2,'handoff_request',$3::jsonb)", [
+        f.org,
+        opp,
+        JSON.stringify({ contract_draft_id: draft, note: "No actual acceptance" }),
+      ]),
+      (e) => code(e) === "23514",
     );
-    assert.equal(first.rows[0].id, retry.rows[0].id);
-    const rows = await f.call<{ payload: { state: string } }>(
-      "select payload from public.crm_sales_records where kind='handoff_request'",
-    );
-    assert.equal(rows.rows.length, 1);
-    assert.equal(rows.rows[0].payload.state, "pending_acceptance_verification");
   } finally {
     await f.close();
   }

@@ -19,7 +19,7 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
   const results = await Promise.all([
     client
       .from("sales_pipeline_stages")
-      .select("id,label,position,outcome")
+      .select("id,label,code,position,outcome")
       .eq("organization_id", org)
       .eq("active", true)
       .order("position")
@@ -60,6 +60,17 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
     : { data: [], error: null };
   const names = z.array(companyName).safeParse(companies.data);
   if (companies.error || !names.success) return <ViewState kind="error" title="Yritystietoja ei voitu ladata" />;
+  const gates = new Map<string, { proposal: boolean; won: boolean }>();
+  await Promise.all(
+    visible.map(async (row) => {
+      const [proposal, won] = await Promise.all(
+        ["proposal", "won"].map((phase) =>
+          client.rpc("gh_commercial_gate", { p_org: org, p_opportunity: row.id, p_phase: phase }),
+        ),
+      );
+      gates.set(row.id, { proposal: !proposal.error && proposal.data === true, won: !won.error && won.data === true });
+    }),
+  );
   return (
     <>
       <PageHeader
@@ -95,9 +106,14 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
                 </header>
                 {!rows.length && <p className="text-muted-foreground text-sm">Ei myyntimahdollisuuksia.</p>}
                 {rows.map((row) => {
-                  const targets = stages.data.filter((s) =>
-                    transitions.data.some((t) => t.from_stage_id === stage.id && t.to_stage_id === s.id),
-                  );
+                  const targets = stages.data.filter((s) => {
+                    if (!transitions.data.some((t) => t.from_stage_id === stage.id && t.to_stage_id === s.id))
+                      return false;
+                    if (s.outcome === "won") return gates.get(row.id)?.won === true;
+                    if (["proposal", "proposal_sent", "offer_sent"].includes(s.code?.toLowerCase() ?? ""))
+                      return gates.get(row.id)?.proposal === true;
+                    return true;
+                  });
                   return (
                     <article key={row.id} className="ghds-panel flex flex-col gap-3">
                       <Link className="font-semibold underline" href={`/workspace/crm/company?id=${row.company_id}`}>
@@ -115,6 +131,14 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
                         Vastuuhenkilö: {row.assigned_to === userId ? "Sinä" : "Organisaation myyjä"}
                       </p>
                       <p className="text-sm">Seuraavaksi: {row.next_action || "Tieto puuttuu"}</p>
+                      <Link className="text-xs underline" href={`/workspace/commercial/evidence?opportunity=${row.id}`}>
+                        Toimitus- ja hyväksyntänäyttö
+                      </Link>
+                      {(!gates.get(row.id)?.proposal || !gates.get(row.id)?.won) && (
+                        <p className="text-xs">
+                          PROPOSAL/WON edellyttää erikseen varmennettua näyttöä. Sisäinen hyväksyntä ei riitä.
+                        </p>
+                      )}
                       {canUpdate && row.assigned_to === userId && targets.length > 0 && (
                         <form action="/workspace/crm/revenue/save" method="post" className="flex flex-col gap-2">
                           <input type="hidden" name="action" value="opportunity-update" />
