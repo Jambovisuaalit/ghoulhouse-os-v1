@@ -68,6 +68,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!collapsed) return;
+    const dismissHint = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHintDismissed(true);
+    };
+    document.addEventListener("keydown", dismissHint);
+    return () => document.removeEventListener("keydown", dismissHint);
+  }, [collapsed]);
+
   function closeMenu() {
     setMobileOpen(false);
     mobileToggle.current?.focus({ preventScroll: true });
@@ -107,14 +116,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <span className="gh-workspace-label text-sm font-medium">Työtilan esikatselu</span>
         <ThemeToggle />
       </header>
-      <aside
-        className="gh-sidebar"
-        id="gh-sidebar"
-        ref={sidebar}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") setHintDismissed(true);
-        }}
-      >
+      <aside className="gh-sidebar" id="gh-sidebar" ref={sidebar}>
         <a aria-label="GhoulHouse OS" className="gh-brand" href="/foundation">
           <span className="gh-brand-short">GH</span>
           <span className="gh-brand-full">GhoulHouse OS</span>
