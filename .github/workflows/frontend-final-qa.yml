@@ -1,0 +1,39 @@
+name: Frontend Final QA
+on:
+  push:
+    branches: [feat/frontend-final-qa-v1]
+  pull_request:
+    branches: [feat/app-shell-auth-integration-v1]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+        if: success() || failure()
+      - run: npm run check
+        if: success() || failure()
+      - run: npx --no-install next typegen && npx --no-install tsc --noEmit
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
+      - run: npx --no-install playwright install --with-deps chromium
+        if: success() || failure()
+      - run: npm run test:e2e:workspace
+        if: success() || failure()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-final-qa-evidence
+          path: test-results/
+          retention-days: 7
