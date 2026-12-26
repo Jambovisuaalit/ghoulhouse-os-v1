@@ -18,16 +18,19 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
       const response = await page.goto("http://127.0.0.1:3000/foundation");
       assert.equal(response.status(), 200);
       await page.getByRole("heading", { name: "Työpöytä", level: 1 }).waitFor();
-      if (width < 1024) await page.getByRole("button", { name: "Valikko" }).click();
+      if (width < 768) await page.getByRole("button", { name: "Valikko", exact: true }).click();
       const links = page.getByRole("navigation").getByRole("link");
       assert.equal(await links.count(), 13);
       for (let i = 0; i < 13; i++) {
-        if (width < 1024 && i > 0) await page.getByRole("button", { name: "Valikko" }).click();
-        await links.nth(i).click();
+        if (width < 768 && i > 0) await page.getByRole("button", { name: "Valikko", exact: true }).click();
+        await page.locator(`.gh-navigation a[href="/foundation#module-${i}"]`).click();
         await page.waitForURL(`**/foundation#module-${i}`, { timeout: 10000 });
         assert.equal(new URL(page.url()).hash, `#module-${i}`);
         assert.equal(await page.locator(`#module-${i}`).count(), 1);
-        assert.equal(await page.locator(".gh-navigation a").nth(i).getAttribute("aria-current"), "location");
+        assert.equal(
+          await page.locator(`.gh-navigation a[href="/foundation#module-${i}"]`).getAttribute("aria-current"),
+          "location",
+        );
         await page.waitForFunction((id) => document.activeElement?.id === id, `module-${i}`);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
