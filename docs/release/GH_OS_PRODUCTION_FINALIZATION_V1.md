@@ -73,3 +73,5 @@ Navigaatio-/mobiiliregressiot kattavat näiden olemassa olevat reitit 6 näyttö
 ## Suoritusnäyttö
 
 Tarkat lopulliset paikallis- ja GitHub-tulokset sekä testattu SHA kirjataan PR:ään vasta valmistuneista ajoista. Vanhoja 41cfb1d:n vihreitä tuloksia ei siirretä tämän julkaisuhaaran hyväksynnäksi. SQL-testit tämän tehtävän aikana ovat vain eristettyä PostgreSQL:tä; tuotannon suoritustulosta ei ole.
+
+Julkaisuportit voi toistaa nykyisillä työkaluilla komennolla `npm run test:release`. Se ajaa ensin tarkistukset ja yksikkö-/SQL-testit, sitten kolme production-buildin tekevää selainajuria peräkkäin ilman porttiristiriitaa. Tämä npm-script ei kutsu etä-Supabasea tai julkaise Verceliin eikä väitä live-hyväksyntää. Hosted-työnkulun package.json-polkuraja käynnistää nykyiset CI-portit, mutta uusi kaupallinen testi ja koko auth/UI-sarja ovat erikseen paikallisesti ajetut, ellei CI-loki osoita muuta.
