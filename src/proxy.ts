@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { requirePermission } from "@/lib/auth/authorization";
 import { clearAuthCookies, privateResponse } from "@/lib/auth/http";
 import { verifiedPasswordUser } from "@/lib/auth/session";
 import { statusResponse } from "@/lib/auth/status-response";
+import { routePermissions } from "@/lib/navigation/access";
 import { authConfig } from "@/lib/supabase/config";
 import { requestClient } from "@/lib/supabase/core";
 import { ACTIVE_ORGANIZATION, loadWorkspace, WorkspaceDenied } from "@/lib/workspace/context";
@@ -24,7 +26,8 @@ const publicPaths = new Set([
 ]);
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/")) return statusResponse(404);
+  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/"))
+    return statusResponse(404);
   if (request.nextUrl.pathname === "/403") return statusResponse(403);
   if (request.nextUrl.pathname === "/404") return statusResponse(404);
   const membershipPage = ["/auth/pending", "/auth/select-organization"].includes(request.nextUrl.pathname);
@@ -57,7 +60,17 @@ export async function proxy(request: NextRequest) {
           destination = "/auth/select-organization";
         else if (!membershipPage && !context.active && request.nextUrl.pathname !== "/workspace/organization")
           destination = "/auth/select-organization";
-        if (!destination) return response;
+        if (!destination) {
+          for (const permission of routePermissions(request.nextUrl.pathname)) {
+            if (!context.active) return statusResponse(403);
+            try {
+              await requirePermission(client, context.active.id, permission);
+            } catch {
+              return statusResponse(403);
+            }
+          }
+          return response;
+        }
         const next = privateResponse(NextResponse.redirect(new URL(destination, config.origin), 303));
         for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
         return next;

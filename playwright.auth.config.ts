@@ -2,10 +2,11 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/auth",
-  testMatch: ["auth.spec.ts", "workspace.spec.ts", "contract.spec.ts"],
+  testMatch: ["auth.spec.ts", "workspace.spec.ts", "contract.spec.ts", "frontend-final.spec.ts", "shell.spec.ts"],
   fullyParallel: false,
   workers: 1,
   retries: 0,
+  timeout: 120000,
   use: { baseURL: "http://127.0.0.1:3100", viewport: { width: 1280, height: 800 }, trace: "off", screenshot: "off" },
   reporter: "list",
 });

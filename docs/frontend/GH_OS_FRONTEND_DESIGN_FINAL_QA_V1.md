@@ -1,0 +1,16 @@
+# GH_OS_FRONTEND_DESIGN_FINAL_QA_V1
+Status: NOT APPROVED. Source baseline feat/app-shell-auth-integration-v1, portal commit 4b82786. Design system branch not merged. Source inventory reviewed, not exhaustive component audit. Added isolated fixture permission RPC default deny, six viewport/two theme Playwright/axe smoke suite for 16 representative routes (192 planned screenshots), denial checks and portal 404 checks, CI lint/check/typegen/tsc/build/E2E and artifact upload. No actual results verified yet. Fixture is not live Supabase or RLS evidence. Existing foundation and auth suites remain; full route/action/keyboard/dialog/form coverage, visual review, real RLS and unified design branch integration remain open. No P0/P1 closure claimed. Portal stays blocked. No main merge or production deployment authorized. Acceptance requires successful CI, screenshot inspection, all P0/P1 fixes and reruns, complete route/role matrix, explicit approval.
+
+## Remediation V1
+Run 51891364184: npm ci, typegen/tsc, production build and Chromium install PASS; lint/check FAIL; E2E running at inspection. Job logs unavailable (404 BlobNotFound), no screenshots yet. Imported shared design tokens/patterns and documentation from design branch, preserving authenticated routes (97df4c9); full component migration and shell merge pending. Added registry-derived subroute smoke coverage (46c0785), not action coverage. New push triggers regression CI. No lint fixes claimed without diagnostics. No live RLS test or P0/P1 closure. Release blocked.
+
+## CI failure resolution V1
+Baseline completed run 51891364184 / job 160433329112: lint 24 errors, 62 warnings, 12 infos; check 105 errors; diagnostics truncated by Biome default. E2E 18 passed, 13 failed: login color contrast and 12 viewport/theme tests failing denial URL assertions on HR, finance, admin and CEO reports. No data leak conclusion; P0 remains open. Artifact 17889274893 exists (6211573 bytes), images not visually inspected. Commit 9addc8d changes auth theme colors, password validation branching, selected class order/template issues, waits for expected denial URL without weakening assertion, expands diagnostic limit. All fixes pending regression; no full AppShell or lint closure. No rule disabled. No production/main/database changes.
+
+## CI Failure Resolution V1 (075a9d4-pohja)
+
+Aiempi ”lokit eivät saatavilla” -havainto on vanhentunut: neljän valmistuneen jobin täydet lokit on nyt haettu. Korjausten juurisyyt, reittitason 403, yhteisen kuoren sovitus ja artefaktien säilytys on dokumentoitu `GH_OS_FRONTEND_CI_FAILURE_RESOLUTION_V1.md`-raporttiin. P0/P1-tilat ovat `P0_P1_FIX_REGISTER_V1.md`-rekisterissä. Tämä päivitys ei sulje aitoa Supabase-/RLS-/tuotevalmiuden porttia. Lopullinen commit-kohtainen CI-näyttö lisätään PR-kuvaukseen ajon valmistuttua.
+
+## Rinnakkaistyön uusin navigaatiokorjaus
+
+Run 51891980407 at 70f8d52: build/typecheck PASS, lint/check FAIL, E2E 32/33 PASS. All 12 viewport/theme smoke tests and permission isolation/same-session revocation PASS against synthetic fixture. Remaining failure CEO subroute response undefined; fresh document navigation and deduplication added in 04eabec, pending regression. Artifact 17889264181 contains 193 files, visual inspection pending. Live RLS and lint/check remain release blockers.

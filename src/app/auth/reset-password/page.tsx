@@ -2,8 +2,8 @@ import Link from "next/link";
 
 import { inviteSchema } from "@/lib/auth/forms";
 
-import { AuthSubmit } from "../submit";
 import { PasswordField } from "../password-field";
+import { AuthSubmit } from "../submit";
 
 export default async function ResetPasswordPage({
   searchParams,

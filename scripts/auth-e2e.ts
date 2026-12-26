@@ -61,6 +61,7 @@ async function main() {
       "test",
       "--config=playwright.auth.config.ts",
       "--grep=@disabled",
+      "--output=test-results/auth-disabled",
     ]);
   } finally {
     await stop();
