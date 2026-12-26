@@ -12,6 +12,8 @@ on:
       - 'package.json'
       - 'supabase/migrations/**'
       - 'supabase/tests/revenue/**'
+      - 'supabase/tests/commercial/**'
+      - 'tests/commercial/**'
       - 'supabase/tests/database/crm-approval-guard.sql'
       - 'supabase/migration-manifest.json'
       - 'scripts/database-foundation.mjs'
@@ -63,6 +65,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226083000_company_master_crm_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/company-master-test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/database/crm-approval-guard.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226111500_commercial_engine_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226191113_gh_master_data_database_enforcement_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/commercial/acceptance.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/commercial/master-data-enforcement.sql
   catalog:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -79,6 +85,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run db:test
       - run: npm run db:types:check
+      - run: npm run test:commercial
       - run: node --test scripts/migration-manifest.test.mjs
   application:
     runs-on: ubuntu-24.04

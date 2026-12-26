@@ -28,6 +28,10 @@
     {
       "file": "20261226111500_commercial_engine_v1.sql",
       "sha256": "35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2"
+    },
+    {
+      "file": "20261226191113_gh_master_data_database_enforcement_v1.sql",
+      "sha256": "3df87ebe1057b563dc4e2d13c97ba9788388a9e881a10b7b70c9a2d307d033ac"
     }
   ]
 }

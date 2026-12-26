@@ -7,6 +7,7 @@
 // 20261226041224_revenue_engine_database_v1.sql: bc373d2edb39645b3afafc9d4d25bccc82a2a2d8abfb01f964c43774ab376cb1
 // 20261226083000_company_master_crm_v1.sql: eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991
 // 20261226111500_commercial_engine_v1.sql: 35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2
+// 20261226191113_gh_master_data_database_enforcement_v1.sql: 3df87ebe1057b563dc4e2d13c97ba9788388a9e881a10b7b70c9a2d307d033ac
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 

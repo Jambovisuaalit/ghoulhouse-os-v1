@@ -92,11 +92,23 @@ export async function PersistentCommercial({
     );
   const published = new Set((releases.data ?? []).map((r) => r.catalog_id));
   // Fail closed on truncated catalog/release lists: the active version cannot be established.
-  const activeCatalogs = (catalogs.data?.length === 100 || releases.data?.length === 100)
-    ? []
-    : (catalogs.data ?? []).filter((c) => published.has(c.id) && !(catalogs.data ?? []).some(
-        (other) => other.code === c.code && other.version > c.version && published.has(other.id),
-      ));
+  const catalogListComplete = catalogs.data?.length !== 100 && releases.data?.length !== 100;
+  const activeCatalogs = catalogListComplete
+    ? (catalogs.data ?? []).filter(
+        (c) =>
+          published.has(c.id) &&
+          !(catalogs.data ?? []).some(
+            (other) => other.code === c.code && other.version > c.version && published.has(other.id),
+          ),
+      )
+    : [];
+  const activeIds = new Set(activeCatalogs.map((catalog) => catalog.id));
+  const catalogStatus = (id: string) => {
+    if (activeIds.has(id)) return "Hyväksytty ja aktiivinen";
+    if (!published.has(id)) return "Luonnos, ei käytettävissä tarjouksiin";
+    if (!catalogListComplete) return "Hyväksytty; aktiivista versiota ei voitu varmentaa";
+    return "Korvattu ja lukittu (historia)";
+  };
   return (
     <div className="flex flex-col gap-6">
       <p role="status">
@@ -112,7 +124,7 @@ export async function PersistentCommercial({
               <h3>
                 {c.code} / versio {c.version}
               </h3>
-              <p>{published.has(c.id) ? "Julkaistu ja lukittu" : "Luonnos, ei käytettävissä tarjouksiin"}</p>
+              <p>{catalogStatus(c.id)}</p>
               <p>{c.terms}</p>
               <ul>
                 {products.data
@@ -124,12 +136,15 @@ export async function PersistentCommercial({
                     </li>
                   ))}
               </ul>
-              {manager && !published.has(c.id) && (
-                <Form action="release" label="Hyväksy katalogi ja hinnasto">
-                  <input type="hidden" name="catalog_id" value={c.id} />
-                  <p>Vahvistan tuotteet, hinnat, verokannat ja ehdot tähän versioon.</p>
-                </Form>
-              )}
+              {manager &&
+                catalogListComplete &&
+                !published.has(c.id) &&
+                !activeCatalogs.some((active) => active.code === c.code && active.version >= c.version) && (
+                  <Form action="release" label="Hyväksy katalogi ja hinnasto">
+                    <input type="hidden" name="catalog_id" value={c.id} />
+                    <p>Vahvistan tuotteet, hinnat, verokannat ja ehdot tähän versioon.</p>
+                  </Form>
+                )}
             </article>
           ))}
           {manager && <CatalogEditor />}

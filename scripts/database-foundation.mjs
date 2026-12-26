@@ -68,6 +68,12 @@ try {
     const commercialBefore = assertions;
     await db.exec(await readFile(new URL("supabase/tests/commercial/acceptance.sql", root), "utf8"), notices);
     assert.equal(assertions - commercialBefore, 26, "Commercial acceptance missing");
+    const masterDataBefore = assertions;
+    await db.exec(
+      await readFile(new URL("supabase/tests/commercial/master-data-enforcement.sql", root), "utf8"),
+      notices,
+    );
+    assert.equal(assertions - masterDataBefore, 28, "Master data enforcement acceptance missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
