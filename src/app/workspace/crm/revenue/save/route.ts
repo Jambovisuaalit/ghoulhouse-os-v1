@@ -67,6 +67,7 @@ export async function POST(request: NextRequest) {
     url.pathname = "/workspace/crm/revenue";
     url.search = "";
     url.searchParams.set("saved", "true");
+    url.searchParams.set("id", prospect_id ?? result.data.id);
     response.headers.set("Location", url.toString());
   }, "/workspace/crm/overview");
 }
