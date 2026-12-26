@@ -1,0 +1,75 @@
+# GH_OS_PRODUCTION_FINALIZATION_V1
+
+26.12.2026. Julkaisuhaara `release/gh-os-production-finalization-v1`, lähtö PR #24 / `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74`.
+
+## Päätös: NO-GO tuotantojulkaisuun
+
+Tämä ei ole koko ERP:n valmistumishyväksyntä. Kohteena vain nykyinen `twrpjexrsicaifnleewa` ja Vercel `ghoulhouse-os-v1`. Ei uusia projekteja, tuotantojulkaisua, etämigraatioita, Auth-asetusmuutoksia tai tuotannon testidataa. Asennettuja migraatioita ei ajeta uudelleen eikä historiaa korjata taulujen lukumäärän perusteella.
+
+**Käyttäjän vahvistama nykytila:** tuotannossa on 30 sovellustaulua ja kolme hyväksyttyä lisämigraatiota on asennettu. Vanha 13 taulun lähtötila ei ole nykytilaväite. Tämän istunnon työkalut eivät tarjoa kyseisen Supabasen hallittua SQL-suoritusta; muiden istuntojen yhteyden toimivuutta ei kiistetä. Vercelin yhteyslistaus ei ole Supabasen SQL-historia. Live-skeeman/ledgerin/tietokantafunktioiden vertailu ja tuotannon palautettava SQL-testi jäävät **BLOCKED**, eivät FAIL tai PASS. Saman taulumäärän paikallinen skeema ei todista live-yhteensopivuutta.
+
+## Riippuvuudet ja yhdistämisjärjestys
+
+GitHubin avoimista PR-tiedoista ja git-esi-isävertailusta:
+
+| PR | Head | Base |
+|---|---|---|
+| #21 | `beeb7dde9691e3471da919faca2bd65625610290` | `release/production-implementation-v1`, tuotannossa havaittu `0e30cb4b92f9c69b015c9e86e6ef448aafbc7a1d` |
+| #22 | `85287de1acbd2d2cbb5bb6b4b81d55b6c18bfdcf` | `release/gh-os-mvp-consolidation-rc1` |
+| #23 | `b4745611d344ebbac99acc396f32a2e3ae157ac8` | `feat/commercial-persistence-v1` |
+| #24 | `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74` | `fix/auth-password-reauthentication-v1` |
+
+Turvallinen katselmointijärjestys pohjasta: #21 → #22 → #23 → #24 → tämä korjaushaara. Lehtien muutokset voi koota myös yhteen erikseen katselmoituun integraatiohaaraan, mutta yhtään tuotantohaaraa ei yhdistetty tässä. Pelkkä #24:n yhdistäminen auth-haaraan ei julkaise tuotantoa. Varmista yhdistettävyys uudelleen, kun jokin pohjahaara muuttuu. Vercelin main-asetus ja viimeisen tuotantojulkaisun release-haara eivät ole sama asia; tuotantohyväksynnän pitää nimetä todellinen commit ja julkaisutapa, ei vain PR-numero.
+
+## Korjattu ohjelmistovirhe
+
+Tarjousesikatselu käytti `Math.round(net * taxBasisPoints / 10000)` -liukulukupyöristystä. Sallituilla arvoilla yksikköhinta 954573800 senttiä, määrä 9475 ja vero 8071 korkopistettä aiempi esikatselu laski ALV:n 7299885969960 sentiksi, kun tietokannan versioitu bigint/half-up-politiikka laskee 7299885969961 senttiä. Uusi regressiotesti epäonnistui vanhalla laskennalla.
+
+Uusi puhdas `previewLine` validoi alkuperäiset hinta/määrä/verorajat ja laskee veron BigInt-kertolaskulla ja kokonaislukupyöristyksellä. Lopputulos säilyy turvallisena JS-kokonaislukuna nykyisissä rajoissa. Vertailu ajetaan oikealla eristetyllä PostgreSQL-moottorilla kuudelle tapaukselle (mukaan lukien nolla, puolisentti, ääriarvo, 750 €/3 yksikköä) ja virhesyötteille. Tämä ei aktivoi hinnoittelua, verokantaa tai maksuehtoja. Virallinen tallennuslaskenta on edelleen alkuperäinen tietokannan RPC; SQL-migraatioita ei muuteta.
+
+## Kaupallinen testi ja rollback
+
+Olemassa oleva `supabase/tests/commercial/acceptance.sql` ajetaan eristetyssä tietokannassa BEGIN/ROLLBACK-transaktiossa. Se testaa hinnaston julkaisun, serverihinnan ja ALV:n, tarjousversion, hyväksynnän, vanhentuneen version estot, sopimusluonnoksen, idempotenssin, auditoinnin ja kieltorajat. Tässä lisätty tarkistus vertaa **kaikkien public-taulujen rivisisältöjä ennen ja jälkeen**; myös auditointitaulujen pitää palautua identtisiksi. SQL-fixtuuri sisältää paikallisia identiteettejä ja kiinteitä testitunnisteita: **sitä tai sen bootstrapia ei saa kopioida tuotantoon**.
+
+Tuotantoon soveltuvaa positiivista SQL-testiä ei ajeta ilman oikeaa kohdeyhteyttä ja varmistettua transaktio-/roolisopimusta. Tuotantotesti ei saa kutsua ulkoisia sähköposti-/webhook-toimintoja, joiden sivuvaikutusta ROLLBACK ei peru. Valmistelun raja ei ole lupa muuttaa oikeita asiakasrivejä.
+
+## 13 moduulin lähdekoodiin perustuva toteutusmatriisi
+
+Alkuperäiset 13 nimeä lähteestä `src/app/foundation/sections.ts`. Autentikoidun työtilan reitit ovat hienojakoisemmat. Sama navigaatiokuori tai onnistunut mobiilitesti ei tarkoita liiketoimintatoimintojen valmistumista.
+
+| Moduuli | Todellinen lähde / reitti | Toteutustaso ja puutteet |
+|---|---|---|
+| Työpöytä | `/workspace`, `crm_active_opportunities`, `sales_tasks`, CRM-jonon näkymä | Oikeisiin tietolähteisiin tehtävät SDK-kyselyt, henkilökohtaiset tehtävät ja rajatut myyntiarviot. MRR/laskutus/toteutunut liikevaihto puuttuvat, ei arvata. Live jää varmentamatta. |
+| Myynti ja CRM | `/workspace/crm/*`, `/workspace/tasks`, `/workspace/sales/kanban` | Yritys-/kontaktirekisteri, hyväksyntä, tehtävät, tapahtumat, org-rajat ja sallitut vaihesiirrot on toteutettu. Osa vanhoista sales-alireiteistä sisältää yhä poiskytkettyjä lomakkeita. Drag/drop puuttuu; vaihdot toimivat lomakkeella. |
+| Markkinointi | Ei toteutettua kampanjapalvelua | CRM:n kontaktointi-/markkinointiestot ovat oikea osa prosessia. Kampanjat, julkaisuautomaatio ja tulosmittarit eivät ole toteutettu moduuli. |
+| Asiakkuudet | `/workspace/accounts/*` | Oikeussuojattu käyttöliittymä; asiakkuus-/palvelu-/sopimusseurannan pysyvä lähde puuttuu. Ei rinnakkaista rekisteriä, ei tulkita sopimusluonnosta asiakkuudeksi. |
+| Tuotanto | `/workspace/production/*`, `/workspace/projects/*` | Näkymät, kalenterirunko ja pääsyrajat olemassa; projektien/tehtävien/toimitusten/materiaalien tallennus ja hyväksynnät puuttuvat. |
+| Talous | `/workspace/finance/*` | Finance-rooliraja; Netvisor vain suunniteltu lähde. Laskutusta, toteutunutta liikevaihtoa ja tilikausiraportteja ei kytketty. |
+| Henkilöstö | `/workspace/hr/*` | HR-oikeusraja ja näkymärunko; henkilöstön operatiivinen tallennuslähde puuttuu. Profiili/jäsenyys ei ole HR-rekisteri. |
+| Koulutus | `/workspace/academy/*` | Aktiivinen jäsenyys, trainer-reitti estetty; ei koulutusten/suoritusten pysyvää lähdettä tai käyttöoikeusmallia. Ei täyttä navigaatiomoduulia. |
+| Raportointi | `/workspace/reports/*` | Roolikohtaiset sivut; varsinaiset raporttitietolähteet ja viennit puuttuvat. Dashboardin rajatut myyntikyselyt eivät korvaa raportointijärjestelmää. |
+| Dokumentit | `/workspace/commercial/*`, `/workspace/assets/*` | Tallennetun tarjouksen ja allekirjoittamattoman sopimusluonnoksen PDF on toteutettu. Materiaalikirjaston turvallinen lataus/tallennus/pääsynhallinta puuttuu. |
+| Juridiikka ja vaatimustenmukaisuus | Kaupalliset sopimusluonnokset ja auditointitaulut | Ei juridista hyväksyntää, allekirjoitusta, velvoite-/säilytysprosessia tai omaa valmista moduulia. Kaupallisia ehtoja ei aktivoitu. |
+| AI ja automaatiot | `/workspace/admin/automations` | Suojattu näkymärunko; ei ajettavaa työjonoa tai AI-integraatiota. Ei synteettisiä ajotuloksia. |
+| Järjestelmänhallinta | `/workspace/admin/*`, `/workspace/organization/*` | Organisaatio-/jäsenyys-/rooliluettelo ja auditoinnin luku olemassa tietokantarajoilla. Tekninen telemetria ja hallinnan kirjoituspolut eivät ole toimivia. Tekninen rooli ei saa HR-/talousoikeuksia. |
+
+Navigaatio-/mobiiliregressiot kattavat näiden olemassa olevat reitit 6 näyttökoossa ja 2 teemassa sekä puuttuvan oikeuden suoran URL-eston. Markkinoinnin/juridiikan/AI:n puuttuvaa erillistä reittiä ei merkitä läpäistyksi, vaan todetaan puuttuvaksi. Native Safari/iOS ja manuaalinen ruudunlukija eivät kuulu paikalliseen Chromium-axe-matriisiin.
+
+## Live-portit ja frontend-julkaisu
+
+1. **BLOCKED:** oikean kohteen skeema/ledgerin riippumaton luku. Käyttäjän vahvistamat 30 taulua ja asennetut versiot säilytetään lähtötietona, ei vanhaan baselineen palautusta tai arvattua repairia. Vertaa `supabase/migration-manifest.json`-tiedoston seitsemän SQL-version sisältöä, ei vain nimiä; sama versio/nimi ei todista funktioiden/grantien sisältöä.
+2. **BLOCKED:** kirjautunut live-Preview-E2E. Selaimella ei ole sovelluskäyttäjää tai kirjautumisistuntoa, eikä salaisuuksia toimiteta keskusteluun. Julkinen lomake ja paikallinen SDK-fixtuuri eivät ole tämä hyväksyntä.
+3. Nykyinen PR #24:n Preview on kytketty kanoniseen tuotanto-Supabaseen. Älä suorita siinä vapaasti kirjoittavia testejä tai pyydä henkilökohtaisia salasanoja keskustelussa. Tarvitaan hyväksytyt testitietueet/roolit ja hallittu ajopolku, jonka jäljet siivotaan turvallisesti. Kirjautumis-/sähköpostisivuvaikutukset eivät ole SQL-transaktiolla palautettavia.
+4. Kokoa yksi tuotantohyväksyntä: nimetty lopullinen commit ja frontend-julkaisutapa, tarkastettu skeemavastaavuus sekä vain täsmälliset tarvittavat Auth/email/redirect-muutokset. Asennettuja migraatioita ei sisällytetä uutena ajona. Säilytä Vercel Authentication, RLS/RBAC, nykyinen kohde ja kulurajat.
+5. Julkaisun jälkeen varmista ghoulhouse.app: kirjautuminen, aktiivinen jäsenyys, oikeusrajat, CRM-luku/tallennus, hyväksytty serverihintainen tarjous/PDF, riippumaton sisäinen hyväksyntä ja sopimusluonnos. Asiakkaan hyväksyntää tai allekirjoitusta ei päätellä sisäisestä hyväksynnästä.
+
+## Palautus
+
+- Ota ennen hyväksyttyä frontend-julkaisua talteen täsmällinen edellinen deployment ja siihen sidotut asetukset. Tässä viimeksi luettu tuotantocommit `0e30cb4...` ei yksin riitä palautuskomennoksi, jos julkaisu on muuttunut välissä.
+- Varmista edellisen frontendin yhteensopivuus lisätyn skeeman ja tiukentuneiden hyväksyntärajojen kanssa. Tarvittaessa korjaa eteenpäin, älä pura suojausta.
+- Kriittisessä virheessä käytä erikseen hyväksyttyä frontend rollback/promotea edelliseen varmennettuun julkaisuun. Älä DROP/ROLLBACK-migroi jo käytettyä kaupallista skeemaa tai poista auditointi-/asiakas-/tarjoushistoriaa.
+- Tuotannon Auth-/email-/redirect-asetukset palautetaan vain jos niitä muutettiin ja aikaisempi arvo on tallessa turvallisesti. Tässä tehtävässä asetuksia ei muuteta.
+
+## Suoritusnäyttö
+
+Tarkat lopulliset paikallis- ja GitHub-tulokset sekä testattu SHA kirjataan PR:ään vasta valmistuneista ajoista. Vanhoja 41cfb1d:n vihreitä tuloksia ei siirretä tämän julkaisuhaaran hyväksynnäksi. SQL-testit tämän tehtävän aikana ovat vain eristettyä PostgreSQL:tä; tuotannon suoritustulosta ei ole.
