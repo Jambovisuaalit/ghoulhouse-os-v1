@@ -7,6 +7,11 @@ import { requirePermission } from "@/lib/auth/authorization";
 import { growthPilotDraft, proposedSalesProcess, prospectStage, prospectTransitions } from "@/lib/crm/operational";
 import { workspaceContext } from "@/lib/workspace/server";
 
+function ownerLabel(owner: string | null, current: string) {
+  if (owner === current) return "Sinä";
+  return owner ? "Organisaation käyttäjä" : "Puuttuu";
+}
+
 export default async function OperationsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const context = await workspaceContext().catch(() => null);
   if (!context?.active) redirect("/403");
@@ -79,9 +84,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
               </Link>
             )}
             <p>
-              Vastuutus:{" "}
-              {p.assigned_to === context.userId ? "Sinä" : p.assigned_to ? "Organisaation käyttäjä" : "Puuttuu"}.
-              Seuraavaksi: {p.next_action || "Ei määritetty"}
+              Vastuutus: {ownerLabel(p.assigned_to, context.userId)}. Seuraavaksi: {p.next_action || "Ei määritetty"}
             </p>
             {update && p.assigned_to === context.userId && (
               <form method="post" action="/workspace/crm/operations/save" className="flex flex-col gap-2">
@@ -122,8 +125,8 @@ export default async function OperationsPage({ searchParams }: { searchParams: P
         </p>
       </section>
       <p>
-        Jami/Hanna/Ville-vastuunjako on ehdotus. Käyttäjätunnisteet, aktiiviset jäsenyydet ja nykyiset oikeudet on
-        varmennettava ennen vastuuttamista. Näyttönimi ei ole henkilön yksilöintiperuste.
+        Hallinta/tutkimus/myynti-vastuunjako on ehdotus. Käyttäjätunnisteet, aktiiviset jäsenyydet ja nykyiset oikeudet
+        on varmennettava ennen vastuuttamista. Näyttönimi ei ole henkilön yksilöintiperuste.
       </p>
     </section>
   );
