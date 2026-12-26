@@ -409,6 +409,14 @@ test("expired, future, mismatching contact or unapproved other-kind sources neve
     await assert.rejects(f.source("delivery", f.offer, { contact_id: randomUUID() }));
     await assert.rejects(f.source("customer_acceptance", f.offer, { evidence_type: "other_authorized" }), denied);
     await assert.rejects(f.source("delivery", f.offer, { commercial_variations: true }), denied);
+    await f.approve();
+    await f.discovery();
+    const expiring = await f.source("delivery", f.offer, { expires_at: new Date(Date.now() + 2000).toISOString() });
+    await f.verify(expiring);
+    assert.equal(await f.gate("proposal"), true);
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+    assert.equal(await f.gate("proposal"), false);
+    await assert.rejects(f.verify(expiring), denied);
     const d = await f.source();
     await f.verify(d);
     await f.approve();
