@@ -32,6 +32,10 @@
     {
       "file": "20261226183000_crm_operational_activation_v2.sql",
       "sha256": "91bbe53870eae6478187936b6f14f7da10ea0c342b1529d12f84b8eb652cf24c"
+    },
+    {
+      "file": "20261226190000_crm_proposal_won_evidence_guard_v1.sql",
+      "sha256": "86d1f8425648ba2d70c78371f50843bed639122a5322e5ff7e6431c3647b8084"
     }
   ]
 }

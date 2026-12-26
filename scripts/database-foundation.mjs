@@ -147,7 +147,14 @@ try {
     }
     output += "    };\n    Functions: {\n";
     const rpcType = (type) => {
-      const types = { uuid: "string", text: "string", boolean: "boolean", jsonb: "Json", integer: "number" };
+      const types = {
+        uuid: "string",
+        text: "string",
+        boolean: "boolean",
+        jsonb: "Json",
+        integer: "number",
+        "timestamp with time zone": "string",
+      };
       assert.ok(Object.hasOwn(types, type), `Unsupported RPC type: ${type}`);
       return types[type];
     };

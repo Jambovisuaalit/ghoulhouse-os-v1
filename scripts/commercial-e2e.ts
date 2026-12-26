@@ -121,6 +121,90 @@ async function main() {
         "Independent SQL test review",
       ]);
     });
+    // Operator fixture ONLY: no source-registration endpoint or production data.
+    await data.db.query("select set_config('request.jwt.claim.sub',$1,false)", [account.userId]);
+    const target = (
+      await data.db.query<{ id: string; company_id: string; opportunity_id: string; version: number }>(
+        "select id,company_id,opportunity_id,version from public.commercial_offers where organization_id=$1",
+        [account.orgA],
+      )
+    ).rows[0];
+    const contact = (
+      await data.db.query<{ id: string }>(
+        "insert into public.crm_contacts(organization_id,company_id,name,email) values($1,$2,'Synthetic buyer','buyer@example.invalid') returning id",
+        [account.orgA, target.company_id],
+      )
+    ).rows[0].id;
+    const clientDiscovery = {
+      current_state: "Synthetic",
+      need: "Synthetic",
+      budget: "Synthetic",
+      decision_maker: "Synthetic",
+      timeline: "Synthetic",
+    };
+    await data.db.transaction(async (tx) => {
+      await tx.exec("set local role authenticated");
+      await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [account.userId]);
+      await tx.query("select public.gh_sales_record($1,$2,'discovery',$3::jsonb)", [
+        account.orgA,
+        target.opportunity_id,
+        JSON.stringify(clientDiscovery),
+      ]);
+    });
+    for (const [purpose, type] of [
+      ["delivery", "delivery_receipt"],
+      ["customer_acceptance", "written_acceptance"],
+    ]) {
+      const source = (
+        await data.db.query<{ id: string }>(
+          "insert into public.commercial_evidence_sources(organization_id,company_id,opportunity_id,offer_id,offer_version,contact_id,purpose,evidence_type,approver_name,approver_position,occurred_at,source_ref,content_sha256,inspected_by,expires_at,service_scope,contract_months) values($1,$2,$3,$4,$5,$6,$7,$8,'Synthetic buyer','Synthetic role',clock_timestamp(),$9,$10,$11,clock_timestamp()+interval '1 day','Synthetic service',3) returning id",
+          [
+            account.orgA,
+            target.company_id,
+            target.opportunity_id,
+            target.id,
+            target.version,
+            contact,
+            purpose,
+            type,
+            `synthetic-source-${randomUUID()}`,
+            "a".repeat(64),
+            account.userId,
+          ],
+        )
+      ).rows[0].id;
+      await data.db.transaction(async (tx) => {
+        await tx.exec("set local role authenticated");
+        await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [reviewer]);
+        await tx.query(
+          "select public.gh_commercial_evidence_event($1,$2,'verified','Synthetic independent source review')",
+          [account.orgA, source],
+        );
+      });
+    }
+    const oldStage = (
+      await data.db.query<{ stage_id: string }>("select stage_id from public.sales_opportunities where id=$1", [
+        target.opportunity_id,
+      ])
+    ).rows[0].stage_id;
+    const proposal = (
+      await data.db.query<{ id: string }>(
+        "insert into public.sales_pipeline_stages(organization_id,code,label,position) values($1,'proposal','PROPOSAL',2) returning id",
+        [account.orgA],
+      )
+    ).rows[0].id;
+    const won = (
+      await data.db.query<{ id: string }>(
+        "insert into public.sales_pipeline_stages(organization_id,code,label,position,outcome) values($1,'won','WON',3,'won') returning id",
+        [account.orgA],
+      )
+    ).rows[0].id;
+    await data.db.query("insert into public.sales_stage_transitions values($1,$2,$3),($1,$3,$4)", [
+      account.orgA,
+      oldStage,
+      proposal,
+      won,
+    ]);
     await run([
       "node_modules/@playwright/test/cli.js",
       "test",

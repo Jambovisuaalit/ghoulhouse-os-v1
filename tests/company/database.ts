@@ -17,6 +17,9 @@ export async function companyDatabase() {
     "crm_contacts",
     "crm_contact_imports",
     "crm_sales_records",
+    "commercial_evidence_sources",
+    "commercial_evidence_events",
+    "commercial_handoffs",
     "crm_contact_import_events",
     "crm_contact_history",
     "crm_import_reports",
@@ -95,6 +98,8 @@ export async function companyDatabase() {
               "rpc/gh_contact_import_commit": ["p_org", "p_import"],
               "rpc/gh_prospect_stage": ["p_org", "p_prospect", "p_stage"],
               "rpc/gh_sales_record": ["p_org", "p_opportunity", "p_kind", "p_payload"],
+              "rpc/gh_commercial_gate": ["p_org", "p_opportunity", "p_phase"],
+              "rpc/gh_commercial_evidence_event": ["p_org", "p_source", "p_event", "p_reason"],
               "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
               "rpc/gh_commercial_release": ["p_org", "p_catalog"],
               "rpc/gh_commercial_offer": [
