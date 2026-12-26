@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePermission } from "@/lib/auth/authorization.server";
 import { allowedDashboards } from "@/lib/dashboard/access.server";
 
 import { workspaceContext } from "@/lib/workspace/server";
@@ -9,6 +10,7 @@ export default async function WorkspacePage() {
   const context = await workspaceContext().catch(() => null);
   if (!context?.active) return <WorkspaceFailure />;
   const dashboards = await allowedDashboards().catch(() => []);
+  const crmAllowed = await requirePermission(context.client, context.active.id, "sales.read").then(()=>true,()=>false);
   return (
     <>
       <Breadcrumb />
@@ -18,6 +20,7 @@ export default async function WorkspacePage() {
         Vaihda organisaatio
       </Link>
       <Link className="inline-flex min-h-11 items-center underline" href="/workspace/organization/overview">Organisaation tiedot</Link>
+      {crmAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/overview">CRM</Link>}
       <section aria-label="Käytettävissä olevat dashboardit" className="grid gap-3 sm:grid-cols-2">
         {dashboards.map((dashboard) => <Link key={dashboard.id} href={`/workspace/dashboard/${dashboard.id}`} className="bg-card min-h-11 rounded-lg border p-4 font-medium underline">{dashboard.title}</Link>)}
         {!dashboards.length && <p>Dashboardien käyttöoikeuksia ei voitu varmentaa.</p>}
