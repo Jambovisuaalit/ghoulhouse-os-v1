@@ -52,6 +52,9 @@ try {
   }
   if (mode === "test") {
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
+    await db.exec(await readFile(new URL("supabase/candidates/GH_OS_CRM_DATABASE_APPROVAL_GUARD_V1.sql", root), "utf8"));
+    await db.exec(await readFile(new URL("supabase/tests/database/crm-approval-guard.sql", root), "utf8"), notices);
+    assert.equal(assertions, 635, "Expected CRM approval regression assertions");
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
     console.log(
