@@ -3,6 +3,7 @@ import Link from "next/link";
 import { inviteSchema } from "@/lib/auth/forms";
 
 import { AuthSubmit } from "../submit";
+import { PasswordField } from "../password-field";
 
 export default async function ResetPasswordPage({
   searchParams,
@@ -33,29 +34,11 @@ export default async function ResetPasswordPage({
         <label className="block text-sm font-medium" htmlFor="password">
           Uusi salasana
         </label>
-        <input
-          className="bg-background min-h-11 w-full rounded-md border px-3"
-          id="password"
-          name="password"
-          autoComplete="new-password"
-          type="password"
-          minLength={12}
-          maxLength={128}
-          required
-        />
+        <PasswordField id="password" autoComplete="new-password" minLength={12} />
         <label className="block text-sm font-medium" htmlFor="confirm">
           Salasana uudelleen
         </label>
-        <input
-          className="bg-background min-h-11 w-full rounded-md border px-3"
-          id="confirm"
-          name="confirm"
-          autoComplete="new-password"
-          type="password"
-          minLength={12}
-          maxLength={128}
-          required
-        />
+        <PasswordField id="confirm" autoComplete="new-password" minLength={12} />
         <AuthSubmit>Vaihda salasana</AuthSubmit>
       </form>
       <Link className="block underline" href="/auth/forgot-password">
