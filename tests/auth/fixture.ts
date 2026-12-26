@@ -18,6 +18,7 @@ export async function startAuthFixture() {
   const orgA = randomUUID();
   const orgB = randomUUID();
   const foreignOrg = randomUUID();
+  let permissions: string[] = [];
   let suspendedA = false;
   let noMemberships = false;
   let dataUnavailable = false;
@@ -113,6 +114,7 @@ export async function startAuthFixture() {
       return;
     }
     if (url.pathname === "/_control") {
+      if (Array.isArray(body.permissions)) permissions = body.permissions.filter((p): p is string => typeof p === "string");
       if (typeof body.wrongSubject === "boolean") wrongSubject = body.wrongSubject;
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
@@ -124,6 +126,7 @@ export async function startAuthFixture() {
       if (typeof body.unavailable === "boolean") unavailable = body.unavailable;
       if (typeof body.revoked === "boolean") revoked = body.revoked;
       if (body.reset === true) {
+        permissions = [];
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
@@ -225,6 +228,10 @@ export async function startAuthFixture() {
     if (url.pathname.startsWith("/rest/v1/")) {
       if (dataUnavailable) {
         send(503, { message: "Unavailable" });
+        return;
+      }
+      if (url.pathname === "/rest/v1/rpc/gh_has_permission" && request.method === "POST") {
+        send(200, !noMemberships && ((body.p_org === orgA && !suspendedA) || body.p_org === orgB) && typeof body.p_permission === "string" && permissions.includes(body.p_permission));
         return;
       }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {
