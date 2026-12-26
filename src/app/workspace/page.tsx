@@ -1,177 +1,185 @@
 import Link from "next/link";
 
+import { z } from "zod";
+
+import { KpiCard, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
+import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { allowedDashboards } from "@/lib/dashboard/access.server";
+import { dateTime, money, opportunityRow, ownTasks } from "@/lib/workspace/sales-data";
 import { workspaceContext } from "@/lib/workspace/server";
 
-import { Breadcrumb, WorkspaceFailure } from "./context-view";
+import { WorkspaceFailure } from "./context-view";
 
 export default async function WorkspacePage() {
   const context = await workspaceContext().catch(() => null);
   if (!context?.active) return <WorkspaceFailure />;
-  const dashboards = await allowedDashboards().catch(() => []);
-  const crmAllowed = await requirePermission(context.client, context.active.id, "sales.read").then(
-    () => true,
-    () => false,
-  );
-  const accountsAllowed = await requirePermission(context.client, context.active.id, "accounts.read").then(
-    () => true,
-    () => false,
-  );
-  const projectsAllowed = await requirePermission(context.client, context.active.id, "production.read").then(
-    () => true,
-    () => false,
-  );
-  const financeAllowed = await requirePermission(context.client, context.active.id, "finance.read").then(
-    () => true,
-    () => false,
-  );
-  const hrAllowed = await requirePermission(context.client, context.active.id, "hr.read").then(
-    () => true,
-    () => false,
-  );
-  const managementAllowed = await requirePermission(context.client, context.active.id, "management.read").then(
-    () => true,
-    () => false,
-  );
-  const technicalAllowed = await requirePermission(context.client, context.active.id, "technical.read").then(
-    () => true,
-    () => false,
-  );
-  const reportStart = managementAllowed
-    ? "ceo"
-    : crmAllowed
-      ? "sales"
-      : accountsAllowed
-        ? "accounts"
-        : projectsAllowed
-          ? "production"
-          : financeAllowed
-            ? "finance"
-            : null;
-  const orgId = context.active.id;
-  const metrics = crmAllowed
-    ? await Promise.all(
-        [
-          { status: "Kontaktoitavat", view: "crm_contactable_companies" as const, filter: null },
-          { status: "HOLD", view: "crm_companies" as const, filter: "HOLD" },
-          { status: "ESTO", view: "crm_companies" as const, filter: "ESTO" },
-          { status: "EPÄSELVÄ", view: "crm_companies" as const, filter: "EPÄSELVÄ" },
-        ].map(async (metric) => {
-          let query = context.client
-            .from(metric.view)
-            .select("id", { count: "exact", head: true })
-            .eq("organization_id", orgId);
-          if (metric.filter) query = query.eq("status", metric.filter);
-          if (!managementAllowed) query = query.eq("assigned_to", context.userId);
-          const result = await query;
-          return { status: metric.status, count: result.error ? null : result.count };
-        }),
-      )
-    : [];
+  const { client, userId } = context;
+  const org = context.active.id;
+  const [sales, management, production, dashboards] = await Promise.all([
+    requirePermission(client, org, "sales.read").then(
+      () => true,
+      () => false,
+    ),
+    requirePermission(client, org, "management.read").then(
+      () => true,
+      () => false,
+    ),
+    requirePermission(client, org, "production.read").then(
+      () => true,
+      () => false,
+    ),
+    allowedDashboards().catch(() => []),
+  ]);
+  const tasks = sales ? await ownTasks(client, org, userId).catch(() => null) : null;
+  const open = tasks?.filter((task) => task.status === "open");
+  let opportunities: z.infer<typeof opportunityRow>[] | null = null;
+  let companyCount: number | null = null;
+  if (sales) {
+    const query = client
+      .from("crm_active_opportunities")
+      .select("id,company_id,prospect_id,title,stage_id,estimated_monthly_value_cents,assigned_to,next_action")
+      .eq("organization_id", org)
+      .limit(200);
+    if (!management) query.eq("assigned_to", userId);
+    const [result, count] = await Promise.all([
+      query,
+      client
+        .from("crm_contactable_companies")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", org)
+        .eq("assigned_to", userId),
+    ]);
+    const parsed = z.array(opportunityRow).safeParse(result.data);
+    if (!result.error && parsed.success) opportunities = parsed.data;
+    if (!count.error) companyCount = count.count;
+  }
+  const values = opportunities?.filter((o) => o.estimated_monthly_value_cents !== null);
+  const total = values?.reduce((sum, o) => sum + (o.estimated_monthly_value_cents ?? 0), 0);
+  let title = "Oma työpöytä";
+  if (production) title = "Tuotannon työpöytä";
+  if (sales) title = "Myynnin työpöytä";
+  if (management) title = "Johdon työpöytä";
+  const scope = management ? "Organisaation" : "Omat";
+  const missing = values?.length !== opportunities?.length ? " Osa arvoista puuttuu." : "";
   return (
     <>
-      <Breadcrumb />
-      <h1 className="text-2xl font-bold">
-        {managementAllowed ? "Johdon työpöytä" : crmAllowed ? "Myynnin työpöytä" : "Työtila"}
-      </h1>
-      {crmAllowed && (
-        <section aria-label="CRM-mittarit" className="space-y-3">
-          <h2 className="text-lg font-semibold">{managementAllowed ? "Organisaation CRM" : "Oma myyntijono"}</h2>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {metrics.map((metric) => (
-              <div key={metric.status} className="bg-card rounded-lg border p-4">
-                <p className="text-sm">{metric.status}</p>
-                <p className="text-2xl font-semibold tabular-nums">{metric.count ?? "—"}</p>
-                {metric.count === null && (
-                  <p role="status" className="text-sm">
-                    Tietoa ei saatavilla
-                  </p>
+      <p role="status" className="sr-only">
+        Nykyinen organisaatio: {context.active.name}
+      </p>
+      <PageHeader
+        title={title}
+        description="Päivän työ, seuraavat toimenpiteet ja olennaiset tiedot yhdessä paikassa."
+      />
+      <section aria-label="Tunnusluvut" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          label="Arvioitu kuukausimyynti"
+          value={sales && total !== undefined ? money(total) : null}
+          description={
+            sales
+              ? `${scope} avoimet mahdollisuudet, enintään 200. Ei toteutunutta myyntiä.${missing}`
+              : "Myyntitietojen oikeus puuttuu."
+          }
+        />
+        <KpiCard
+          label="Oma kontaktoitava myyntijono"
+          value={companyCount}
+          description="Vain hyväksytyt ja estotarkistetut yritykset."
+        />
+        <KpiCard
+          label="Omat avoimet myyntitehtävät"
+          value={open?.length ?? null}
+          description="Enintään 100 omaa tehtävää."
+        />
+        <KpiCard
+          label="Jatkuva liikevaihto (MRR)"
+          value={null}
+          description="Allekirjoitettuja sopimuksia ja laskutuslähdettä ei ole vielä kytketty. Tarjousarvoja ei lasketa liikevaihdoksi."
+        />
+      </section>
+      {sales && (
+        <div className="grid items-start gap-5 xl:grid-cols-2">
+          <section className="ghds-panel flex flex-col gap-4">
+            <div className="flex flex-wrap justify-between gap-2">
+              <h2 className="text-lg font-semibold">Tehtävät ja määräajat</h2>
+              <Link href="/workspace/tasks" className="underline">
+                Kaikki omat tehtävät
+              </Link>
+            </div>
+            {!open ? (
+              <p role="alert">Tehtäviä ei voitu ladata.</p>
+            ) : (
+              <>
+                {!open.length && (
+                  <p>Ei avoimia myyntitehtäviä. Lisää seuraava toimenpide yrityksen myyntiprosessissa.</p>
                 )}
-              </div>
-            ))}
-          </div>
-          <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/queue">
-            Avaa oma myyntijono
-          </Link>
-        </section>
+                <ul className="divide-y">
+                  {open.slice(0, 6).map((task) => (
+                    <li key={task.id} className="py-3">
+                      <Link href={`/workspace/crm/revenue?id=${task.prospect_id}`} className="font-medium underline">
+                        {task.title}
+                      </Link>
+                      <p className="text-muted-foreground text-xs">{dateTime(task.due_at)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+          <section className="ghds-panel flex flex-col gap-4">
+            <div className="flex flex-wrap justify-between gap-2">
+              <h2 className="text-lg font-semibold">Avoimet myyntimahdollisuudet</h2>
+              <Link href="/workspace/sales/kanban" className="underline">
+                Myyntiputki
+              </Link>
+            </div>
+            {!opportunities ? (
+              <p role="alert">Myyntimahdollisuuksia ei voitu ladata.</p>
+            ) : (
+              <>
+                {!opportunities.length && <p>Ei aktiivisia mahdollisuuksia. Aloita hyväksytystä prospektista.</p>}
+                <ul className="divide-y">
+                  {opportunities.slice(0, 6).map((o) => (
+                    <li key={o.id} className="py-3">
+                      <Link className="font-medium underline" href={`/workspace/crm/revenue?id=${o.prospect_id}`}>
+                        {o.title}
+                      </Link>
+                      <p className="text-sm">{o.next_action}</p>
+                      <span className="text-muted-foreground text-xs">
+                        {o.estimated_monthly_value_cents === null
+                          ? "Arvo puuttuu"
+                          : `${money(o.estimated_monthly_value_cents)} / kk`}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        </div>
       )}
-      <p role="status">Nykyinen organisaatio: {context.active.name}</p>
-      <Link className="inline-flex min-h-11 items-center underline" href="/auth/select-organization">
-        Vaihda organisaatio
-      </Link>
-      <Link className="inline-flex min-h-11 items-center underline" href="/workspace/organization/overview">
-        Organisaation tiedot
-      </Link>
-      {crmAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/overview">
-          CRM
-        </Link>
+      {production && !sales && (
+        <ViewState
+          kind="empty"
+          title="Tuotannon työjono odottaa tietolähdettä"
+          description="Projektien, toimitusten ja hyväksyntöjen tilaa ei näytetä esimerkkidatana."
+          action={
+            <Button asChild variant="outline">
+              <Link href="/workspace/projects/overview">Avaa projektit</Link>
+            </Button>
+          }
+        />
       )}
-      {crmAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/sales/overview">
-          Myynnin työtila
-        </Link>
-      )}
-      {crmAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/commercial/catalog">
-          Kaupallinen järjestelmä
-        </Link>
-      )}
-      {accountsAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/accounts/overview">
-          Asiakkuudet
-        </Link>
-      )}
-      {projectsAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/projects/overview">
-          Projektinhallinta
-        </Link>
-      )}
-      {projectsAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/production/overview">
-          Tuotanto
-        </Link>
-      )}
-      {projectsAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/assets/grid">
-          Materiaalikirjasto
-        </Link>
-      )}
-      {financeAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/finance/overview">
-          Taloushallinto
-        </Link>
-      )}
-      {hrAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/hr/overview">
-          Henkilöstöhallinto
-        </Link>
-      )}
-      <Link className="inline-flex min-h-11 items-center underline" href="/workspace/academy/overview">
-        GhoulHouse Academy
-      </Link>
-      {reportStart && (
-        <Link className="inline-flex min-h-11 items-center underline" href={`/workspace/reports/${reportStart}`}>
-          Raportointikeskus
-        </Link>
-      )}
-      {technicalAllowed && (
-        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/admin/health">
-          Järjestelmänhallinta
-        </Link>
-      )}
-      <section aria-label="Käytettävissä olevat dashboardit" className="grid gap-3 sm:grid-cols-2">
-        {dashboards.map((dashboard) => (
-          <Link
-            key={dashboard.id}
-            href={`/workspace/dashboard/${dashboard.id}`}
-            className="bg-card min-h-11 rounded-lg border p-4 font-medium underline"
-          >
-            {dashboard.title}
-          </Link>
-        ))}
-        {!dashboards.length && <p>Dashboardien käyttöoikeuksia ei voitu varmentaa.</p>}
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-semibold">Omat vastuualueet</h2>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {dashboards.map((d) => (
+            <Link key={d.id} href={`/workspace/dashboard/${d.id}`} className="ghds-panel font-medium underline">
+              {d.title}
+            </Link>
+          ))}
+        </div>
+        {!dashboards.length && <p>Käyttöoikeuksia vastuualueisiin ei ole myönnetty tai niitä ei voitu varmentaa.</p>}
       </section>
     </>
   );

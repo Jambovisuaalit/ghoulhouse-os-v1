@@ -196,7 +196,7 @@ test("domain entry opens authentication, then existing member workspace with no 
   await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
-  await expect(nav.getByRole("link", { name: "CRM", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Talous", exact: true })).toHaveCount(0);
   await page.goto("/");
   await expect(page).toHaveURL(/\/workspace$/);

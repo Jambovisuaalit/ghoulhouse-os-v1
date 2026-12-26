@@ -77,45 +77,7 @@ export function CreateCompany() {
   );
 }
 
-function assignmentLabel(assignedTo: string | null) {
-  return assignedTo ? "Toinen myyjä" : "Vapaa";
-}
-
-export function CompanyTable({ companies, userId }: { companies: Company[]; userId: string }) {
-  if (companies.length === 0) return <p className="rounded-lg border p-4">Ei yrityksiä tässä näkymässä.</p>;
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b">
-            {["Yritys", "Y-tunnus", "Kunta", "ICP", "Kontaktointi", "Vastuu", "Seuraava toimi"].map((label) => (
-              <th key={label} scope="col" className="p-3 text-left">
-                {label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {companies.map((company) => (
-            <tr key={company.id} className="border-b">
-              <td className="p-3 font-medium">
-                <Link className="underline" href={`/workspace/crm/company?id=${company.id}`}>
-                  {company.name}
-                </Link>
-              </td>
-              <td className="p-3">{company.business_id}</td>
-              <td className="p-3">{company.municipality || "—"}</td>
-              <td className="p-3">{company.icp_score}/100</td>
-              <td className="p-3">{company.status}</td>
-              <td className="p-3">{company.assigned_to === userId ? "Minä" : assignmentLabel(company.assigned_to)}</td>
-              <td className="p-3">{company.next_action || "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+export { CompanyTable } from "./company-table";
 
 export function ContactFields({ contact }: { contact?: Contact }) {
   return (

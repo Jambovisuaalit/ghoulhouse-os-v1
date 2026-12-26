@@ -54,6 +54,13 @@ export function CommandMenu({ commands }: { commands: readonly Command[] }) {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              dialog.current?.close();
+            }
+          }}
         />
         <p role="status">{matches.length} hakutulosta</p>
         <ul>

@@ -71,10 +71,41 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await form("task").getByLabel("Tehtävä", { exact: true }).fill("Testitehtävä");
   await form("task").getByRole("button").click();
   await page.reload();
-  await expect(page.getByText(/Testitehtävä/)).toBeVisible();
+  await expect(page.locator("#workspace-content").getByText(/Testitehtävä/)).toBeVisible();
   await form("task-update").getByLabel("Tehtävän tila").selectOption("done");
   await form("task-update").getByRole("button").click();
   await expect(page.getByText(/Testitehtävä · Valmis/)).toBeVisible();
+  await page.goto("/workspace/tasks?state=done");
+  await expect(
+    page.locator("#workspace-content").getByRole("link", { name: "Testitehtävä", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Avaa uudelleen", exact: true }).click();
+  await page.goto("/workspace/tasks");
+  await expect(
+    page.locator("#workspace-content").getByRole("link", { name: "Testitehtävä", exact: true }),
+  ).toBeVisible();
+  await page.goto("/workspace/search?q=Tutkimus");
+  await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toBeVisible();
+  await page.goto("/workspace/sales/kanban");
+  await expect(page.getByRole("link", { name: "Testimahdollisuus", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Testivaihe/ })).toBeVisible();
+  const shift = page
+    .locator('form[action="/workspace/crm/revenue/save"]')
+    .filter({ has: page.getByRole("button", { name: "Tallenna vaihesiirto", exact: true }) });
+  await shift.getByLabel("Seuraava vaihe").selectOption({ label: "Testineuvottelu" });
+  await shift.getByLabel("Seuraava toimenpide", { exact: true }).fill("Valmistele neuvottelu");
+  await shift.getByRole("button", { name: "Tallenna vaihesiirto", exact: true }).click();
+  await page.goto("/workspace/sales/kanban");
+  const column = page
+    .getByRole("heading", { name: /Testineuvottelu/ })
+    .locator("..")
+    .locator("..");
+  await expect(column.getByRole("link", { name: "Testimahdollisuus", exact: true })).toBeVisible();
+  await expect(column.getByText("Seuraavaksi: Valmistele neuvottelu", { exact: true })).toBeVisible();
+
+  await page.screenshot({ path: info.outputPath("sales-kanban-desktop.png"), fullPage: true });
+  await page.goto("/workspace/crm/revenue?id=" + selected);
+
   // Tampering with the immutable company/tenant through a form never becomes approval.
   const forged = await page.request.post("/workspace/crm/revenue/save", {
     headers: { Origin: "https://foreign.invalid" },
@@ -129,13 +160,13 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
     maxRedirects: 0,
   });
   expect(bypass.status()).toBe(400);
+  await page.goto("/workspace/sales/kanban");
+  await expect(page.getByRole("link", { name: "Testimahdollisuus", exact: true })).toHaveCount(0);
   // The commercial UI is discoverable, but may not create real offers until its
   // persistent, versioned and authorized backend has been approved.
   await page.goto("/workspace/commercial/generator");
   await expect(page.getByRole("heading", { name: "Tarjousgeneraattori" })).toBeVisible();
   await expect(page.getByText("Pysyvä kaupallinen työtila.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tallenna tarjousversio", exact: true })).toBeDisabled();
-  await expect(
-    page.getByLabel("Julkaistu katalogi ja hinnasto", { exact: true }).locator("option:enabled"),
-  ).toHaveCount(0);
+  await expect(page.getByRole("alert").filter({ hasText: "Tarjouksen lähtötiedot puuttuvat" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Tallenna tarjousversio" })).toHaveCount(0);
 });

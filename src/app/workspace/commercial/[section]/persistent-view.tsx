@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { money } from "@/lib/commercial/persistence";
 
+import { CatalogEditor } from "./catalog-editor";
+import { OfferBuilder } from "./offer-builder";
 import { randomUUID } from "node:crypto";
 
 const input = "bg-background block min-h-11 w-full rounded-md border px-3";
@@ -85,7 +87,7 @@ export async function PersistentCommercial({
     return (
       <section role="alert">
         <h2>Tietopalvelua ei voitu varmentaa</h2>
-        <p>Kaupallinen skeema tai hyväksytty testiympäristö puuttuu. Mitään tallennusta ei vahvistettu.</p>
+        <p>Kaupallista tietolähdettä tai käyttöoikeutta ei voitu varmentaa. Mitään tallennusta ei vahvistettu.</p>
       </section>
     );
   const published = new Set((releases.data ?? []).map((r) => r.catalog_id));
@@ -124,92 +126,24 @@ export async function PersistentCommercial({
               )}
             </article>
           ))}
-          {manager && (
-            <Form action="catalog" label="Tallenna uusi katalogiversio">
-              <label>
-                Katalogikoodi
-                <input className={input} name="code" required maxLength={80} />
-              </label>
-              <label>
-                Versio
-                <input className={input} name="version" type="number" min={1} required />
-              </label>
-              <label>
-                Versioon lukittavat ehdot
-                <textarea className={input} name="terms" maxLength={8000} required />
-              </label>
-              <label>
-                Tuotteet ja hinnat (JSON)
-                <textarea className={input} name="products" required rows={6} aria-describedby="product-format" />
-              </label>
-              <p id="product-format">
-                1–50 tuotetta: code, name, description, unit, net_unit_cents (kokonaiset sentit), tax_basis_points
-                (verokanta, 100 = 1 %). Ei oletusarvoja. Jokainen uusi hinta vaatii uuden katalogiversion.
-              </p>
-            </Form>
-          )}
+          {manager && <CatalogEditor />}
         </>
       )}
       {section === "generator" && create && (
-        <Form
-          action="offer"
-          label="Tallenna tarjousversio"
-          disabled={!opportunities.data?.length || !catalogs.data?.some((c) => published.has(c.id))}
-        >
-          <input type="hidden" name="request_id" value={randomUUID()} />
-          <label>
-            Oma hyväksytty myyntimahdollisuus
-            <select className={input} name="opportunity_id" required defaultValue="">
-              <option value="" disabled>
-                Valitse mahdollisuus
-              </option>
-              {opportunities.data?.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Julkaistu katalogi ja hinnasto
-            <select className={input} name="catalog_id" required defaultValue="">
-              <option value="" disabled>
-                Valitse versio
-              </option>
-              {catalogs.data
-                ?.filter((c) => published.has(c.id))
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} / {c.version}
-                  </option>
-                ))}
-            </select>
-          </label>
-          <label>
-            Tarjouksen nimi
-            <input className={input} name="title" required maxLength={200} />
-          </label>
-          <label>
-            Edellisen version tunniste (tyhjä ensimmäisellä versiolla)
-            <input className={input} name="previous_id" />
-          </label>
-          <label>
-            Tarjousrivit (JSON)
-            <textarea className={input} name="lines" required rows={4} />
-          </label>
-          <p>
-            Rivi: product_id (katalogin tuotetunniste), quantity (1–9999). Summat ja ALV lasketaan palvelimella,
-            riveittäin lähimpään senttiin puolikas ylöspäin. Tämä laskentasääntö vaatii liiketoimintahyväksynnän ennen
-            käyttöönottoa.
-          </p>
-        </Form>
+        <OfferBuilder
+          catalogs={(catalogs.data ?? []).filter((c) => published.has(c.id))}
+          products={products.data ?? []}
+          opportunities={opportunities.data ?? []}
+          previousOffers={offers.data ?? []}
+          requestId={randomUUID()}
+        />
       )}
       {["offers", "approvals", "preview", "compare", "generator"].includes(section) && (
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold">Tarjousversiot</h2>
           {!offers.data?.length && <p>Ei tarjouksia.</p>}
           {offers.data?.map((o) => (
-            <article className="rounded-lg border p-4 break-words" key={o.id}>
+            <article className="rounded-lg border p-4 break-words" key={o.id} id={`offer-${o.id}`}>
               <h3>
                 {o.title} / versio {o.version}
               </h3>

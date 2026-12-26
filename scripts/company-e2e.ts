@@ -27,6 +27,15 @@ async function main() {
  values($1,'1234567-1','Tutkimusyritys','remodeling',true,4,true,true,'OK','Synthetic existing research', $2)`,
     [account.orgA, account.userId],
   );
+  // Synthetic, test-only process configuration, never applied to a remote project.
+  await data.db.query(
+    "insert into public.sales_pipeline_stages(organization_id,code,label,position) values($1,'fixture_negotiation','Testineuvottelu',2)",
+    [account.orgA],
+  );
+  await data.db.query(
+    "insert into public.sales_stage_transitions(organization_id,from_stage_id,to_stage_id) select a.organization_id,a.id,b.id from public.sales_pipeline_stages a join public.sales_pipeline_stages b on a.organization_id=b.organization_id where a.organization_id=$1 and a.code='fixture' and b.code='fixture_negotiation'",
+    [account.orgA],
+  );
   const env = {
     ...process.env,
     GH_OS_AUTH_ENABLED: "true",

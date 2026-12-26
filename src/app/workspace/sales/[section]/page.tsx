@@ -5,6 +5,8 @@ import { requirePermission } from "@/lib/auth/authorization.server";
 import { contactOutcomes, proposedStages, salesSections } from "@/lib/sales/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
+import { PipelineView } from "../pipeline-view";
+
 export default async function SalesPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   if (section === "queue") redirect("/workspace/crm/queue");
@@ -26,6 +28,7 @@ export default async function SalesPage({ params }: { params: Promise<{ section:
   );
   const isWrite = (id: string) => id === "contact" || id === "discovery";
   if (isWrite(section) && !write) redirect("/403");
+  if (section === "kanban" || section === "pipeline") return <PipelineView context={context} />;
   const unavailable = (
     <p role="status" className="rounded-lg border p-4">
       Ei saatavilla. Myyntitietolähdettä ei ole kytketty.

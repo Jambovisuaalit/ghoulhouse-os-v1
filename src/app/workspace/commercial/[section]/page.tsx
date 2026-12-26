@@ -6,7 +6,14 @@ import { commercialSections } from "@/lib/commercial/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { PersistentCommercial } from "./persistent-view";
-export default async function CommercialPage({ params }: { params: Promise<{ section: string }> }) {
+export default async function CommercialPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section: string }>;
+  searchParams: Promise<{ saved?: string }>;
+}) {
+  const saved = (await searchParams).saved === "true";
   const { section } = await params;
   const current = commercialSections.find(([id]) => id === section);
   if (!current) redirect("/404");
@@ -40,6 +47,7 @@ export default async function CommercialPage({ params }: { params: Promise<{ sec
             </Link>
           ))}
       </nav>
+      {saved && <p role="status">Tallennus vahvistettu.</p>}
       <PersistentCommercial
         client={context.client}
         org={org}
