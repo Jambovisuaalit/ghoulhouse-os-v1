@@ -6,10 +6,10 @@ export const sections = [
   "Tuotanto",
   "Talous",
   "Henkilöstö",
-  "Academy",
+  "Koulutus",
   "Raportointi",
   "Dokumentit",
-  "Legal & Compliance",
+  "Juridiikka ja vaatimustenmukaisuus",
   "AI ja automaatiot",
   "Järjestelmänhallinta",
 ];
