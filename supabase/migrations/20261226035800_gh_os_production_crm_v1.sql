@@ -1,4 +1,4 @@
--- GH_OS_PRODUCTION_CRM_V1: additive candidate; generate migration with Supabase CLI before applying.
+-- GH_OS_PRODUCTION_CRM_V1: additive, CLI-generated, not yet applied.
 begin;
 
 create function gh_private.crm_valid_business_id(value text)
@@ -199,3 +199,4 @@ $$;
 revoke all on function public.gh_crm_import(uuid,jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.gh_crm_import(uuid,jsonb) to authenticated;
 commit;
+

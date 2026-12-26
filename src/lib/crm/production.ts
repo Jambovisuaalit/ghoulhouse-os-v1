@@ -2,11 +2,15 @@ import { z } from "zod";
 
 export const statuses = ["EPÄSELVÄ", "OK", "HOLD", "ESTO"] as const;
 export const idSchema = z.uuid();
-export const businessIdSchema = z.string().trim().regex(/^\d{7}-\d$/).refine((value) => {
-  const weights = [7, 9, 10, 5, 8, 4, 2];
-  const remainder = weights.reduce((sum, weight, index) => sum + Number(value[index]) * weight, 0) % 11;
-  return remainder !== 1 && Number(value[8]) === (remainder === 0 ? 0 : 11 - remainder);
-}, "Virheellinen Y-tunnus");
+export const businessIdSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{7}-\d$/)
+  .refine((value) => {
+    const weights = [7, 9, 10, 5, 8, 4, 2];
+    const remainder = weights.reduce((sum, weight, index) => sum + Number(value[index]) * weight, 0) % 11;
+    return remainder !== 1 && Number(value[8]) === (remainder === 0 ? 0 : 11 - remainder);
+  }, "Virheellinen Y-tunnus");
 const shortText = z.string().trim().max(120);
 export const companyInput = z.object({
   business_id: businessIdSchema,

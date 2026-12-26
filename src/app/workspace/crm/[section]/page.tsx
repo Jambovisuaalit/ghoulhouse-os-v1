@@ -14,10 +14,14 @@ import { CompanyCard, CompanyTable, CreateCompany } from "../_components/crm-vie
 import { CsvImport } from "../_components/csv-import";
 
 const PAGE_SIZE = 50;
-const companyFields = "id,business_id,name,municipality,industry,uusimaa,employees,projects_over_3000,decision_maker_verified,icp_score,status,status_evidence,assigned_to,next_action";
+const companyFields =
+  "id,business_id,name,municipality,industry,uusimaa,employees,projects_over_3000,decision_maker_verified,icp_score,status,status_evidence,assigned_to,next_action";
 const contactFields = "id,company_id,name,title,email,phone";
 
-export default async function CrmPage({ params, searchParams }: {
+export default async function CrmPage({
+  params,
+  searchParams,
+}: {
   params: Promise<{ section: string }>;
   searchParams: Promise<{ id?: string; page?: string; q?: string; saved?: string; duplicate?: string }>;
 }) {
@@ -31,9 +35,18 @@ export default async function CrmPage({ params, searchParams }: {
   const org = context.active.id;
   const userId = context.userId;
   const [read, create, update] = await Promise.all([
-    requirePermission(client, org, "sales.read").then(() => true, () => false),
-    requirePermission(client, org, "sales.create").then(() => true, () => false),
-    requirePermission(client, org, "sales.update").then(() => true, () => false),
+    requirePermission(client, org, "sales.read").then(
+      () => true,
+      () => false,
+    ),
+    requirePermission(client, org, "sales.create").then(
+      () => true,
+      () => false,
+    ),
+    requirePermission(client, org, "sales.update").then(
+      () => true,
+      () => false,
+    ),
   ]);
   if (!read || ((section === "create" || section === "import") && !create)) redirect("/403");
   const page = Math.max(0, Math.min(10000, Number.parseInt(query.page ?? "0", 10) || 0));
@@ -50,95 +63,237 @@ export default async function CrmPage({ params, searchParams }: {
       const companyId = idSchema.parse(query.id);
       const [company, contacts, history] = await Promise.all([
         client.from("crm_companies").select(companyFields).eq("organization_id", org).eq("id", companyId).single(),
-        client.from("crm_contacts").select(contactFields).eq("organization_id", org).eq("company_id", companyId).order("name").limit(100),
-        client.from("crm_contact_history").select("id,kind,channel,note,occurred_at").eq("organization_id", org).eq("company_id", companyId).order("occurred_at", { ascending: false }).limit(50),
+        client
+          .from("crm_contacts")
+          .select(contactFields)
+          .eq("organization_id", org)
+          .eq("company_id", companyId)
+          .order("name")
+          .limit(100),
+        client
+          .from("crm_contact_history")
+          .select("id,kind,channel,note,occurred_at")
+          .eq("organization_id", org)
+          .eq("company_id", companyId)
+          .order("occurred_at", { ascending: false })
+          .limit(50),
       ]);
       if (company.error || contacts.error || history.error) throw new Error("Data unavailable");
-      content = <CompanyCard company={companySchema.parse(company.data)} contacts={z.array(contactSchema).parse(contacts.data)}
-        history={z.array(historySchema).parse(history.data)} userId={userId} create={create} update={update} />;
+      content = (
+        <CompanyCard
+          company={companySchema.parse(company.data)}
+          contacts={z.array(contactSchema).parse(contacts.data)}
+          history={z.array(historySchema).parse(history.data)}
+          userId={userId}
+          create={create}
+          update={update}
+        />
+      );
     } else if (section === "duplicates") {
-      const reports = await client.from("crm_import_reports").select("id,created_at,inserted_count,duplicate_ids")
-        .eq("organization_id", org).order("created_at", { ascending: false }).limit(20);
+      const reports = await client
+        .from("crm_import_reports")
+        .select("id,created_at,inserted_count,duplicate_ids")
+        .eq("organization_id", org)
+        .order("created_at", { ascending: false })
+        .limit(20);
       if (reports.error) throw new Error("Data unavailable");
       const rows = z.array(reportSchema).parse(reports.data);
-      content = <div className="space-y-3">
-        <p>Y-tunnus on yksilöllinen organisaatiossa. Tuonti ei koskaan korvaa olemassa olevaa yritystä tai sen markkinointikieltoa.</p>
-        {rows.length === 0 && <p>Ei tuontiraportteja.</p>}
-        {rows.map((report) => <article key={report.id} className="rounded-lg border p-4">
-          <h2 className="font-semibold">{new Date(report.created_at).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })}</h2>
-          <p>Lisätty {report.inserted_count} · ohitettu {report.duplicate_ids.length}</p>
-          <p>{report.duplicate_ids.length ? "Duplikaatit: " + report.duplicate_ids.join(", ") : "Ei duplikaatteja."}</p>
-        </article>)}
-      </div>;
+      content = (
+        <div className="space-y-3">
+          <p>
+            Y-tunnus on yksilöllinen organisaatiossa. Tuonti ei koskaan korvaa olemassa olevaa yritystä tai sen
+            markkinointikieltoa.
+          </p>
+          {rows.length === 0 && <p>Ei tuontiraportteja.</p>}
+          {rows.map((report) => (
+            <article key={report.id} className="rounded-lg border p-4">
+              <h2 className="font-semibold">
+                {new Date(report.created_at).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })}
+              </h2>
+              <p>
+                Lisätty {report.inserted_count} · ohitettu {report.duplicate_ids.length}
+              </p>
+              <p>
+                {report.duplicate_ids.length ? `Duplikaatit: ${report.duplicate_ids.join(", ")}` : "Ei duplikaatteja."}
+              </p>
+            </article>
+          ))}
+        </div>
+      );
     } else if (section === "contacts") {
-      const result = await client.from("crm_contacts").select(contactFields + ",crm_companies(name,status)", { count: "exact" })
-        .eq("organization_id", org).order("name").order("id").range(lower, upper);
+      const result = await client
+        .from("crm_contacts")
+        .select(`${contactFields},crm_companies(name,status)`, { count: "exact" })
+        .eq("organization_id", org)
+        .order("name")
+        .order("id")
+        .range(lower, upper);
       if (result.error || result.count === null) throw new Error("Data unavailable");
-      const contacts = z.array(contactSchema.extend({ crm_companies: z.object({ name: z.string(), status: z.string() }) })).parse(result.data);
-      content = <div className="space-y-3">
-        <p>{result.count} yhteyshenkilöä</p>
-        {contacts.length === 0 && <p>Ei yhteyshenkilöitä.</p>}
-        {contacts.map((contact) => <article key={contact.id} className="rounded-lg border p-3">
-          <Link className="font-medium underline" href={"/workspace/crm/company?id=" + contact.company_id}>{contact.name} · {contact.crm_companies.name}</Link>
-          <p>{contact.title} · {contact.email || "Ei sähköpostia"} · {contact.phone || "Ei puhelinta"}</p>
-          <p>Kontaktointitila: {contact.crm_companies.status}</p>
-        </article>)}
-        <Pagination section={section} page={page} count={result.count} term="" />
-      </div>;
+      const contacts = z
+        .array(contactSchema.extend({ crm_companies: z.object({ name: z.string(), status: z.string() }) }))
+        .parse(result.data);
+      content = (
+        <div className="space-y-3">
+          <p>{result.count} yhteyshenkilöä</p>
+          {contacts.length === 0 && <p>Ei yhteyshenkilöitä.</p>}
+          {contacts.map((contact) => (
+            <article key={contact.id} className="rounded-lg border p-3">
+              <Link className="font-medium underline" href={`/workspace/crm/company?id=${contact.company_id}`}>
+                {contact.name} · {contact.crm_companies.name}
+              </Link>
+              <p>
+                {contact.title} · {contact.email || "Ei sähköpostia"} · {contact.phone || "Ei puhelinta"}
+              </p>
+              <p>Kontaktointitila: {contact.crm_companies.status}</p>
+            </article>
+          ))}
+          <Pagination section={section} page={page} count={result.count} term="" />
+        </div>
+      );
     } else if (section === "overview") {
-      const base = () => client.from("crm_companies").select("id", { count: "exact", head: true }).eq("organization_id", org);
+      const base = () =>
+        client.from("crm_companies").select("id", { count: "exact", head: true }).eq("organization_id", org);
       const stats = await Promise.all([
-        base(), base().eq("icp_score", 100), base().eq("status", "OK").eq("icp_score", 100).eq("assigned_to", userId),
-        base().eq("status", "EPÄSELVÄ"), base().eq("status", "ESTO"),
+        base(),
+        base().eq("icp_score", 100),
+        base().eq("status", "OK").eq("icp_score", 100).eq("assigned_to", userId),
+        base().eq("status", "EPÄSELVÄ"),
+        base().eq("status", "ESTO"),
         client.from("crm_contacts").select("id", { count: "exact", head: true }).eq("organization_id", org),
       ]);
       if (stats.some((stat) => stat.error || stat.count === null)) throw new Error("Data unavailable");
-      const labels = ["Yrityksiä", "ICP 100/100", "Oma aktiivinen myyntijono", "Tutkimusta odottavat", "Markkinointikiellot", "Yhteyshenkilöt"];
-      content = <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {stats.map((stat, index) => <dl key={labels[index]} className="rounded-lg border p-4">
-          <dt>{labels[index]}</dt><dd className="mt-2 text-2xl font-semibold">{stat.count}</dd>
-        </dl>)}
-        <Link href="/workspace/crm/queue" className="min-h-11 rounded-md border p-3 font-medium underline">Avaa myyntijono</Link>
-      </div>;
+      const labels = [
+        "Yrityksiä",
+        "ICP 100/100",
+        "Oma aktiivinen myyntijono",
+        "Tutkimusta odottavat",
+        "Markkinointikiellot",
+        "Yhteyshenkilöt",
+      ];
+      content = (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {stats.map((stat, index) => (
+            <dl key={labels[index]} className="rounded-lg border p-4">
+              <dt>{labels[index]}</dt>
+              <dd className="mt-2 text-2xl font-semibold">{stat.count}</dd>
+            </dl>
+          ))}
+          <Link href="/workspace/crm/queue" className="min-h-11 rounded-md border p-3 font-medium underline">
+            Avaa myyntijono
+          </Link>
+        </div>
+      );
     } else {
       let request = client.from("crm_companies").select(companyFields, { count: "exact" }).eq("organization_id", org);
       if (section === "queue") request = request.eq("assigned_to", userId).eq("status", "OK").eq("icp_score", 100);
-      if (term) request = /^\d[\d-]*$/.test(term) ? request.ilike("business_id", term + "%") : request.ilike("name", "%" + term.replace(/[%_\\]/g, "") + "%");
-      const result = await request.order("icp_score", { ascending: false }).order("name").order("id").range(lower, upper);
+      if (term)
+        request = /^\d[\d-]*$/.test(term)
+          ? request.ilike("business_id", `${term}%`)
+          : request.ilike("name", `%${term.replace(/[%_\\]/g, "")}%`);
+      const waiting =
+        section === "queue"
+          ? await client
+              .from("crm_companies")
+              .select(companyFields, { count: "exact" })
+              .eq("organization_id", org)
+              .eq("assigned_to", userId)
+              .neq("status", "ESTO")
+              .or("status.neq.OK,icp_score.neq.100")
+              .order("name")
+              .limit(50)
+          : null;
+      if (waiting?.error) throw new Error("Data unavailable");
+      const result = await request
+        .order("icp_score", { ascending: false })
+        .order("name")
+        .order("id")
+        .range(lower, upper);
       if (result.error || result.count === null) throw new Error("Data unavailable");
-      content = <div className="space-y-4">
-        {section === "queue" && <p>Oma aktiivinen jono: vain itselle varatut, ICP 100/100 ja OK-tarkistetut yritykset. Varaa yrityksiä yritysrekisteristä.</p>}
-        <form method="get" className="flex flex-wrap items-end gap-2">
-          <label className="block">Hae nimellä tai Y-tunnuksella<input name="q" defaultValue={term} maxLength={100}
-            className="block min-h-11 rounded-md border bg-background px-3" /></label>
-          <button type="submit" className="min-h-11 rounded-md border px-3">Hae</button>
-        </form>
-        <p>{result.count} yritystä</p>
-        <CompanyTable companies={z.array(companySchema).parse(result.data)} userId={userId} />
-        <Pagination section={section} page={page} count={result.count} term={term} />
-      </div>;
+      content = (
+        <div className="space-y-4">
+          {section === "queue" && (
+            <p>
+              Oma aktiivinen jono: vain itselle varatut, ICP 100/100 ja OK-tarkistetut yritykset. Varaa yrityksiä
+              yritysrekisteristä.
+            </p>
+          )}
+          <form method="get" className="flex flex-wrap items-end gap-2">
+            <label className="block">
+              Hae nimellä tai Y-tunnuksella
+              <input
+                name="q"
+                defaultValue={term}
+                maxLength={100}
+                className="bg-background block min-h-11 rounded-md border px-3"
+              />
+            </label>
+            <button type="submit" className="min-h-11 rounded-md border px-3">
+              Hae
+            </button>
+          </form>
+          <p>{result.count} yritystä</p>
+          <CompanyTable companies={z.array(companySchema).parse(result.data)} userId={userId} />
+          <Pagination section={section} page={page} count={result.count} term={term} />
+          {waiting && (
+            <section className="space-y-3">
+              <h2 className="font-semibold">Omat tutkimus- ja seurantatehtävät ({waiting.count})</h2>
+              <p>
+                Ei vielä kontaktointikelpoisia. Tarkista historia ja seuraava toimenpide ennen uutta yhteydenottoa.
+                Enintään 50 yritystä.
+              </p>
+              <CompanyTable companies={z.array(companySchema).parse(waiting.data)} userId={userId} />
+            </section>
+          )}
+        </div>
+      );
     }
   } catch {
-    content = <p role="alert" className="rounded-lg border p-4">Tietoja ei voitu ladata. Tarkista käyttöoikeus tai yritä uudelleen myöhemmin.</p>;
+    content = (
+      <p role="alert" className="rounded-lg border p-4">
+        Tietoja ei voitu ladata. Tarkista käyttöoikeus tai yritä uudelleen myöhemmin.
+      </p>
+    );
   }
-  return <section className="space-y-5">
-    <h1 className="text-2xl font-bold">{current?.[1] ?? "Asiakaskortti"}</h1>
-    <nav aria-label="CRM" className="flex flex-wrap gap-3">
-      {crmSections.filter(([id]) => create || (id !== "create" && id !== "import")).map(([id, label]) =>
-        <Link key={id} aria-current={section === id ? "page" : undefined} className="inline-flex min-h-11 items-center underline"
-          href={"/workspace/crm/" + id}>{label}</Link>)}
-    </nav>
-    {query.saved === "true" && <p role="status">Tallennus vahvistettu.</p>}
-    {query.duplicate === "true" && <p role="alert">Y-tunnus löytyy jo rekisteristä. Avaa olemassa oleva yritys.</p>}
-    {content}
-  </section>;
+  return (
+    <section className="space-y-5">
+      <h1 className="text-2xl font-bold">{current?.[1] ?? "Asiakaskortti"}</h1>
+      <nav aria-label="CRM" className="flex flex-wrap gap-3">
+        {crmSections
+          .filter(([id]) => create || (id !== "create" && id !== "import"))
+          .map(([id, label]) => (
+            <Link
+              key={id}
+              aria-current={section === id ? "page" : undefined}
+              className="inline-flex min-h-11 items-center underline"
+              href={`/workspace/crm/${id}`}
+            >
+              {label}
+            </Link>
+          ))}
+      </nav>
+      {query.saved === "true" && <p role="status">Tallennus vahvistettu.</p>}
+      {query.duplicate === "true" && <p role="alert">Y-tunnus löytyy jo rekisteristä. Avaa olemassa oleva yritys.</p>}
+      {content}
+    </section>
+  );
 }
 
 function Pagination({ section, page, count, term }: { section: string; page: number; count: number; term: string }) {
-  const href = (target: number) => "/workspace/crm/" + section + "?" + new URLSearchParams({ page: String(target), q: term });
-  return <nav aria-label="Sivutus" className="flex items-center gap-4">
-    {page > 0 && <Link className="underline" href={href(page - 1)}>Edellinen</Link>}
-    <span>Sivu {page + 1}</span>
-    {(page + 1) * PAGE_SIZE < count && <Link className="underline" href={href(page + 1)}>Seuraava</Link>}
-  </nav>;
+  const href = (target: number) =>
+    `/workspace/crm/${section}?${new URLSearchParams({ page: String(target), q: term })}`;
+  return (
+    <nav aria-label="Sivutus" className="flex items-center gap-4">
+      {page > 0 && (
+        <Link className="underline" href={href(page - 1)}>
+          Edellinen
+        </Link>
+      )}
+      <span>Sivu {page + 1}</span>
+      {(page + 1) * PAGE_SIZE < count && (
+        <Link className="underline" href={href(page + 1)}>
+          Seuraava
+        </Link>
+      )}
+    </nav>
+  );
 }
