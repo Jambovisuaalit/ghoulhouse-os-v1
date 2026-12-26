@@ -92,9 +92,20 @@ test("callback rejects redirect parameters and missing PKCE verifier", async () 
 test("invitation verification is one-use and uses only invite OTP type", async () => {
   await control({ reset: true });
   const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
-  const first = await confirm(post("/auth/confirm", { token_hash: data.invite, type: "recovery" }));
-  assert.equal(first.headers.get("location"), `${origin}/auth/invite?activate=true`);
-  const second = await confirm(post("/auth/confirm", { token_hash: data.invite }));
+  const value = randomBytes(24).toString("base64url");
+  const wrong = await confirm(
+    post("/auth/confirm", { token_hash: data.invite, type: "recovery", password: value, confirm: value }),
+  );
+  assert.equal(wrong.headers.get("location"), `${origin}/login?status=invalid`);
+  const first = await confirm(
+    post("/auth/confirm", { token_hash: data.invite, type: "invite", password: value, confirm: value }),
+  );
+  assert.equal(first.headers.get("location"), `${origin}/login?status=activated`);
+  assert.equal(
+    first.cookies.getAll().some((c) => Boolean(c.value)),
+    false,
+  );
+  const second = await confirm(post("/auth/confirm", { token_hash: data.invite, password: value, confirm: value }));
   assert.match(second.headers.get("location") ?? "", /status=invalid$/);
 });
 
@@ -121,18 +132,17 @@ test("SSR cookie rotation reaches request store and reports anti-cache headers",
   assert.equal(noStore, true);
 });
 
-test("PKCE callback exchanges code with stored verifier and removes it", async () => {
+test("unclassified PKCE callback cannot issue an activation authorization", async () => {
   await control({ reset: true });
   const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
-  const verifier = data.codeVerifier;
-  const encoded = `base64-${Buffer.from(JSON.stringify(verifier)).toString("base64url")}`;
-  const request = new NextRequest(`${origin}/auth/callback?code=${data.code}`, {
-    headers: { cookie: `gh-os-auth-code-verifier=${encoded}` },
-  });
-  const response = await callback(request);
-  assert.equal(response.headers.get("location"), `${origin}/auth/invite?activate=true`);
-  assert.ok(response.cookies.getAll().some((cookie) => cookie.name.startsWith("gh-os-auth") && cookie.value));
-  assert.equal(response.cookies.get("gh-os-auth-code-verifier")?.value, "");
+  const encoded = `base64-${Buffer.from(JSON.stringify(data.codeVerifier)).toString("base64url")}`;
+  const response = await callback(
+    new NextRequest(`${origin}/auth/callback?code=${data.code}`, {
+      headers: { cookie: `gh-os-auth-code-verifier=${encoded}` },
+    }),
+  );
+  assert.equal(response.headers.get("location"), `${origin}/login?status=invalid`);
+  assert.equal(response.cookies.getAll().length, 0);
 });
 
 test("missing Origin is denied and a password update without a session fails closed", async () => {

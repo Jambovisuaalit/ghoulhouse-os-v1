@@ -2,7 +2,13 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests/auth",
-  testMatch: ["auth.spec.ts", "workspace.spec.ts", "contract.spec.ts", "frontend-final.spec.ts"],
+  testMatch: [
+    "auth.spec.ts",
+    "workspace.spec.ts",
+    "contract.spec.ts",
+    "frontend-final.spec.ts",
+    "reauthentication.spec.ts",
+  ],
   fullyParallel: false,
   workers: 1,
   retries: 0,
