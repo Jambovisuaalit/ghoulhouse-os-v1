@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 
 import { POST as selectOrganization } from "../../src/app/workspace/organization/route";
 import { POST as saveProfile } from "../../src/app/workspace/profile/save/route";
+import { routePermissions } from "../../src/lib/navigation/access";
 import { requestClient } from "../../src/lib/supabase/core";
 import { loadWorkspace, ownProfile, WorkspaceDenied, WorkspaceUnavailable } from "../../src/lib/workspace/context";
 import { startAuthFixture } from "./fixture";
@@ -135,4 +136,14 @@ test("unexpected foreign-subject membership response is rejected before exposing
   const { client } = await signedIn();
   await control({ wrongSubject: true });
   await assert.rejects(loadWorkspace(client, undefined), WorkspaceUnavailable);
+});
+
+test("HTTP route permissions mirror create, update and sensitive read guards", () => {
+  assert.deepEqual(routePermissions("/workspace/hr/overview"), ["hr.read"]);
+  assert.deepEqual(routePermissions("/workspace/finance/overview"), ["finance.read"]);
+  assert.deepEqual(routePermissions("/workspace/commercial/generator"), ["sales.read", "sales.create"]);
+  assert.deepEqual(routePermissions("/workspace/sales/contact"), ["sales.read", "sales.update"]);
+  assert.deepEqual(routePermissions("/workspace/crm/import"), ["sales.read", "sales.create"]);
+  assert.deepEqual(routePermissions("/workspace/projects/create"), ["production.read", "production.create"]);
+  assert.deepEqual(routePermissions("/workspace/organization/member/unknown"), ["organization.members_read"]);
 });

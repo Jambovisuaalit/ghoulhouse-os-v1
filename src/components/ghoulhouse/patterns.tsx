@@ -3,10 +3,22 @@ import type { ReactNode } from "react";
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 export function StatusBadge({ children, tone = "neutral" }: { children: ReactNode; tone?: StatusTone }) {
-  return <span className="ghds-status" data-tone={tone}>{children}</span>;
+  return (
+    <span className="ghds-status" data-tone={tone}>
+      {children}
+    </span>
+  );
 }
 
-export function PageHeader({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
   return (
     <header className="ghds-page-header">
       <div>
@@ -18,17 +30,30 @@ export function PageHeader({ title, description, action }: { title: string; desc
   );
 }
 
-export function KpiCard({ label, value, description }: { label: string; value: string | number | null; description?: string }) {
+export function KpiCard({
+  label,
+  value,
+  description,
+}: {
+  label: string;
+  value: string | number | null;
+  description?: string;
+}) {
   return (
     <dl className="ghds-panel ghds-kpi">
       <dt>{label}</dt>
-      <dd>{value === null ? "Ei tietoa" : value}</dd>
+      <dd>{value ?? "Ei tietoa"}</dd>
       {description && <dd className="ghds-muted">{description}</dd>}
     </dl>
   );
 }
 
-export function ViewState({ kind, title, description, action }: {
+export function ViewState({
+  kind,
+  title,
+  description,
+  action,
+}: {
   kind: "empty" | "loading" | "error" | "forbidden";
   title: string;
   description?: string;
@@ -45,6 +70,18 @@ export function ViewState({ kind, title, description, action }: {
   );
 }
 
-export function TableRegion({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="ghds-table-region" role="region" aria-label={label} tabIndex={0}>{children}</div>;
+export function TableRegion({
+  label,
+  children,
+  layout = "table",
+}: {
+  label: string;
+  children: ReactNode;
+  layout?: "table" | "board";
+}) {
+  return (
+    <section className="ghds-table-region" data-layout={layout} aria-label={label}>
+      {children}
+    </section>
+  );
 }

@@ -13,6 +13,23 @@ const origin = "http://127.0.0.1:3000";
     ]) {
       const page = await browser.newPage({ viewport: { width, height } });
       await page.goto(`${origin}/foundation`);
+      if (width >= 768) {
+        assert.equal(await page.locator(".gh-sidebar").isVisible(), true);
+        assert.equal(await page.getByRole("button", { name: "Valikko", exact: true }).isVisible(), false);
+        const production = page.getByRole("link", { name: "Tuotanto", exact: true });
+        await production.click();
+        await page.waitForURL("**#module-4");
+        await page.waitForFunction(() => document.activeElement?.id === "module-4");
+        assert.equal(await production.getAttribute("aria-current"), "location");
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.getByRole("button", { name: "Sivupalkki", exact: true }).focus();
+        await page.setViewportSize({ width, height });
+        await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "GhoulHouse OS");
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        console.log(`PASS tablet rail, focus, current target and resize ${width}x${height}`);
+        await page.close();
+        continue;
+      }
       const toggle = page.getByRole("button", { name: /^(Valikko|Sulje valikko)$/ });
       const current = page.locator('.gh-navigation [aria-current="location"]');
       await toggle.click();

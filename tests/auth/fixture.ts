@@ -19,6 +19,8 @@ export async function startAuthFixture() {
   const orgB = randomUUID();
   const foreignOrg = randomUUID();
   let permissions: string[] = [];
+  let permissionUnavailable = false;
+  let malformedPermission = false;
   let suspendedA = false;
   let noMemberships = false;
   let dataUnavailable = false;
@@ -114,7 +116,10 @@ export async function startAuthFixture() {
       return;
     }
     if (url.pathname === "/_control") {
-      if (Array.isArray(body.permissions)) permissions = body.permissions.filter((p): p is string => typeof p === "string");
+      if (typeof body.permissionUnavailable === "boolean") permissionUnavailable = body.permissionUnavailable;
+      if (typeof body.malformedPermission === "boolean") malformedPermission = body.malformedPermission;
+      if (Array.isArray(body.permissions))
+        permissions = body.permissions.filter((p): p is string => typeof p === "string");
       if (typeof body.wrongSubject === "boolean") wrongSubject = body.wrongSubject;
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
@@ -127,6 +132,8 @@ export async function startAuthFixture() {
       if (typeof body.revoked === "boolean") revoked = body.revoked;
       if (body.reset === true) {
         permissions = [];
+        permissionUnavailable = false;
+        malformedPermission = false;
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
@@ -231,10 +238,38 @@ export async function startAuthFixture() {
         return;
       }
       if (url.pathname === "/rest/v1/rpc/gh_has_permission" && request.method === "POST") {
-        send(200, !noMemberships && ((body.p_org === orgA && !suspendedA) || body.p_org === orgB) && typeof body.p_permission === "string" && permissions.includes(body.p_permission));
+        if (permissionUnavailable) {
+          send(503, {});
+          return;
+        }
+        const allowed =
+          !noMemberships &&
+          body.p_org === orgA &&
+          !suspendedA &&
+          typeof body.p_permission === "string" &&
+          permissions.includes(body.p_permission);
+        send(200, malformedPermission ? "true" : allowed);
         return;
       }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {
+        if (url.searchParams.has("organization_id")) {
+          const org = url.searchParams.get("organization_id")?.replace(/^eq\./, "");
+          if (
+            !org ||
+            !permissions.includes("organization.members_read") ||
+            noMemberships ||
+            (org !== orgA && org !== orgB) ||
+            (org === orgA && suspendedA)
+          ) {
+            send(403, {});
+            return;
+          }
+          send(200, [
+            { organization_id: org, profile_id: userId, status: "active", created_at: new Date().toISOString() },
+          ]);
+          return;
+        }
+
         if (
           url.searchParams.get("profile_id") !== `eq.${userId}` ||
           url.searchParams.get("status") !== "eq.active" ||
