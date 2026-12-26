@@ -27,6 +27,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
         await page.waitForURL(`**/foundation#module-${i}`, { timeout: 10000 });
         assert.equal(new URL(page.url()).hash, `#module-${i}`);
         assert.equal(await page.locator(`#module-${i}`).count(), 1);
+        assert.equal(await page.locator(".gh-navigation a").nth(i).getAttribute("aria-current"), "location");
+        await page.waitForFunction((id) => document.activeElement?.id === id, `module-${i}`);
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const theme = page.getByRole("button", { name: "Tumma tila" });
@@ -60,6 +62,13 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
     const missing = await page.goto("http://127.0.0.1:3000/nonexistent-gh-test");
     assert.equal(missing.status(), 404);
     console.log("PASS unknown route");
+    // Run the targeted regression in the same CI smoke-test step.
+    const { execFileSync } = require("node:child_process");
+    const { join } = require("node:path");
+    execFileSync(process.execPath, [join(__dirname, "mobile-navigation-theme-qa.cjs")], {
+      stdio: "inherit",
+      env: process.env,
+    });
   } finally {
     await browser.close();
   }
