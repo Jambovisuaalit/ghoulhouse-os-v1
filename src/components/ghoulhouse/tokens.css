@@ -54,5 +54,7 @@
   --gh-focus: #ff777b;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root { --gh-motion-fast: 0ms; }
+  :root {
+    --gh-motion-fast: 0ms;
+  }
 }

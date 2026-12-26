@@ -1,0 +1,20 @@
+erDiagram
+  organizations ||--o{ crm_companies : isolates
+  crm_companies ||--o{ crm_contacts : primary_company
+  crm_companies ||--o{ company_contacts : links
+  crm_contacts ||--o{ company_contacts : canonical_contact
+  crm_companies ||--o| prospects : canonical_company
+  crm_intake_records o|--o| prospects : unresolved_source
+  prospects ||--o{ prospect_research : evidence
+  prospect_research ||--o{ prospect_verifications : provenance
+  prospects ||--o{ prospect_reviews : versioned_decision
+  crm_companies ||--o| suppression_list : durable_optout
+  prospects ||--o{ sales_opportunities : opportunities
+  sales_pipeline_stages ||--o{ sales_opportunities : current_stage
+  sales_pipeline_stages ||--o{ sales_stage_transitions : approved_edges
+  prospects ||--o{ sales_tasks : accountable_work
+  sales_opportunities o|--o{ sales_tasks : optional_context
+  sales_opportunities o|--o{ crm_contact_history : existing_activity
+  crm_companies ||--o{ company_events : immutable_timeline
+  memberships ||--o{ sales_opportunities : owner
+  memberships ||--o{ sales_tasks : owner
