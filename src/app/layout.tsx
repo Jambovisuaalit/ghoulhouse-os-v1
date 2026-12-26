@@ -44,7 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         {/* Applies theme and layout preferences on load to avoid flicker and unnecessary server rerenders. */}
         <ThemeBootScript />
-        <script>{`try{document.documentElement.dataset.ghTheme=localStorage.getItem("gh-os-theme")==="dark"?"dark":"light"}catch{}`}</script>
+        <script>{`try{var t=localStorage.getItem("gh-os-theme")==="dark"?"dark":"light";var r=document.documentElement;r.dataset.ghTheme=t;r.dataset.themeMode=t;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t}catch{}`}</script>
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
         <TooltipProvider>

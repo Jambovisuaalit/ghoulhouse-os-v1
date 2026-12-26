@@ -2,6 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 
+import { applyThemeMode } from "@/lib/preferences/theme-utils";
+
 const key = "gh-os-theme";
 const event = "gh-theme-change";
 
@@ -13,7 +15,9 @@ function getTheme() {
 function subscribe(callback: () => void) {
   function synchronize() {
     try {
-      document.documentElement.dataset.ghTheme = localStorage.getItem(key) === "dark" ? "dark" : "light";
+      const theme = localStorage.getItem(key) === "dark" ? "dark" : "light";
+      document.documentElement.dataset.ghTheme = theme;
+      applyThemeMode(theme);
     } catch {
       // Keep the current page's theme when storage is unavailable.
     }
@@ -49,6 +53,7 @@ export function ThemeToggle() {
       onClick={() => {
         const next = dark ? "light" : "dark";
         document.documentElement.dataset.ghTheme = next;
+        applyThemeMode(next);
         try {
           localStorage.setItem(key, next);
         } catch {

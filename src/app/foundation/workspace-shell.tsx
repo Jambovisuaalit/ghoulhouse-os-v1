@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { ModuleIcon } from "./module-icon";
 import { sections } from "./sections";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -23,6 +24,7 @@ function currentModule() {
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [hintDismissed, setHintDismissed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const activeModule = useSyncExternalStore(subscribeToLocation, currentModule, () => 0);
   const mobileToggle = useRef<HTMLButtonElement>(null);
@@ -66,13 +68,27 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("keydown", handleEscape);
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!collapsed) return;
+    const dismissHint = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setHintDismissed(true);
+    };
+    document.addEventListener("keydown", dismissHint);
+    return () => document.removeEventListener("keydown", dismissHint);
+  }, [collapsed]);
+
   function closeMenu() {
     setMobileOpen(false);
     mobileToggle.current?.focus({ preventScroll: true });
   }
 
   return (
-    <div className="gh-shell" data-collapsed={collapsed} data-mobile-open={mobileOpen}>
+    <div
+      className="gh-shell"
+      data-collapsed={collapsed}
+      data-mobile-open={mobileOpen}
+      data-hint-dismissed={hintDismissed}
+    >
       <a className="gh-skip" href="#gh-main">
         Siirry sisältöön
       </a>
@@ -97,7 +113,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         >
           {mobileOpen ? "Sulje valikko" : "Valikko"}
         </button>
-        <span className="gh-workspace-label text-sm font-medium">Sisäinen työtila</span>
+        <span className="gh-workspace-label text-sm font-medium">Työtilan esikatselu</span>
         <ThemeToggle />
       </header>
       <aside className="gh-sidebar" id="gh-sidebar" ref={sidebar}>
@@ -119,11 +135,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 setMobileOpen(false);
                 requestAnimationFrame(() => document.getElementById(`module-${index}`)?.focus());
               }}
-              title={section}
+              data-label={section}
+              onFocus={() => setHintDismissed(false)}
+              onMouseEnter={() => setHintDismissed(false)}
             >
-              <span aria-hidden="true" className="gh-nav-number">
-                {String(index + 1).padStart(2, "0")}
-              </span>
+              <ModuleIcon index={index} />
               <span className="gh-nav-label">{section}</span>
             </a>
           ))}

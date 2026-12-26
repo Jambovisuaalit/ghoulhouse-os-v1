@@ -45,8 +45,9 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
         assert.equal(await sidebar.getAttribute("aria-expanded"), "false");
         await sidebar.click();
       }
-      await page.getByRole("searchbox", { name: "Haku (esikatselu)" }).fill("testi");
-      assert.equal(await page.getByRole("table").count(), 1);
+      await page.getByRole("searchbox", { name: "Hae moduulia" }).fill("testi");
+      assert.equal(await page.getByRole("status").filter({ hasText: "0 hakutulosta" }).count(), 1);
+      await page.getByRole("button", { name: "Tyhjennä haku" }).click();
       assert.deepEqual(errors, []);
       console.log(`PASS viewport ${width}x${height}`);
       await page.close();
@@ -62,6 +63,44 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
     const missing = await page.goto("http://127.0.0.1:3000/nonexistent-gh-test");
     assert.equal(missing.status(), 404);
     console.log("PASS unknown route");
+    const searchPage = await browser.newPage();
+    await searchPage.goto("http://127.0.0.1:3000/foundation");
+    const search = searchPage.getByRole("searchbox", { name: "Hae moduulia" });
+    await search.fill("  TUOTANTO  ");
+    await searchPage.getByRole("list", { name: "Moduulihaun tulokset" }).waitFor();
+    assert.equal(await searchPage.getByRole("list", { name: "Moduulihaun tulokset" }).getByRole("link").count(), 1);
+    await searchPage.getByRole("list", { name: "Moduulihaun tulokset" }).getByRole("link").click();
+    await searchPage.waitForFunction(() => document.activeElement?.id === "module-4");
+    assert.equal(
+      await searchPage.locator('.gh-navigation [aria-current="location"]').getAttribute("aria-label"),
+      "Tuotanto",
+    );
+    await search.fill("henkilosto");
+    assert.equal(await searchPage.getByRole("list", { name: "Moduulihaun tulokset" }).getByRole("link").count(), 1);
+    await search.fill("<script>");
+    assert.equal(await searchPage.getByRole("status").filter({ hasText: "0 hakutulosta" }).count(), 1);
+    await searchPage.getByRole("button", { name: "Tyhjennä haku" }).click();
+    assert.equal(await search.evaluate((element) => element === document.activeElement), true);
+    assert.equal(await searchPage.locator(".gh-navigation a svg").count(), 13);
+    await searchPage.getByRole("button", { name: "Sivupalkki" }).click();
+    const link = searchPage.getByRole("link", { name: "Juridiikka ja vaatimustenmukaisuus", exact: true });
+    await searchPage.waitForFunction(() => document.querySelector(".gh-shell")?.dataset.collapsed === "true");
+    await link.hover();
+    assert.equal(await link.evaluate((element) => getComputedStyle(element, "::after").display), "block");
+    await searchPage.keyboard.press("Escape");
+    await searchPage.waitForFunction(() => document.querySelector(".gh-shell")?.dataset.hintDismissed === "true");
+    assert.equal(await link.evaluate((element) => getComputedStyle(element, "::after").display), "none");
+    await searchPage.keyboard.press("Tab");
+    await link.focus();
+    assert.equal(await link.evaluate((element) => getComputedStyle(element, "::after").display), "block");
+    await searchPage.keyboard.press("Escape");
+    await searchPage.waitForFunction(() => document.querySelector(".gh-shell")?.dataset.hintDismissed === "true");
+    assert.equal(await link.evaluate((element) => getComputedStyle(element, "::after").display), "none");
+    await searchPage.getByRole("button", { name: "Tumma tila" }).click();
+    await searchPage.waitForFunction(() => document.documentElement.classList.contains("dark"));
+    assert.equal(await searchPage.evaluate(() => document.documentElement.style.colorScheme), "dark");
+    await searchPage.close();
+    console.log("PASS module search, empty/reset, Finnish labels, icon labels and shared theme");
     // Run the targeted regression in the same CI smoke-test step.
     const { execFileSync } = require("node:child_process");
     const { join } = require("node:path");

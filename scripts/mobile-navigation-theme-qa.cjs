@@ -73,6 +73,7 @@ const origin = "http://127.0.0.1:3000";
         dark ? "dark" : "light",
       );
       assert.equal(await second.getByRole("button", { name: "Tumma tila" }).getAttribute("aria-pressed"), String(dark));
+      assert.equal(await second.evaluate(() => document.documentElement.classList.contains("dark")), dark);
     }
     await first.evaluate(() => localStorage.removeItem("gh-os-theme"));
     await second.waitForFunction(() => document.documentElement.dataset.ghTheme === "light");

@@ -33,6 +33,18 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
           }),
         );
         results.push({ width, height, theme, violations: audit.violations });
+        for (const query of ["tuotanto", "juridiikka", "ei-osumia-xyz"]) {
+          await page.getByRole("searchbox", { name: "Hae moduulia" }).fill(query);
+          const searchAudit = await page.evaluate(() =>
+            window.axe.run({
+              runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+            }),
+          );
+          results.push({ width, height, theme, query, violations: searchAudit.violations });
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+          console.log(`QA ${width}x${height} ${theme} search ${query}: ${searchAudit.violations.length} violations`);
+        }
+        await page.getByRole("button", { name: "Tyhjennä haku" }).click();
         await page.screenshot({ path: `${output}/${width}-${theme}.png`, fullPage: true, animations: "disabled" });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         console.log(`QA ${width}x${height} ${theme}: ${audit.violations.length} violations`);
