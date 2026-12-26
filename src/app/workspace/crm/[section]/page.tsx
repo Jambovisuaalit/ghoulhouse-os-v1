@@ -192,15 +192,37 @@ export default async function CrmPage({
     } else if (section === "contacts") {
       const result = await client
         .from("crm_contacts")
-        .select(`${contactFields},crm_companies(name,status)`, { count: "exact" })
+        .select(contactFields, { count: "exact" })
         .eq("organization_id", org)
         .order("name")
         .order("id")
         .range(lower, upper);
       if (result.error || result.count === null) throw new Error("Data unavailable");
-      const contacts = z
-        .array(contactSchema.extend({ crm_companies: z.object({ name: z.string(), status: z.string() }) }))
-        .parse(result.data);
+      // Revenue Engine adds a second relationship through company_contacts. An
+      // implicit PostgREST embed returns HTTP 300 on the deployed schema.
+      // Resolve canonical primary companies explicitly, within the same tenant.
+      const rows = z.array(contactSchema).parse(result.data);
+      const companyIds = [...new Set(rows.map((contact) => contact.company_id))];
+      const companies = new Map<string, { name: string; status: string }>();
+      if (companyIds.length > 0) {
+        const parents = await client
+          .from("crm_companies")
+          .select("id,name,status")
+          .eq("organization_id", org)
+          .in("id", companyIds);
+        if (parents.error) throw new Error("Data unavailable");
+        const parentRows = z
+          .array(z.object({ id: idSchema, name: z.string(), status: z.enum(statuses) }))
+          .parse(parents.data);
+        for (const company of parentRows) {
+          companies.set(company.id, company);
+        }
+      }
+      const contacts = rows.map((contact) => {
+        const company = companies.get(contact.company_id);
+        if (!company) throw new Error("Data unavailable");
+        return { ...contact, crm_companies: company };
+      });
       content = (
         <div className="space-y-3">
           <p>{result.count} yhteyshenkilöä</p>
