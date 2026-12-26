@@ -77,3 +77,38 @@ test("registered subroutes resolve for authorized fixture", async ({page})=>{
  await page.goto("/login"); await page.getByLabel("Sähköposti",{exact:true}).fill(account.email); await page.getByLabel("Salasana",{exact:true}).fill(account.password); await page.getByRole("button",{name:"Kirjaudu sisään"}).click(); await page.getByLabel("Organisaatio",{exact:true}).selectOption(account.orgA); await page.getByRole("button",{name:"Vaihda organisaatio"}).click();
  for(const path of subroutes){const response=await page.goto(path);expect.soft(response?.status(),path).toBe(200);expect.soft(new URL(page.url()).pathname,path).toBe(path);}
 });
+
+test("permission isolation and immediate revocation on the same session", async ({ page }) => {
+  await control({ reset: true });
+  const account = await fetch(`${fixtureURL}/_fixture`).then((response) => response.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+  const cases = [
+    ["hr.read", "/workspace/hr/overview", "Henkilöstö"],
+    ["finance.read", "/workspace/finance/overview", "Talous"],
+    ["technical.read", "/workspace/admin/health", "Järjestelmänhallinta"],
+    ["management.read", "/workspace/reports/ceo", "Raportointi"],
+  ] as const;
+  for (const [permission, allowedPath] of cases) {
+    expect((await control({ permissions: [permission] })).ok).toBe(true);
+    for (const [, path, navigation] of cases) {
+      await page.goto(path);
+      if (path === allowedPath) {
+        await expect(page).toHaveURL(new RegExp(`${path}$`));
+        await expect(page.getByRole("navigation", { name: navigation, exact: true })).toBeVisible();
+      } else {
+        await expect(page).toHaveURL(/\/403$/);
+        await expect(page.getByRole("heading", { name: "Käyttöoikeus puuttuu" })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: navigation, exact: true })).toHaveCount(0);
+      }
+    }
+    expect((await control({ permissions: [] })).ok).toBe(true);
+    await page.goto(allowedPath);
+    await expect(page).toHaveURL(/\/403$/);
+    await expect(page.getByRole("heading", { name: "Käyttöoikeus puuttuu" })).toBeVisible();
+  }
+});
