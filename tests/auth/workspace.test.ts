@@ -2,8 +2,11 @@ import { NextRequest } from "next/server";
 
 import { POST as selectOrganization } from "../../src/app/workspace/organization/route";
 import { POST as saveProfile } from "../../src/app/workspace/profile/save/route";
+import { AuthorizationDenied } from "../../src/lib/auth/authorization";
+import { visibleRoutes } from "../../src/lib/navigation/visibility";
 import { requestClient } from "../../src/lib/supabase/core";
 import { loadWorkspace, ownProfile, WorkspaceDenied, WorkspaceUnavailable } from "../../src/lib/workspace/context";
+import { readMembers } from "../../src/lib/workspace/members";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -135,4 +138,55 @@ test("unexpected foreign-subject membership response is rejected before exposing
   const { client } = await signedIn();
   await control({ wrongSubject: true });
   await assert.rejects(loadWorkspace(client, undefined), WorkspaceUnavailable);
+});
+
+test("operational navigation uses authenticated permission RPC, not mutable client roles", async () => {
+  const { client, account } = await signedIn();
+  assert.deepEqual(
+    (await visibleRoutes(client, account.orgA)).map((r) => r.id),
+    ["workspace", "organization", "profile", "settings"],
+  );
+  await control({ role: "management" });
+  assert.ok((await visibleRoutes(client, account.orgA)).some((r) => r.id === "members"));
+  assert.equal(
+    (await visibleRoutes(client, account.orgB)).some((r) => r.id === "members"),
+    false,
+  );
+  await control({ role: "technical" });
+  assert.equal(
+    (await visibleRoutes(client, account.orgA)).some((r) => r.id === "members"),
+    false,
+  );
+});
+test("member list rechecks permission and scope before any read", async () => {
+  const { client, account } = await signedIn();
+  await assert.rejects(readMembers(client, account.orgA), AuthorizationDenied);
+  const before = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+  assert.equal(before.memberReads, 0);
+  await control({ role: "management" });
+  const result = await readMembers(client, account.orgA);
+  assert.equal(result.members.length, 1);
+  assert.equal(result.members[0].organization_id, account.orgA);
+  await assert.rejects(readMembers(client, account.foreignOrg), AuthorizationDenied);
+  await control({ suspendedA: true });
+  await assert.rejects(readMembers(client, account.orgA), AuthorizationDenied);
+});
+test("permission transport failure or non-boolean truthy result never exposes restricted navigation", async () => {
+  const { client, account } = await signedIn();
+  await control({ role: "management", malformedPermission: true });
+  assert.equal(
+    (await visibleRoutes(client, account.orgA)).some((r) => r.id === "members"),
+    false,
+  );
+  await assert.rejects(readMembers(client, account.orgA), AuthorizationDenied);
+  await control({ malformedPermission: false, permissionUnavailable: true });
+  assert.equal(
+    (await visibleRoutes(client, account.orgA)).some((r) => r.id === "members"),
+    false,
+  );
+});
+test("foreign organization row is rejected, never displayed in membership view", async () => {
+  const { client, account } = await signedIn();
+  await control({ role: "management", wrongMemberOrg: true });
+  await assert.rejects(readMembers(client, account.orgA), WorkspaceUnavailable);
 });

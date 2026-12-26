@@ -1,9 +1,11 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 
+import { requirePermission } from "@/lib/auth/authorization";
 import { clearAuthCookies, privateResponse } from "@/lib/auth/http";
 import { verifiedPasswordUser } from "@/lib/auth/session";
 import { statusResponse } from "@/lib/auth/status-response";
+import { operationalRoutes } from "@/lib/navigation/route-registry";
 import { authConfig } from "@/lib/supabase/config";
 import { requestClient } from "@/lib/supabase/core";
 import { ACTIVE_ORGANIZATION, loadWorkspace, WorkspaceDenied } from "@/lib/workspace/context";
@@ -56,7 +58,18 @@ export async function proxy(request: NextRequest) {
           destination = "/auth/select-organization";
         else if (!membershipPage && !context.active && request.nextUrl.pathname !== "/workspace/organization")
           destination = "/auth/select-organization";
-        if (!destination) return response;
+        if (!destination) {
+          const route = operationalRoutes.find((route) => route.href === request.nextUrl.pathname);
+          if (route?.permission) {
+            if (!context.active) return statusResponse(403);
+            try {
+              await requirePermission(client, context.active.id, route.permission);
+            } catch {
+              return statusResponse(403);
+            }
+          }
+          return response;
+        }
         const next = privateResponse(NextResponse.redirect(new URL(destination, config.origin), 303));
         for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
         return next;
