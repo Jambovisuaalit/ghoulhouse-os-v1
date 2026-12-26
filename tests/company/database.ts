@@ -25,6 +25,13 @@ export async function companyDatabase() {
     "sales_pipeline_stages",
     "sales_tasks",
     "company_events",
+    "crm_active_opportunities",
+    "commercial_catalog_versions",
+    "commercial_products",
+    "commercial_catalog_releases",
+    "commercial_offers",
+    "commercial_offer_approvals",
+    "commercial_contract_drafts",
   ]);
   const ident = (value: string) => {
     if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw Error("Bad test identifier");
@@ -78,6 +85,33 @@ export async function companyDatabase() {
                 body.p_company,
               ]);
               return { status: 200, data: r.rows[0].value };
+            }
+            const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
+              "rpc/gh_commercial_release": ["p_org", "p_catalog"],
+              "rpc/gh_commercial_offer": [
+                "p_org",
+                "p_opportunity",
+                "p_catalog",
+                "p_title",
+                "p_lines",
+                "p_previous",
+                "p_request",
+              ],
+              "rpc/gh_commercial_approve": ["p_org", "p_offer", "p_reason"],
+              "rpc/gh_commercial_contract": ["p_org", "p_offer"],
+            };
+            const args = commercial[resource];
+            if (args) {
+              const vals = args.map((key) =>
+                typeof body[key] === "object" && body[key] !== null ? JSON.stringify(body[key]) : body[key],
+              );
+              const placeholders = args.map((_, i) => `$${i + 1}`).join(",");
+              const result = await q.query<{ value: string }>(
+                `select public.${ident(resource.slice(4))}(${placeholders}) as value`,
+                vals,
+              );
+              return { status: 200, data: result.rows[0].value };
             }
             return { status: 404, data: {} };
           }

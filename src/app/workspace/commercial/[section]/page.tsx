@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth/authorization.server";
 import { commercialSections } from "@/lib/commercial/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
-import { CommercialWizard } from "./wizard";
+import { PersistentCommercial } from "./persistent-view";
 export default async function CommercialPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   const current = commercialSections.find(([id]) => id === section);
@@ -40,20 +40,19 @@ export default async function CommercialPage({ params }: { params: Promise<{ sec
             </Link>
           ))}
       </nav>
-      {section === "generator" ? (
-        <CommercialWizard />
-      ) : section === "catalog" || section === "product" ? (
-        <article className="rounded-lg border p-4">
-          <h2 className="font-semibold">Growth Pilot</h2>
-          <p>750 €/kk + ALV · vähintään 3 kk</p>
-          <p>Laskutus etukäteen · maksuehto 7 vrk</p>
-          <p role="status">Vahvistettu lähtökohta. Versioitu tuotekatalogi odottaa tietointegraatiota.</p>
-        </article>
-      ) : (
-        <p role="status" className="rounded-lg border p-4">
-          Ei saatavilla. Odottaa hyväksyttyä kaupallista tietomallia ja palvelinrajapintaa.
-        </p>
-      )}
+      <PersistentCommercial
+        client={context.client}
+        org={org}
+        userId={context.userId}
+        section={section}
+        create={create}
+        manager={
+          await requirePermission(context.client, org, "management.write").then(
+            () => true,
+            () => false,
+          )
+        }
+      />
     </section>
   );
 }
