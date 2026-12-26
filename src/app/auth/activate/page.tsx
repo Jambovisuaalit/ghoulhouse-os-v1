@@ -4,6 +4,7 @@ import { verifiedIdentity } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 import { AuthSubmit } from "../submit";
+import { PasswordField } from "../password-field";
 
 export default async function ActivatePage() {
   const user = await (async () => {
@@ -23,31 +24,13 @@ export default async function ActivatePage() {
           <label htmlFor="password" className="block text-sm font-medium">
             Uusi salasana
           </label>
-          <input
-            className="bg-background min-h-11 w-full rounded-md border px-3 focus-visible:outline-2"
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-          />
+          <PasswordField id="password" autoComplete="new-password" minLength={12} />
         </div>
         <div className="space-y-2">
           <label htmlFor="confirm" className="block text-sm font-medium">
             Salasana uudelleen
           </label>
-          <input
-            className="bg-background min-h-11 w-full rounded-md border px-3 focus-visible:outline-2"
-            id="confirm"
-            name="confirm"
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-          />
+          <PasswordField id="confirm" autoComplete="new-password" minLength={12} />
         </div>
         <AuthSubmit>Aseta salasana</AuthSubmit>
       </form>
