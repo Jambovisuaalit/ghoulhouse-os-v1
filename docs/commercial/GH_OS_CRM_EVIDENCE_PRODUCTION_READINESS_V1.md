@@ -18,7 +18,9 @@ Tarkistettu 26.12.2026 tämän työn aikana API/CLI-lukupyynnöillä:
 | #26/#27 CI | Kaikki käynnistyneet laatu-, application-, catalog-, postgres17- ja RBAC-ajot success; Supabase Preview skipped, ei live-näyttöä |
 | PR #28 | Rinnakkainen master data -haara `feature/gh-master-data-standardization-v1`, tarkistettu `a6e621708dd7b9f63291dd70ed0d06acaa8eec37`; EI osa #27:n testattua kokonaisuutta |
 
-Riippuvuus: nykyinen release → #26 → #27. #28 perustuu vanhaan seitsemän migraation pohjaan, korvaa `gh_commercial_release`- ja `gh_commercial_offer`-funktiot ja lisää yksityisen aktiivikatalogin. Sen migraation DDL-toisto #27:n yhdeksän version jälkeen onnistui tyhjässä eristetyssä moottorissa ja neljä portti-/sopimusfunktiota säilyi. **Tämä ei hyväksy yhdistettyä liiketoimintaa, olemassa olevan katalogin backfilliä, rinnakkaisuutta tai frontendin yhdistämistä.** #28 ei kuulu tämän paketin tuotantokirjoituksiin.
+**Lopputarkistuksen muutos:** tuotanto ehti tämän työn aikana vaihtua committiin `a6e621708dd7b9f63291dd70ed0d06acaa8eec37` (Vercel `targets.production.meta.githubCommitSha`), suojaus edelleen `all`. Yllä oleva fa43000-rivi on ALKUtarkistus, ei lopullinen tuotantotila. Muutosta ei tehty tässä työssä. Tämä EI todista master data -migraation asennusta. Julkaisu/päälleasennus on STOP, kunnes uusi tuotantokoodi, todellinen ledger/skeema ja #26–27:n yhteinen versio on sovitettu. Työkalu vertaa tarkoituksella vain #27:n katselmoituja 7/8/9-tiloja: master data -objektit raportoidaan poikkeamina, eikä niitä poisteta tai katsota virheiksi automaattisesti. Älä suorita vanhan pohjan `create or replace` -funktioita uuden päälle vain siksi, että vanha CI on vihreä.
+
+Riippuvuus alkuperäisellä pohjalla: release/fa43000 → #26 → #27. #28 perustuu vanhaan seitsemän migraation pohjaan, korvaa `gh_commercial_release`- ja `gh_commercial_offer`-funktiot ja lisää yksityisen aktiivikatalogin. Sen migraation DDL-toisto #27:n yhdeksän version jälkeen onnistui tyhjässä eristetyssä moottorissa ja neljä portti-/sopimusfunktiota säilyi. **Tämä ei hyväksy yhdistettyä liiketoimintaa, olemassa olevan katalogin backfilliä, rinnakkaisuutta tai frontendin yhdistämistä.** #28 ei kuulu tämän paketin tuotantokirjoituksiin.
 
 ## 2. Ajettava read-only-esitarkistus
 
@@ -83,7 +85,7 @@ Hyväksyntä pyydetään yhtenä pakettina vasta, kun hakasulkujen puuttuva näy
 | Lähderekisteröinti | [Tarkat tarjouksen/org/yritys/mahdollisuus/versio/source-ID:t, alkuperäisen aineiston tarkastusnäyttö, riippumaton varmentaja, käyttötarkoitus, vanheneminen ja suojattu sijainti]. Vain hyväksytyt rivit ja append-only varmennus-/mitätöintitapahtumat. Ei asiakkaalle lähteviä viestejä. |
 | Oikeudet | Ei oletusarvoisia muutoksia. [Todelliset henkilöt ja nykyiset oikeudet, mahdollinen erillinen vähimmäisoikeusdelta hyväksyttäväksi]. Tekninen ylläpito ei saa talous-/HR-/kaupallista hyväksyntää automaattisesti. |
 | Preview ja live-E2E | Vain nykyisen Vercel-projektin tarkkaan haaraan kohdistetut nykyiset julkiset Supabase/Auth-origin-asetukset. [Tarkka SHA, origin ja sovellusistunto]. Positiiviset kirjoitukset vasta [nimetyt tietueet, muutoslista, siivous ja auditointijälki]. Ei pääavaimia selaimeen, ei Auth-asetusten muutoksia tässä paketissa. |
-| Frontendin julkaisu | [Yksi yhdistetty lopullinen commit, CI/artifactit, native PG17-yhdeksän version concurrency-ajo, live-E2E]. Nykyinen tuotanto fa43000 säilytetään nimettynä palautusartefaktina. Ei kaikkien vaiheiden automaattista aktivointia. |
+| Frontendin julkaisu | [Yksi yhdistetty lopullinen commit, CI/artifactit, native PG17-yhdeksän version concurrency-ajo, live-E2E]. Palautusartefakti lukitaan julkaisuhetken todelliseen tuotantoon: viimeisessä tarkistuksessa a6e6217; fa43000 on aikaisempi tarkistettu versio, ei automaattinen palautuskohde. Ei kaikkien vaiheiden automaattista aktivointia. |
 | Rajauksen ulkopuoli | Ei kontaktimassatuontia, hinnaston aktivointia, provisiota, laskuja/maksuja, automaattista tuotannon aloitusta, uusia projekteja/kustannuksia tai PR #28:n hyväksyntää. |
 
 **Paluusuunnitelma:** ennen kirjoituksia varmennetaan palautuspiste ja palautuskokeen näyttö, jäädytetään uusia kaupallisia siirtymiä tarvittaessa hyväksytyllä menettelyllä. Jos uusi skeema on jo asennettu, aiempi frontend ei välttämättä osaa uusia lähdeportteja: paluu vanhaan frontendiin voi estää työn, ei saa avata vanhaa ohituspolkua. Portit ja historia säilytetään, tarvittaessa käyttö rajataan lukutilaan ja korjataan eteenpäin katselmoidulla lisämigraatiolla. Ei todistetaulujen DROPia, tapahtumien poistamista tai politiikkojen heikennystä. Hyväksytyn ledgerin repair/replay ei ole rollback. Operaattorivirhe korjataan uudella lähteellä/mitätöinnillä; jo lähetettyä asiakkaan dokumenttia ei voi teknisesti perua tietokantarollbackilla.
@@ -92,7 +94,7 @@ Hyväksyntä pyydetään yhtenä pakettina vasta, kun hakasulkujen puuttuva näy
 
 | Tehtävä | Tila | Näyttö / seuraava toimi |
 |---|---|---|
-| 1 PR:t/riippuvuudet | PASS tarkistushetkellä | GitHub PR/check API; #28 erotettu, ei yhdistetty |
+| 1 PR:t/riippuvuudet | PASS inventaariona / BLOCKED uuteen tuotantopohjaan | #26/#27 erilliset ja mergeable alkuperäisillä pohjillaan; tuotanto vaihtui a6e6217:ään, yhteensovitus ja uudet yhdistelmätestit puuttuvat |
 | 2 Live-skeema/ledger | BLOCKED | Generaattori + testit valmisteltu; kanoninen SQL-suoritus ja vertailutulos puuttuvat |
 | 3 Tuotantovaiheiden sovitus | BLOCKED live-tilana | Ehdotettu graafi ja poikkeamien read-only-raportti; nykyiset ID:t/vaikutukset ja liiketoimintahyväksyntä puuttuvat |
 | 4 Lähdetarkastus/oikeudet | DECISION_REQUIRED | Menettely kuvattu, nykyiset käyttäjäroolit ja lähteet eivät live-varmennettuja |
