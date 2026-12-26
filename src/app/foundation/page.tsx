@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { Panel, Status } from "./components";
 import { ModuleIcon } from "./module-icon";
 import { ModuleSearch } from "./module-search";
@@ -15,6 +17,9 @@ export default function FoundationPage() {
         <p className="mt-2 text-sm">
           Ei asiakasdataa tai aktiivisia integraatioita. Esikatselussa ei voi tallentaa liiketoimintatietoja.
         </p>
+        <Link className="gh-button mt-4 inline-flex items-center" href="/auth/login">
+          Kirjaudu työtilaan
+        </Link>
       </header>
       <ModuleSearch />
       <section aria-labelledby="modules-heading" className="mt-8">

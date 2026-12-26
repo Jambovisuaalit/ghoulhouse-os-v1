@@ -1,0 +1,24 @@
+import { ThemeToggle } from "@/app/foundation/theme-toggle";
+import { workspaceContext } from "@/lib/workspace/server";
+
+import { Breadcrumb, WorkspaceFailure } from "../context-view";
+
+export default async function SettingsPage() {
+  if (!(await workspaceContext().catch(() => null))) return <WorkspaceFailure />;
+  return (
+    <>
+      <Breadcrumb current="Asetukset" />
+      <h1 className="text-2xl font-bold">Asetukset</h1>
+      <section className="space-y-4 rounded-md border p-5">
+        <h2 className="text-lg font-semibold">Ulkoasu</h2>
+        <p>
+          Teema tallentuu tähän selaimeen ja synkronoituu saman selaimen välilehtien välillä. Se ei ole tilikohtainen
+          tallennettu näkymä.
+        </p>
+        <div className="[&_button]:min-h-11 [&_button]:rounded-md [&_button]:border [&_button]:px-4">
+          <ThemeToggle />
+        </div>
+      </section>
+    </>
+  );
+}

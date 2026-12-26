@@ -53,7 +53,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
       await page.close();
     }
     const page = await browser.newPage();
-    for (const route of ["/", "/dashboard/crm", "/auth/v1/login", "/chat", "/mail"]) {
+    for (const route of ["/", "/dashboard/crm", "/chat", "/mail"]) {
       const response = await page.goto(`http://127.0.0.1:3000${route}`);
       assert.equal(response.status(), 200);
       assert.equal(new URL(page.url()).pathname, "/foundation");
@@ -63,6 +63,12 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
     const missing = await page.goto("http://127.0.0.1:3000/nonexistent-gh-test");
     assert.equal(missing.status(), 404);
     console.log("PASS unknown route");
+    const auth = await page.goto("http://127.0.0.1:3000/auth/login");
+    assert.equal(auth.status(), 200);
+    await page.getByRole("heading", { name: "Kirjaudu sisään", level: 1 }).waitFor();
+    assert.equal(await page.getByLabel("Sähköposti", { exact: true }).count(), 1);
+    assert.equal(await page.locator('input[type="password"]').count(), 1);
+    console.log("PASS actual login route replaces obsolete auth prototype redirect");
     const searchPage = await browser.newPage();
     await searchPage.goto("http://127.0.0.1:3000/foundation");
     const search = searchPage.getByRole("searchbox", { name: "Hae moduulia" });

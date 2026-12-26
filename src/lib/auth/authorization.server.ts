@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noUndeclaredDependencies: Next.js provides and enforces this framework marker internally.
 import "server-only";
 
 export type { AuthorizationClient, Permission } from "./authorization";

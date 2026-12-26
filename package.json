@@ -15,7 +15,9 @@
     "db:test": "node scripts/database-foundation.mjs test",
     "db:types": "node scripts/database-foundation.mjs types",
     "db:types:check": "node scripts/database-foundation.mjs check-types",
-    "verify:eu": "node scripts/verify-eu-bootstrap.mjs"
+    "verify:eu": "node scripts/verify-eu-bootstrap.mjs",
+    "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts",
+    "test:e2e:workspace": "tsx scripts/auth-e2e.ts"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]
@@ -28,6 +30,8 @@
     "@fullcalendar/react": "^7.2.0",
     "@hookform/resolvers": "^5.9.2",
     "@shadcn/react": "^0.3.1",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.121.0",
     "@tanstack/react-table": "^9.3.7",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -47,6 +51,7 @@
     "react-hook-form": "^7.94.0",
     "react-resizable-panels": "^4.28.0",
     "recharts": "^3.8.0",
+    "server-only": "0.0.1",
     "shadcn": "^4.24.1",
     "shiki": "^4.8.2",
     "simple-icons": "^16.41.0",
@@ -60,18 +65,21 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@electric-sql/pglite": "0.6.4",
+    "@playwright/test": "1.58.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
+    "axe-core": "4.10.3",
     "babel-plugin-react-compiler": "^1.0.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.1.5",
     "ts-node": "^10.9.2",
+    "tsx": "4.23.16",
     "tw-animate-css": "^1.5.0",
     "typescript": "^6.0.3"
   }

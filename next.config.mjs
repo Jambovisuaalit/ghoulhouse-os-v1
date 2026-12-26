@@ -8,7 +8,6 @@ const nextConfig = {
     return [
       { source: "/", destination: "/foundation", permanent: false },
       { source: "/dashboard/:path*", destination: "/foundation", permanent: false },
-      { source: "/auth/:path*", destination: "/foundation", permanent: false },
       { source: "/chat/:path*", destination: "/foundation", permanent: false },
       { source: "/mail/:path*", destination: "/foundation", permanent: false },
     ];
