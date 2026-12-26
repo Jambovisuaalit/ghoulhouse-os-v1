@@ -11,7 +11,10 @@
     "check": "biome check",
     "check:fix": "biome check --write",
     "prepare": "husky",
-    "generate:presets": "ts-node -P tsconfig.scripts.json src/scripts/generate-theme-presets.ts"
+    "generate:presets": "ts-node -P tsconfig.scripts.json src/scripts/generate-theme-presets.ts",
+    "db:test": "node scripts/database-foundation.mjs test",
+    "db:types": "node scripts/database-foundation.mjs types",
+    "db:types:check": "node scripts/database-foundation.mjs check-types"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]
@@ -55,6 +58,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@electric-sql/pglite": "0.6.4",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/d3-geo": "^3.1.1",
     "@types/node": "^22.20.8",

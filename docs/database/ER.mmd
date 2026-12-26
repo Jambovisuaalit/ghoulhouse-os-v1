@@ -1,0 +1,65 @@
+erDiagram
+  AUTH_USERS ||--o| PROFILES : "id (identity, not HR data)"
+  ORGANIZATIONS ||--o{ MEMBERSHIPS : organization_id
+  PROFILES ||--o{ MEMBERSHIPS : profile_id
+  MEMBERSHIPS ||--o{ MEMBERSHIP_ROLES : "(organization_id, profile_id)"
+  ROLES ||--o{ MEMBERSHIP_ROLES : role_code
+  ROLES ||--o{ ROLE_PERMISSIONS : role_code
+  PERMISSIONS ||--o{ ROLE_PERMISSIONS : permission_code
+  ORGANIZATIONS ||--o{ AUDIT_LOGS : organization_id
+
+  ORGANIZATIONS {
+    uuid id PK
+    text name
+    boolean active
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  PROFILES {
+    uuid id PK,FK
+    text display_name
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  MEMBERSHIPS {
+    uuid organization_id PK,FK
+    uuid profile_id PK,FK
+    text status
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  ROLES {
+    text code PK
+    text label
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  PERMISSIONS {
+    text code PK
+    text label
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  ROLE_PERMISSIONS {
+    text role_code PK,FK
+    text permission_code PK,FK
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  MEMBERSHIP_ROLES {
+    uuid organization_id PK,FK
+    uuid profile_id PK,FK
+    text role_code PK,FK
+    timestamptz granted_at
+  }
+  AUDIT_LOGS {
+    uuid id PK
+    uuid organization_id FK
+    uuid actor_id "nullable attribution, NOT ownership or FK"
+    text event
+    uuid subject_id "nullable attribution, NOT FK"
+    text role_code "nullable historical label, NOT FK"
+    text old_state "nullable"
+    text new_state "nullable"
+    timestamptz occurred_at
+  }
