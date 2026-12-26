@@ -1,28 +1,9 @@
 .gh-shell {
-  --gh-ink: #111111;
-  --gh-red: #c9282d;
-  --gh-ghost: #f7f4ef;
-  --gh-bone: #e6dfd5;
-  --gh-success: #15803d;
-  --gh-warning: #b45309;
-  --gh-danger: #b91c1c;
-  --gh-info: #1d4ed8;
-  --gh-bg: var(--gh-ghost);
-  --gh-surface: #ffffff;
-  --gh-text: var(--gh-ink);
-  --gh-border: var(--gh-bone);
   min-height: 100vh;
   background: var(--gh-bg);
   color: var(--gh-text);
   font-size: 14px;
   line-height: 22px;
-}
-[data-gh-theme="dark"] .gh-shell {
-  --gh-bg: #111111;
-  --gh-surface: #1c1c1c;
-  --gh-text: #fafafa;
-  --gh-border: #454545;
-  --gh-red: #ff777b;
 }
 .gh-sidebar {
   background: var(--gh-ink);
@@ -34,9 +15,9 @@
   gap: 12px;
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--gh-size-control);
   padding: 8px 12px;
-  border-radius: 6px;
+  border-radius: var(--gh-radius-control);
 }
 .gh-nav-link:hover {
   background: #333333;
@@ -72,14 +53,14 @@
   scroll-margin-top: 80px;
   background: var(--gh-surface);
   border: 1px solid var(--gh-border);
-  border-radius: 8px;
+  border-radius: var(--gh-radius-panel);
   padding: 20px;
 }
 .gh-button,
 .gh-input {
-  min-height: 44px;
+  min-height: var(--gh-size-control);
   border: 1px solid var(--gh-border);
-  border-radius: 6px;
+  border-radius: var(--gh-radius-control);
   padding: 8px 12px;
   background: var(--gh-surface);
   color: var(--gh-text);
@@ -112,7 +93,7 @@
 @media (min-width: 1024px) {
   .gh-shell {
     display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: var(--gh-size-sidebar) minmax(0, 1fr);
     grid-template-rows: 64px 1fr;
   }
 }
@@ -149,9 +130,9 @@
   align-items: center;
   column-gap: 12px;
   row-gap: 4px;
-  min-height: 44px;
+  min-height: var(--gh-size-control);
   border: 1px solid var(--gh-border);
-  border-radius: 6px;
+  border-radius: var(--gh-radius-control);
   padding: 8px 12px;
 }
 .gh-search-result:hover {
@@ -190,7 +171,7 @@
     display: none;
   }
   .gh-shell[data-collapsed="true"] {
-    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-columns: var(--gh-size-sidebar-collapsed) minmax(0, 1fr);
   }
   .gh-shell[data-collapsed="true"] .gh-sidebar {
     padding: 12px 8px;
@@ -242,7 +223,7 @@
     max-width: 240px;
     padding: 8px 12px;
     border: 1px solid var(--gh-border);
-    border-radius: 6px;
+    border-radius: var(--gh-radius-control);
     background: var(--gh-surface);
     color: var(--gh-text);
     font-size: 14px;
