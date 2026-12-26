@@ -29,7 +29,7 @@ test("upgrade existing master-data production first preserves records, active pr
     const files = (await readdir(migrationRoot)).filter((n) => n.endsWith(".sql")).sort();
     const master = files.find((n) => n.includes("_gh_master_data_database_enforcement_v1"));
     assert.ok(master);
-    assert.equal(files.length, 10);
+    assert.equal(files.length, 11);
     for (const instance of [db, fresh])
       await instance.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
     // Rehearse the production order, not a renamed/replayed installed migration.
@@ -46,7 +46,7 @@ test("upgrade existing master-data production first preserves records, active pr
     const before = await snapshot(db),
       protectedFunctions = await db.query(functions());
     const delta = files.filter((n, i) => i >= 7 && n !== master);
-    assert.equal(delta.length, 2);
+    assert.equal(delta.length, 3);
     await apply(db, delta);
     assert.deepEqual(
       (await db.query(functions())).rows,

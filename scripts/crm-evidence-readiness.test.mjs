@@ -15,7 +15,7 @@ import { test } from "node:test";
 
 const root = new URL("../", import.meta.url);
 const reference = await referenceCatalogs();
-async function database(count = 10) {
+async function database(count = 11) {
   const db = new PGlite();
   await db.exec(await readFile(new URL("supabase/tests/rbac/postgres-auth-fixture.sql", root), "utf8"));
   for (const entry of reference.manifest.migrations.filter((_, i) =>
@@ -29,7 +29,8 @@ for (const [count, label] of [
   [8, "operational"],
   [9, "evidence_only"],
   ["production", "production"],
-  [10, "candidate"],
+  [10, "combined_before_binding"],
+  [11, "candidate"],
 ]) {
   test(`read-only catalog identifies ${label}, never implies live approval`, async () => {
     const db = await database(count);

@@ -51,3 +51,6 @@ Kun yllä oleva näyttö on saatavissa, hyväksytetään yhdessä: täsmällinen
 Ei oikeuksien automaattista myöntämistä, hinnaston/Growth Pilotin/provisioiden aktivointia, tuotannon tiedontuontia tai tuotantoprojektin käynnistystä tässä työssä. Kaikki markkinointikiellot ja aiemmat suojat säilyvät. Yksityiskohtainen lähde- ja aktivointimenettely on aiemmassa readiness-dokumentissa; sen vanhan tuotantopohjan STOP-merkintä korvataan tällä lähdekoodiyhdistelmällä, ei ohiteta live-portteja.
 
 Palautus: nimetään julkaisuhetkellä oikea nykyinen tuotantoartefakti (lähtötarkistuksessa a6e6217), varmennetaan palautuspiste ja skeemayhteensopivuus. Jos uudet portit ovat jo asennettu, aiempi UI voi estää työskentelyn: käytä tarvittaessa hyväksyttyä lukutilaa ja eteenpäin korjaavaa muutosta. Ei evidenssi-/auditointitaulujen poistoa, RLS:n heikennystä, lähteen uudelleenvarmennusta revokaation kiertämiseksi tai master data -migraation uudelleenajoa.
+
+## Follow-up hardening (candidate only)
+Add `20261226195734_crm_evidence_catalog_term_binding_v1.sql` after the ten inherited versions. Exact Growth Pilot term must match immutable snapshot; current offer/decision aliases covered in UI/server/DB without renaming stage IDs. Keep all existing consolidation tests and expand native CI chain. No production migration or role/config write.

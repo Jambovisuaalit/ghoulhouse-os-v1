@@ -110,7 +110,11 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
                     if (!transitions.data.some((t) => t.from_stage_id === stage.id && t.to_stage_id === s.id))
                       return false;
                     if (s.outcome === "won") return gates.get(row.id)?.won === true;
-                    if (["proposal", "proposal_sent", "offer_sent"].includes(s.code?.toLowerCase() ?? ""))
+                    if (
+                      ["proposal", "proposal_sent", "offer_sent", "offer", "decision"].includes(
+                        s.code?.toLowerCase() ?? "",
+                      )
+                    )
                       return gates.get(row.id)?.proposal === true;
                     return true;
                   });

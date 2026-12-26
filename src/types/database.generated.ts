@@ -10,6 +10,7 @@
 // 20261226183000_crm_operational_activation_v2.sql: 91bbe53870eae6478187936b6f14f7da10ea0c342b1529d12f84b8eb652cf24c
 // 20261226190000_crm_proposal_won_evidence_guard_v1.sql: 86d1f8425648ba2d70c78371f50843bed639122a5322e5ff7e6431c3647b8084
 // 20261226191113_gh_master_data_database_enforcement_v1.sql: 34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb
+// 20261226195734_crm_evidence_catalog_term_binding_v1.sql: fe6506bdcb659fe1881d57ac689fe205fac31c2fcc23073f0a828d8b9e9c337a
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 

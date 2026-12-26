@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 
-async function setup(order: "chronological" | "production-first" = "chronological") {
+async function setup(order: "chronological" | "production-first" = "chronological", growthMode?: "bundle" | "monthly") {
   const f = await companyDatabase(order);
   const authFixture = await startAuthFixture(f.handler);
   try {
@@ -112,19 +112,20 @@ async function setup(order: "chronological" | "production-first" = "chronologica
     ).rows[0].id;
     const catalog = (
       await call<{ id: string }>(
-        "select public.gh_commercial_catalog($1,'synthetic',1,'Synthetic period and terms',$2::jsonb) as id",
+        "select public.gh_commercial_catalog($1,$3,1,'Synthetic period and terms',$2::jsonb) as id",
         [
           org,
           JSON.stringify([
             {
-              code: "SYN",
-              name: "Synthetic service",
+              code: growthMode ? { bundle: "GROWTH_PILOT_3KK", monthly: "GROWTH_PILOT_MONTHLY" }[growthMode] : "SYN",
+              name: growthMode ? "Growth Pilot" : "Synthetic service",
               description: "Synthetic scope",
-              unit: "month",
-              net_unit_cents: 75000,
+              unit: growthMode === "bundle" ? "3 kk pilotti" : "month",
+              net_unit_cents: growthMode === "bundle" ? 225000 : 75000,
               tax_basis_points: 2550,
             },
           ]),
+          growthMode ? "GROWTH_PILOT" : "synthetic",
         ],
       )
     ).rows[0].id;
@@ -138,7 +139,7 @@ async function setup(order: "chronological" | "production-first" = "chronologica
           org,
           opp,
           catalog,
-          JSON.stringify([{ product_id: product, quantity: 3 }]),
+          JSON.stringify([{ product_id: product, quantity: growthMode ? { bundle: 1, monthly: 4 }[growthMode] : 3 }]),
           previous,
           randomUUID(),
         ])
@@ -598,3 +599,58 @@ for (const order of ["chronological", "production-first"] as const) {
     }
   });
 }
+
+for (const mode of ["bundle", "monthly"] as const) {
+  test(`Growth Pilot ${mode}: evidence must match the immutable catalog quantity`, async () => {
+    const f = await setup("production-first", mode);
+    try {
+      await f.approve();
+      await f.discovery();
+      const months = mode === "bundle" ? 3 : 4;
+      await assert.rejects(f.source("delivery", f.offer, { contract_months: 1 }), denied);
+      await assert.rejects(f.source("delivery", f.offer, { contract_months: months + 1 }), denied);
+      assert.equal(await f.gate("proposal"), false);
+      const delivery = await f.source("delivery", f.offer, { contract_months: months });
+      await f.verify(delivery);
+      assert.equal(await f.gate("proposal"), true);
+      await f.move(f.proposal);
+      await assert.rejects(f.source("customer_acceptance", f.offer, { contract_months: months - 1 }), denied);
+      assert.equal(await f.gate("won"), false);
+      const acceptance = await f.source("customer_acceptance", f.offer, { contract_months: months });
+      await f.verify(acceptance);
+      assert.equal(await f.gate("won"), true);
+      await f.move(f.won);
+    } finally {
+      await f.close();
+    }
+  });
+}
+
+test("existing offer and decision aliases cannot bypass the evidence gate", async () => {
+  const f = await setup();
+  try {
+    const aliases = [];
+    for (const [index, code] of ["offer", "decision"].entries()) {
+      const id = (
+        await f.db.query<{ id: string }>(
+          "insert into public.sales_pipeline_stages(organization_id,code,label,position) values($1,$2,$2,$3) returning id",
+          [f.org, code, 4 + index],
+        )
+      ).rows[0].id;
+      await f.db.query("insert into public.sales_stage_transitions values($1,$2,$3)", [f.org, f.initial, id]);
+      await f.db.query("insert into public.sales_stage_transitions values($1,$2,$3)", [f.org, id, f.initial]);
+      aliases.push(id);
+      await assert.rejects(f.move(id), denied);
+    }
+    await f.approve();
+    await f.discovery();
+    const delivery = await f.source();
+    await f.verify(delivery);
+    for (const id of aliases) {
+      await f.move(id);
+      await f.move(f.initial);
+    }
+  } finally {
+    await f.close();
+  }
+});

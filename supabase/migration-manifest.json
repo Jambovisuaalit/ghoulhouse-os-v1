@@ -40,6 +40,10 @@
     {
       "file": "20261226191113_gh_master_data_database_enforcement_v1.sql",
       "sha256": "34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb"
+    },
+    {
+      "file": "20261226195734_crm_evidence_catalog_term_binding_v1.sql",
+      "sha256": "fe6506bdcb659fe1881d57ac689fe205fac31c2fcc23073f0a828d8b9e9c337a"
     }
   ]
 }

@@ -172,7 +172,11 @@ export async function POST(request: NextRequest) {
           if (targetStage.error) throw new WorkspaceUnavailable();
           if (!targetStage.data) throw new Error("Invalid target stage");
           let gate: "proposal" | "won" | null = null;
-          if (["proposal", "proposal_sent", "offer_sent"].includes(targetStage.data.code.toLowerCase()))
+          if (
+            ["proposal", "proposal_sent", "offer_sent", "offer", "decision"].includes(
+              targetStage.data.code.toLowerCase(),
+            )
+          )
             gate = "proposal";
           if (targetStage.data.outcome === "won") gate = "won";
           if (gate) {

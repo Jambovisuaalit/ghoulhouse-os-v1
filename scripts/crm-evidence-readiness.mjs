@@ -50,7 +50,7 @@ export const catalogSql = `with relations as (
 
 export async function referenceCatalogs() {
   const manifest = JSON.parse(await readFile(new URL("supabase/migration-manifest.json", root), "utf8"));
-  assert.equal(manifest.migrations.length, 10, "Re-review baseline/candidate boundaries before changing this tool");
+  assert.equal(manifest.migrations.length, 11, "Re-review baseline/candidate boundaries before changing this tool");
   const db = new PGlite();
   const snapshots = {};
   try {
@@ -60,7 +60,7 @@ export async function referenceCatalogs() {
       assert.equal(createHash("sha256").update(sql).digest("hex"), entry.sha256, `Changed migration: ${entry.file}`);
       await db.exec(sql);
       if (index >= 6)
-        snapshots[["baseline", "operational", "evidence_only", "candidate"][index - 6]] = (
+        snapshots[["baseline", "operational", "evidence_only", "combined_before_binding", "candidate"][index - 6]] = (
           await db.query(catalogSql)
         ).rows[0].snapshot;
     }
@@ -83,7 +83,7 @@ export async function referenceCatalogs() {
 const literal = (value) => `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
 export function schemaComparison(snapshots) {
   return `with actual as (${catalogSql}), expected(label,snapshot) as (
- values ('baseline',${literal(snapshots.baseline)}),('operational',${literal(snapshots.operational)}),('evidence_only',${literal(snapshots.evidence_only)}),('production',${literal(snapshots.production)}),('candidate',${literal(snapshots.candidate)})
+ values ('baseline',${literal(snapshots.baseline)}),('operational',${literal(snapshots.operational)}),('evidence_only',${literal(snapshots.evidence_only)}),('production',${literal(snapshots.production)}),('combined_before_binding',${literal(snapshots.combined_before_binding)}),('candidate',${literal(snapshots.candidate)})
 ), differences as (
  select e.label,k.key from expected e cross join actual a
  cross join lateral (select jsonb_object_keys(e.snapshot) as key union select jsonb_object_keys(a.snapshot)) k
@@ -95,7 +95,7 @@ export function schemaComparison(snapshots) {
 }
 export const stageSql = `select jsonb_build_object('scope','configuration_only_not_approved',
  'stages',coalesce((select jsonb_agg(jsonb_build_object('org',organization_id,'id',id,'code',code,'label',label,'active',active,'outcome',outcome,'position',position,
- 'guard_phase',case when outcome='won' then 'won' when lower(code) in('proposal','proposal_sent','offer_sent') then 'proposal' when code in('approved','contacted','discovery','lost') then 'not_commercial_phase' else 'MANUAL_MAPPING_REQUIRED' end) order by organization_id,position) from public.sales_pipeline_stages),'[]'::jsonb),
+ 'guard_phase',case when outcome='won' then 'won' when lower(code) in('proposal','proposal_sent','offer_sent','offer','decision') then 'proposal' when code in('approved','contacted','qualified','discovery','solution','lost') then 'not_commercial_phase' else 'MANUAL_MAPPING_REQUIRED' end) order by organization_id,position) from public.sales_pipeline_stages),'[]'::jsonb),
  'edges',coalesce((select jsonb_agg(jsonb_build_object('org',organization_id,'from',from_stage_id,'to',to_stage_id) order by organization_id,from_stage_id,to_stage_id) from public.sales_stage_transitions),'[]'::jsonb)) as gh_os_evidence_stages`;
 export const stageIssuesSql = `with expected(code,outcome) as (
  values('approved','open'),('contacted','open'),('discovery','open'),('proposal','open'),('won','won'),('lost','lost')
