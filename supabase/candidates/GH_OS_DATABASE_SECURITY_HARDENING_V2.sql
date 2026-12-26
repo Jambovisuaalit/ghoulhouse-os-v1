@@ -49,7 +49,7 @@ end;
 $$;
 -- Explicit operator approval and role selection; no API role can invoke.
 create function gh_private.activate_member(p_org uuid,p_user uuid,p_role text)
-returns void language plpgsql security invoker set search_path = '' as $
+returns void language plpgsql security invoker set search_path = '' as $$
 begin
  perform 1 from public.organizations where id=p_org and active for update;
  if not found then raise exception 'Active organization required'; end if;
@@ -61,7 +61,7 @@ begin
  insert into public.membership_roles(organization_id,profile_id,role_code) values(p_org,p_user,p_role);
  update public.memberships set status='active' where organization_id=p_org and profile_id=p_user;
 end;
-$;
+$$;
 revoke all on function gh_private.activate_member(uuid,uuid,text) from public, anon, authenticated, service_role;
 create function gh_private.suspend_member(p_org uuid,p_user uuid)
 returns void language plpgsql security invoker set search_path = '' as $$
