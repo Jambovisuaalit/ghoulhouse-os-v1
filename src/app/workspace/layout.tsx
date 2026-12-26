@@ -15,6 +15,9 @@ export default function WorkspaceLayout({ children }: { children: ReactNode }) {
           GhoulHouse OS · Työtila
         </Link>
         <nav aria-label="Käyttäjävalikko" className="flex flex-wrap items-center gap-4 text-sm">
+          <Link className="underline" href="/auth/select-organization">
+            Organisaatio
+          </Link>
           <Link className="underline" href="/workspace/profile">
             Oma profiili
           </Link>

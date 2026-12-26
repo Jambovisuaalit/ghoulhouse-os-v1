@@ -6,12 +6,12 @@ import { authRedirect, clearAuthCookies, privateResponse, routeClient, sameOrigi
 export async function POST(request: NextRequest) {
   try {
     if (!sameOriginPost(request)) return privateResponse(new NextResponse("Pyyntö estetty.", { status: 403 }));
-    const response = authRedirect("/auth/login?status=signedout");
+    const response = authRedirect("/login?status=signedout");
     try {
       const { error } = await routeClient(request, response).auth.signOut({ scope: "local" });
       if (error) throw new Error("Sign out failed");
     } catch {
-      const failure = authRedirect("/auth/login?status=logout_unconfirmed");
+      const failure = authRedirect("/login?status=logout_unconfirmed");
       clearAuthCookies(request, failure);
       return failure;
     }

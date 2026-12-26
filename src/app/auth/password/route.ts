@@ -12,6 +12,6 @@ export async function POST(request: NextRequest) {
     if (error) throw new Error("Activation failed");
     const result = await client.auth.signOut({ scope: "local" });
     if (result.error) throw new Error("Sign out failed");
-    return "/auth/login?status=activated";
+    return "/login?status=activated";
   });
 }

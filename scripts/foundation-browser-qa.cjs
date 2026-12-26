@@ -63,7 +63,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
     const missing = await page.goto("http://127.0.0.1:3000/nonexistent-gh-test");
     assert.equal(missing.status(), 404);
     console.log("PASS unknown route");
-    const auth = await page.goto("http://127.0.0.1:3000/auth/login");
+    const auth = await page.goto("http://127.0.0.1:3000/login");
     assert.equal(auth.status(), 200);
     await page.getByRole("heading", { name: "Kirjaudu sisään", level: 1 }).waitFor();
     assert.equal(await page.getByLabel("Sähköposti", { exact: true }).count(), 1);

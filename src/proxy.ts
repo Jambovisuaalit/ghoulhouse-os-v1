@@ -3,23 +3,32 @@ import { NextResponse } from "next/server";
 
 import { clearAuthCookies, privateResponse } from "@/lib/auth/http";
 import { verifiedPasswordUser } from "@/lib/auth/session";
+import { statusResponse } from "@/lib/auth/status-response";
 import { authConfig } from "@/lib/supabase/config";
 import { requestClient } from "@/lib/supabase/core";
+import { ACTIVE_ORGANIZATION, loadWorkspace, WorkspaceDenied } from "@/lib/workspace/context";
 
 const publicPaths = new Set([
-  "/auth/login",
+  "/login",
   "/auth/sign-in",
   "/auth/invite",
   "/auth/confirm",
   "/auth/callback",
   "/auth/activate",
+  "/auth/forgot-password",
+  "/auth/recover",
+  "/auth/reset-password",
+  "/auth/reset-password/complete",
   "/auth/password",
   "/auth/logout",
 ]);
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/403") return statusResponse(403);
+  if (request.nextUrl.pathname === "/404") return statusResponse(404);
+  const membershipPage = ["/auth/pending", "/auth/select-organization"].includes(request.nextUrl.pathname);
   if (publicPaths.has(request.nextUrl.pathname)) return privateResponse(NextResponse.next());
-  if (request.nextUrl.pathname.startsWith("/auth/"))
+  if (request.nextUrl.pathname.startsWith("/auth/") && !membershipPage)
     return privateResponse(new NextResponse("Sivua ei löydy.", { status: 404 }));
   let response = privateResponse(NextResponse.next({ request }));
   try {
@@ -37,8 +46,28 @@ export async function proxy(request: NextRequest) {
       },
     });
     const user = await verifiedPasswordUser(client);
-    if (user) return response;
-    const denied = privateResponse(NextResponse.redirect(new URL("/auth/login?status=session", config.origin)));
+    if (user) {
+      try {
+        const context = await loadWorkspace(client, request.cookies.get(ACTIVE_ORGANIZATION)?.value);
+        let destination: string | null = null;
+        if (!context.organizations.length && request.nextUrl.pathname !== "/auth/pending")
+          destination = "/auth/pending";
+        else if (context.organizations.length && request.nextUrl.pathname === "/auth/pending")
+          destination = "/auth/select-organization";
+        else if (!membershipPage && !context.active && request.nextUrl.pathname !== "/workspace/organization")
+          destination = "/auth/select-organization";
+        if (!destination) return response;
+        const next = privateResponse(NextResponse.redirect(new URL(destination, config.origin), 303));
+        for (const cookie of response.cookies.getAll()) next.cookies.set(cookie);
+        return next;
+      } catch (error) {
+        if (error instanceof WorkspaceDenied) return statusResponse(403);
+        return privateResponse(
+          new NextResponse("Työtilan jäsenyyksiä ei voitu varmentaa. Yritä uudelleen.", { status: 503 }),
+        );
+      }
+    }
+    const denied = privateResponse(NextResponse.redirect(new URL("/login?status=session", config.origin)));
     clearAuthCookies(request, denied);
     for (const cookie of response.cookies.getAll())
       denied.cookies.set(cookie.name, "", { path: "/", maxAge: 0, secure: config.secure, sameSite: "lax" });
@@ -50,5 +79,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/workspace/:path*", "/auth/:path*"],
+  matcher: ["/workspace/:path*", "/auth/:path*", "/login", "/403", "/404"],
 };

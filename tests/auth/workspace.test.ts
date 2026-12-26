@@ -38,7 +38,10 @@ async function signedIn() {
       headers: {
         origin,
         "content-type": "application/x-www-form-urlencoded",
-        cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") + extraCookie,
+        cookie:
+          [...jar].map(([k, v]) => `${k}=${v}`).join("; ") +
+          `; gh-os-active-organization=${account.orgA}` +
+          extraCookie,
       },
       body: new URLSearchParams(form),
     });

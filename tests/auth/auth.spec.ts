@@ -16,18 +16,18 @@ test.beforeEach(async () => {
 test("signed out and forged cookies never reveal the workspace", async ({ page, context }) => {
   await context.addCookies([{ name: "gh-os-auth", value: "invalid", url: "http://127.0.0.1:3100" }]);
   await page.goto("/workspace");
-  await expect(page).toHaveURL(/\/auth\/login\?status=session$/);
+  await expect(page).toHaveURL(/\/login\?status=session$/);
   await expect(page.getByRole("heading", { name: "Kirjaudu sisään" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Valitse työtilan organisaatio", exact: true })).toHaveCount(0);
 });
 
 test("password login, responsive protected page and logout", async ({ page, context }) => {
   const account = await fixture();
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   await expect(page.getByRole("heading", { name: "Valitse työtilan organisaatio", level: 1 })).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -37,7 +37,7 @@ test("password login, responsive protected page and logout", async ({ page, cont
     (await context.cookies()).filter((cookie) => cookie.name.startsWith("gh-os-auth") && cookie.value),
   ).toHaveLength(0);
   await page.goto("/workspace");
-  await expect(page).toHaveURL(/\/auth\/login/);
+  await expect(page).toHaveURL(/\/login/);
 });
 
 test("invite is not consumed by GET, activation requires password login, replay denied", async ({ page }) => {
@@ -45,15 +45,15 @@ test("invite is not consumed by GET, activation requires password login, replay 
   await page.goto(`/auth/invite?token_hash=${account.invite}`);
   await page.reload();
   await page.getByRole("button", { name: "Hyväksy kutsu" }).click();
-  await expect(page).toHaveURL(/\/auth\/activate$/);
+  await expect(page).toHaveURL(/\/auth\/invite\?activate=true$/);
   // An OTP-only invitation session cannot access the workspace.
   const activationCookies = await page.context().cookies();
   const probe = await page.context().newPage();
   await probe.goto("/workspace");
-  await expect(probe).toHaveURL(/\/auth\/login/);
+  await expect(probe).toHaveURL(/\/login/);
   await probe.close();
   await page.context().addCookies(activationCookies);
-  await page.goto("/auth/activate");
+  await page.goto("/auth/invite?activate=true");
   const password = randomBytes(24).toString("base64url");
   await page.getByLabel("Uusi salasana", { exact: true }).fill(password);
   await page.getByLabel("Salasana uudelleen", { exact: true }).fill(password);
@@ -62,7 +62,7 @@ test("invite is not consumed by GET, activation requires password login, replay 
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   await page.goto(`/auth/invite?token_hash=${account.invite}`);
   await page.getByRole("button", { name: "Hyväksy kutsu" }).click();
   await expect(page).toHaveURL(/status=invalid$/);
@@ -70,10 +70,13 @@ test("invite is not consumed by GET, activation requires password login, replay 
 
 test("expired session refresh rotates cookies and cannot be cached", async ({ page, context }) => {
   const account = await fixture();
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   await expect(page).toHaveURL(/\/workspace$/);
   const cookies = (await context.cookies())
     .filter((cookie) => cookie.name === "gh-os-auth" || /^gh-os-auth\.\d+$/.test(cookie.name))
@@ -90,8 +93,8 @@ test("expired session refresh rotates cookies and cannot be cached", async ({ pa
       url: "http://127.0.0.1:3100",
     },
   ]);
-  const response = await page.goto("/workspace");
-  await expect(page).toHaveURL(/\/workspace$/);
+  const response = await page.goto("/auth/select-organization");
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   expect(response?.headers()["cache-control"]).toContain("no-store");
   expect((await fixture()).refreshCount).toBeGreaterThan(0);
   const refreshed = (await context.cookies())
@@ -106,16 +109,16 @@ test("expired session refresh rotates cookies and cannot be cached", async ({ pa
 
 test("revoked identity and upstream outage deny an existing session", async ({ page }) => {
   const account = await fixture();
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   await control({ revoked: true });
   await page.reload();
-  await expect(page).toHaveURL(/\/auth\/login/);
+  await expect(page).toHaveURL(/\/login/);
   await control({ unavailable: true });
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await expect(page.getByRole("alert").filter({ hasText: "Kirjautumispalvelu" })).toContainText("ei ole käytettävissä");
   await expect(page.getByRole("button", { name: "Kirjaudu sisään" })).toBeDisabled();
 });
@@ -128,18 +131,18 @@ test("cross-origin login and open redirects are blocked; signup stays closed", a
   });
   expect(response.status()).toBe(403);
   const callback = await request.get("/auth/callback?code=invalid&next=https://example.invalid", { maxRedirects: 0 });
-  expect(callback.headers().location).toBe("http://127.0.0.1:3100/auth/login?status=invalid");
+  expect(callback.headers().location).toBe("http://127.0.0.1:3100/login?status=invalid");
   expect((await request.post("/auth/signup", { form: {}, maxRedirects: 0 })).status()).not.toBe(200);
   const direct = await fetch(`${fixtureURL}/auth/v1/signup`, { method: "POST", body: "{}" });
   expect(direct.status).toBe(422);
   await control({ disable_signup: false });
-  const denied = await request.get("/auth/login");
+  const denied = await request.get("/login");
   expect(await denied.text()).toContain("Kirjautumispalvelu ei ole käytettävissä");
 });
 
 test("login page is usable at 320px and has labelled inputs and visible focus", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await expect(page.getByLabel("Sähköposti", { exact: true })).toBeVisible();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Siirry sisältöön" })).toBeFocused();
@@ -151,7 +154,7 @@ test("login page is usable at 320px and has labelled inputs and visible focus", 
 test("@disabled missing activation flag denies application access", async ({ page }) => {
   const response = await page.goto("/workspace");
   expect(response?.status()).toBe(503);
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await expect(page.getByRole("alert").filter({ hasText: "Kirjautumispalvelu" })).toContainText("ei ole käytettävissä");
   await expect(page.getByRole("button", { name: "Kirjaudu sisään" })).toBeDisabled();
 });
@@ -165,9 +168,9 @@ test("login accessibility in four viewports and both themes", async ({ page }) =
   ]) {
     await page.setViewportSize({ width, height });
     for (const theme of ["light", "dark"]) {
-      await page.goto("/auth/login");
+      await page.goto("/login");
       await page.evaluate((value) => localStorage.setItem("gh-os-theme", value), theme);
-      await page.goto("/auth/login");
+      await page.goto("/login");
       await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
       const violations = await page.evaluate(async () => {
         const axe = (window as unknown as { axe: { run(options: unknown): Promise<{ violations: { id: string }[] }> } })

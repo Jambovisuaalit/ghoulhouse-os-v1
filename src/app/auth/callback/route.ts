@@ -8,7 +8,7 @@ import { assertInviteOnly, verifiedIdentity } from "@/lib/auth/session";
 // No implicit tokens, provider errors, returnTo or caller-controlled redirects are accepted.
 export async function GET(request: NextRequest) {
   try {
-    const response = authRedirect("/auth/activate");
+    const response = authRedirect("/auth/invite?activate=true");
     try {
       const params = request.nextUrl.searchParams;
       const code = params.get("code");
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
       if (error || !(await verifiedIdentity(client))) throw new Error("Invalid callback");
       return response;
     } catch {
-      const failure = authRedirect("/auth/login?status=invalid");
+      const failure = authRedirect("/login?status=invalid");
       // Do not let a cross-site GET to an invalid callback log out an existing session.
       // Uncommitted cookies from a failed exchange are intentionally not returned.
       return failure;

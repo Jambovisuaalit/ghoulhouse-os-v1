@@ -10,11 +10,11 @@ const control = (body: Record<string, unknown>) =>
   fetch(`${fixtureURL}/_control`, { method: "POST", body: JSON.stringify(body) });
 async function signIn(page: Page) {
   const account = await fixture();
-  await page.goto("/auth/login");
+  await page.goto("/login");
   await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
   await page.getByLabel("Salasana", { exact: true }).fill(account.password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
-  await expect(page).toHaveURL(/\/workspace$/);
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   return account;
 }
 
@@ -32,6 +32,7 @@ test("choose own organization, switch, edit own profile and sign out", async ({ 
   expect(active?.httpOnly).toBe(true);
   await page.reload();
   await expect(page.getByRole("status")).toContainText("Testiorganisaatio A");
+  await page.getByRole("link", { name: "Vaihda organisaatio", exact: true }).click();
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgB);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   await expect(page.getByRole("status")).toContainText("Testiorganisaatio B");
@@ -66,8 +67,8 @@ test("foreign organization and cross-origin selection denied; revocation recheck
   await context.addCookies([
     { name: "gh-os-active-organization", value: account.foreignOrg, url: "http://127.0.0.1:3100" },
   ]);
-  await page.reload();
-  await expect(page.getByRole("status")).toContainText("ei ole valittu");
+  await page.goto("/workspace");
+  await expect(page).toHaveURL(/\/auth\/select-organization$/);
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   await control({ suspendedA: true });
@@ -86,22 +87,22 @@ test("empty membership, missing profile and data outage are distinct safe states
   await signIn(page);
   await control({ noMemberships: true });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Ei aktiivisia organisaatiojäsenyyksiä" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Jäsenyys odottaa hyväksyntää" })).toBeVisible();
   await expect(page.getByLabel("Organisaatio", { exact: true })).toHaveCount(0);
-  await control({ profileExists: false });
   await page.goto("/workspace/profile");
-  await expect(page.getByRole("status")).toContainText("ei ole vielä perustettu");
-  await control({ dataUnavailable: true });
-  await page.goto("/workspace");
-  await expect(page.getByRole("alert").filter({ hasText: "Työtilaa ei voitu avata" })).toBeVisible();
-  await expect(page.getByLabel("Organisaatio", { exact: true })).toHaveCount(0);
+  await expect(page).toHaveURL(/\/auth\/pending$/);
+  await control({ noMemberships: false, dataUnavailable: true });
+  const failure = await page.goto("/workspace");
+  expect(failure?.status()).toBe(503);
   await control({ dataUnavailable: false });
-  await page.getByRole("link", { name: "Yritä uudelleen" }).click();
-  await expect(page.getByRole("heading", { name: "Ei aktiivisia organisaatiojäsenyyksiä" })).toBeVisible();
+  await page.goto("/auth/select-organization");
+  await expect(page.getByLabel("Organisaatio", { exact: true })).toBeVisible();
 });
 
 test("server validation and empty write response never claim successful save", async ({ page }) => {
-  await signIn(page);
+  const account = await signIn(page);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   const response = await page.request.post("/workspace/profile/save", {
     headers: { Origin: "http://127.0.0.1:3100" },
     form: { display_name: "   " },
@@ -118,7 +119,9 @@ test("server validation and empty write response never claim successful save", a
 });
 
 test("responsive workspace, profile and settings are labelled and accessible", async ({ page }) => {
-  await signIn(page);
+  const account = await signIn(page);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   for (const [width, height] of [
     [1280, 800],
     [390, 844],

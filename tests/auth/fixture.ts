@@ -7,6 +7,10 @@ export async function startAuthFixture() {
   const signingMaterial = randomBytes(32);
   const email = `${randomUUID()}@example.invalid`;
   let password = randomBytes(24).toString("base64url");
+  const recovery = randomBytes(32).toString("hex");
+  let recoveryUsed = false;
+  let lastRecoveryRedirect = "";
+  let recoveryRequests = 0;
   const invite = randomBytes(32).toString("hex");
   const code = randomBytes(32).toString("hex");
   const codeVerifier = randomBytes(48).toString("base64url");
@@ -92,6 +96,10 @@ export async function startAuthFixture() {
       send(200, {
         email,
         password,
+        recovery,
+        recoveryUsed,
+        recoveryRequests,
+        lastRecoveryRedirect,
         invite,
         code,
         codeVerifier,
@@ -127,6 +135,9 @@ export async function startAuthFixture() {
         disabled = true;
         unavailable = false;
         consumed = false;
+        recoveryUsed = false;
+        recoveryRequests = 0;
+        lastRecoveryRedirect = "";
         revoked = false;
         refreshCount = 0;
         issued.clear();
@@ -181,7 +192,22 @@ export async function startAuthFixture() {
       send(400, { code: "invalid_grant", msg: "Invalid credentials" });
       return;
     }
+    if (url.pathname === "/auth/v1/recover") {
+      recoveryRequests++;
+      lastRecoveryRedirect = url.searchParams.get("redirect_to") ?? "";
+      if (body.email !== email) {
+        send(400, { msg: "Not found" });
+        return;
+      }
+      send(200, {});
+      return;
+    }
     if (url.pathname === "/auth/v1/verify") {
+      if (body.type === "recovery" && body.token_hash === recovery && !recoveryUsed) {
+        recoveryUsed = true;
+        send(200, session("otp"));
+        return;
+      }
       if (body.type === "invite" && body.token_hash === invite && !consumed) {
         consumed = true;
         send(200, session("otp"));

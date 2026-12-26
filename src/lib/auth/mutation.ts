@@ -14,7 +14,7 @@ export async function authMutation(
   try {
     const config = authConfig();
     if (!sameOriginPost(request)) return privateResponse(new NextResponse("Pyyntö estetty.", { status: 403 }));
-    const response = authRedirect("/auth/login?status=invalid");
+    const response = authRedirect("/login?status=invalid");
     try {
       const form = await authForm(request);
       const client = routeClient(request, response);

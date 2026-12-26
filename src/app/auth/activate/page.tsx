@@ -13,7 +13,7 @@ export default async function ActivatePage() {
       return null;
     }
   })();
-  if (!user) redirect("/auth/login?status=invalid");
+  if (!user) redirect("/login?status=invalid");
   return (
     <>
       <h1 className="text-2xl font-bold">Aktivoi käyttäjätili</h1>

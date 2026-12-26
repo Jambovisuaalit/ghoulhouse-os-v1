@@ -15,7 +15,7 @@ export async function workspaceMutation(
     form: Record<string, string>,
     response: NextResponse,
   ) => Promise<void>,
-  destination: "/workspace" | "/workspace/profile",
+  destination: "/workspace" | "/workspace/profile" | "/auth/select-organization",
 ) {
   try {
     authConfig();
@@ -25,7 +25,7 @@ export async function workspaceMutation(
   const failure = (message: string, status: number) =>
     privateResponse(
       new NextResponse(
-        `<!doctype html><html lang="fi"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Työtilan toiminto ei onnistunut</title></head><body><main><h1>Toimintoa ei voitu vahvistaa</h1><p role="alert">${message}</p><p><a href="${destination}">Palaa lomakkeelle ja yritä uudelleen</a></p><p><a href="/auth/login">Kirjaudu sisään</a></p></main></body></html>`,
+        `<!doctype html><html lang="fi"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Työtilan toiminto ei onnistunut</title></head><body><main><h1>Toimintoa ei voitu vahvistaa</h1><p role="alert">${message}</p><p><a href="${destination}">Palaa lomakkeelle ja yritä uudelleen</a></p><p><a href="/login">Kirjaudu sisään</a></p></main></body></html>`,
         { status, headers: { "Content-Type": "text/html; charset=utf-8" } },
       ),
     );
@@ -34,6 +34,10 @@ export async function workspaceMutation(
     const response = authRedirect(destination);
     const client = routeClient(request, response);
     const context = await loadWorkspace(client, request.cookies.get(ACTIVE_ORGANIZATION)?.value);
+    if (destination !== "/auth/select-organization") {
+      if (!context.organizations.length) return authRedirect("/auth/pending");
+      if (!context.active) return authRedirect("/auth/select-organization");
+    }
     const form = await authForm(request);
     await work(context, client, form, response);
     return response;

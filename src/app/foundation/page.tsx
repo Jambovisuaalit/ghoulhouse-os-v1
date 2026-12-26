@@ -17,7 +17,7 @@ export default function FoundationPage() {
         <p className="mt-2 text-sm">
           Ei asiakasdataa tai aktiivisia integraatioita. Esikatselussa ei voi tallentaa liiketoimintatietoja.
         </p>
-        <Link className="gh-button mt-4 inline-flex items-center" href="/auth/login">
+        <Link className="gh-button mt-4 inline-flex items-center" href="/login">
           Kirjaudu työtilaan
         </Link>
       </header>

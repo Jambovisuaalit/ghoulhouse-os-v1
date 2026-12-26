@@ -10,6 +10,7 @@ export async function POST(request: NextRequest) {
     async (context, _client, form, response) => {
       const id = organizationIdSchema.parse(form.organization_id);
       if (!context.organizations.some((org) => org.id === id)) throw new WorkspaceDenied();
+      response.headers.set("Location", new URL("/workspace", authConfig().origin).toString());
       response.cookies.set(ACTIVE_ORGANIZATION, id, {
         path: "/",
         httpOnly: true,
@@ -18,6 +19,6 @@ export async function POST(request: NextRequest) {
         maxAge: 60 * 60 * 24 * 7,
       });
     },
-    "/workspace",
+    "/auth/select-organization",
   );
 }
