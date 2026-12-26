@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ModuleIcon } from "./module-icon";
 import { sections } from "./sections";
+import { groups, previewRoutes } from "@/lib/navigation/route-registry";
+import { CommandMenu } from "@/components/ghoulhouse/command-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 function subscribeToLocation(callback: () => void) {
@@ -22,7 +24,7 @@ function currentModule() {
   return index < sections.length ? index : 0;
 }
 
-export function WorkspaceShell({ children }: { children: ReactNode }) {
+export function WorkspaceShell({ children, contextPanel }: { children: ReactNode; contextPanel?: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [hintDismissed, setHintDismissed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -32,7 +34,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const sidebar = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 768px)");
     let lastFocused: Element | null = document.activeElement;
     const rememberFocus = () => {
       lastFocused = document.activeElement;
@@ -77,6 +79,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     <div
       className="gh-shell"
       data-collapsed={collapsed}
+      data-context={Boolean(contextPanel)}
       data-mobile-open={mobileOpen}
       data-hint-dismissed={hintDismissed}
     >
@@ -104,7 +107,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         >
           {mobileOpen ? "Sulje valikko" : "Valikko"}
         </button>
-        <span className="gh-workspace-label text-sm font-medium">Työtilan esikatselu</span>
+        <span className="gh-workspace-label text-sm font-medium">Työtila / {sections[activeModule]}</span>
+        <CommandMenu commands={previewRoutes} />
         <ThemeToggle />
       </header>
       <aside
@@ -120,12 +124,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <span className="gh-brand-full">GhoulHouse OS</span>
         </a>
         <nav aria-label="Työtilan navigaatio" className="gh-navigation">
-          {sections.map((section, index) => (
+          {groups.map((group) => (
+            <div className="gh-nav-group" key={group}>
+              <p className="gh-nav-group-label">{group}</p>
+              {previewRoutes.filter((route) => route.group === group).map(({ label: section, index, href }) => (
             <a
               aria-current={activeModule === index ? "location" : undefined}
               aria-label={section}
               className="gh-nav-link"
-              href={`/foundation#module-${index}`}
+              href={href}
               key={section}
               onClick={(event) => {
                 // Preserve native open-in-new-tab/window behavior.
@@ -140,12 +147,15 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               <ModuleIcon index={index} />
               <span className="gh-nav-label">{section}</span>
             </a>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>
       <main className="min-w-0 p-4 sm:p-8" id="gh-main" tabIndex={-1}>
         {children}
       </main>
+      {contextPanel && <aside className="gh-context-panel" aria-label="Kontekstipaneeli">{contextPanel}</aside>}
     </div>
   );
 }
