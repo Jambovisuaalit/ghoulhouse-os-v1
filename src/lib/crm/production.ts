@@ -18,6 +18,17 @@ export const companyInput = z.object({
   municipality: shortText,
 });
 export const detailsInput = companyInput.omit({ business_id: true }).extend({
+  website_domain: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .transform((value) => value.replace(/^www\./, ""))
+    .pipe(
+      z
+        .string()
+        .max(253)
+        .regex(/^$|^[a-z0-9äöå.-]+$/),
+    ),
   industry: z.enum(["remodeling", "other", "unknown"]),
   employees: z.union([z.literal("").transform(() => null), z.coerce.number().int().min(0).max(1000000)]),
   uusimaa: z.boolean(),
@@ -28,6 +39,7 @@ export const detailsInput = companyInput.omit({ business_id: true }).extend({
 export const companySchema = z.object({
   id: idSchema,
   ...companyInput.shape,
+  website_domain: z.string(),
   industry: z.enum(["remodeling", "other", "unknown"]),
   uusimaa: z.boolean(),
   employees: z.number().nullable(),

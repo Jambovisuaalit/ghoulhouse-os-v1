@@ -184,6 +184,12 @@ export function CompanyCard({
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Virallinen nimi" name="name" value={company.name} required />
               <Field label="Kunta" name="municipality" value={company.municipality} maxLength={120} />
+              <Field
+                label="Verkkotunnus (lähteestä, varmista)"
+                name="website_domain"
+                value={company.website_domain}
+                maxLength={253}
+              />
               <label className="block">
                 Toimiala
                 <select className={fieldClass} name="industry" defaultValue={company.industry}>

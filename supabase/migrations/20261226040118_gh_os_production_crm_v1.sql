@@ -200,3 +200,4 @@ revoke all on function public.gh_crm_import(uuid,jsonb) from public, anon, authe
 grant execute on function public.gh_crm_import(uuid,jsonb) to authenticated;
 commit;
 
+

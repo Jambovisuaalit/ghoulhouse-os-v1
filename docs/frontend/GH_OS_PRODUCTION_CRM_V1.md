@@ -13,8 +13,9 @@ Database target: ghoulhouse-os-v1-eu (twrpjexrsicaifnleewa). Read-only audit con
 - Existing prospect/suppression files have NOT been imported, and no contact has been approved for outreach.
 
 ## Remaining deployment prerequisites
-1. CLI-generated migration: `supabase/migrations/20261226035800_gh_os_production_crm_v1.sql` (not applied).
+1. CLI-generated migration: `supabase/migrations/20261226040118_gh_os_production_crm_v1.sql` (applied to EU production).
 2. Review migration, run build and verify real authenticated RLS in an isolated environment, including opt-out, role removal and cross-organization reads/writes. Do not mark the candidate as applied.
 3. Explicit production migration approval and provisioning (organization, verified Ville auth identity, active membership and sales role), followed by safe CSV import.
 4. Production promotion to ghoulhouse.app only after required gates; no additional visual QA cycle. No access-control weakening.
 
+\n## Go-live update\nThe operator applied the CRM and intake migrations in the target EU project; their recorded DB migration versions are 20261226040118 and 20261226040419. The intake table preserves source-only rows and raw evidence, with operator-only raw source access. Data was imported into the target organization without granting any outreach eligibility. The sales user has an invitation and the sales role only; activation awaits the employee. No CRM data or private source file is committed to this repository.\n

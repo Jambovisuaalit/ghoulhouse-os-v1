@@ -15,7 +15,7 @@ import { CsvImport } from "../_components/csv-import";
 
 const PAGE_SIZE = 50;
 const companyFields =
-  "id,business_id,name,municipality,industry,uusimaa,employees,projects_over_3000,decision_maker_verified,icp_score,status,status_evidence,assigned_to,next_action";
+  "id,business_id,name,municipality,website_domain,industry,uusimaa,employees,projects_over_3000,decision_maker_verified,icp_score,status,status_evidence,assigned_to,next_action";
 const contactFields = "id,company_id,name,title,email,phone";
 
 export default async function CrmPage({
@@ -88,6 +88,55 @@ export default async function CrmPage({
           create={create}
           update={update}
         />
+      );
+    } else if (section === "research" || section === "suppression") {
+      const result = await client
+        .from("crm_intake_records")
+        .select("id,name,business_id,domain,review_status,linked_company_id", { count: "exact" })
+        .eq("organization_id", org)
+        .eq("source_kind", section === "research" ? "prospect" : "suppression")
+        .order("name")
+        .order("id")
+        .range(lower, upper);
+      if (result.error || result.count === null) throw new Error("Data unavailable");
+      const records = z
+        .array(
+          z.object({
+            id: idSchema,
+            name: z.string(),
+            business_id: z.string().nullable(),
+            domain: z.string(),
+            review_status: z.enum(["EPÄSELVÄ", "HOLD", "ESTO"]),
+            linked_company_id: idSchema.nullable(),
+          }),
+        )
+        .parse(result.data);
+      content = (
+        <div className="space-y-3">
+          <p>
+            {section === "research"
+              ? "Tuotujen prospektien lähdetiedot. Tutki ja varmista Y-tunnus ennen yrityskortin luomista."
+              : "Operatiiviset estot ja ratkaisemattomat tarkistukset. Ei kontaktointia ennen ylläpidon varmennusta."}
+          </p>
+          <p>{result.count} lähderiviä (ei kontaktointilupaa)</p>
+          {records.map((record) => (
+            <article key={record.id} className="rounded-lg border p-3">
+              <h2 className="font-medium">{record.name}</h2>
+              <p>
+                {record.business_id ?? "Y-tunnus puuttuu"} · {record.domain || "Verkkotunnus puuttuu"} ·{" "}
+                {record.review_status}
+              </p>
+              {record.linked_company_id ? (
+                <Link className="underline" href={`/workspace/crm/company?id=${record.linked_company_id}`}>
+                  Asiakaskortti
+                </Link>
+              ) : (
+                <p className="text-sm">Tunnistus avoinna</p>
+              )}
+            </article>
+          ))}
+          <Pagination section={section} page={page} count={result.count} term="" />
+        </div>
       );
     } else if (section === "duplicates") {
       const reports = await client
@@ -259,7 +308,10 @@ export default async function CrmPage({
       <h1 className="text-2xl font-bold">{current?.[1] ?? "Asiakaskortti"}</h1>
       <nav aria-label="CRM" className="flex flex-wrap gap-3">
         {crmSections
-          .filter(([id]) => create || (id !== "create" && id !== "import"))
+          .filter(([id]) => {
+            if (create) return true;
+            return id !== "create" && id !== "import";
+          })
           .map(([id, label]) => (
             <Link
               key={id}

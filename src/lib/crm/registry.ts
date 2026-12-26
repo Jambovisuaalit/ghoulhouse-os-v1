@@ -2,6 +2,8 @@ export const crmSections = [
   ["overview", "CRM-dashboard"],
   ["queue", "Oma myyntijono"],
   ["companies", "Yritysrekisteri"],
+  ["research", "Tutkimusjono"],
+  ["suppression", "Estolistan tarkistus"],
   ["contacts", "Yhteyshenkilörekisteri"],
   ["create", "Luo yritys"],
   ["import", "CSV-tuonti"],
