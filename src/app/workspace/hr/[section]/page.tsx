@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { hrSections } from "@/lib/hr/registry";
+import { workspaceContext } from "@/lib/workspace/server";
+
 import { ShiftCalendar } from "./calendar";
 export default async function HRPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;

@@ -17,7 +17,9 @@
     "db:types:check": "node scripts/database-foundation.mjs check-types",
     "verify:eu": "node scripts/verify-eu-bootstrap.mjs",
     "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts",
-    "test:e2e:workspace": "tsx scripts/auth-e2e.ts"
+    "test:e2e:workspace": "tsx scripts/auth-e2e.ts",
+    "test:company": "tsx --test tests/company/company.test.ts",
+    "test:e2e:company": "tsx scripts/company-e2e.ts"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]

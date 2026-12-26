@@ -44,6 +44,11 @@ try {
       await db.exec(await readFile(new URL("supabase/tests/revenue/upgrade-fixture.sql", root), "utf8"));
     }
     await db.exec(sql);
+    if (mode === "test" && name.includes("_revenue_engine_database_v1")) {
+      const before = assertions;
+      await db.exec(await readFile(new URL("supabase/tests/revenue/revenue-test.sql", root), "utf8"), notices);
+      assert.equal(assertions - before, 94, "Existing Revenue Engine regressions must pass before additive upgrade");
+    }
     if (mode === "test" && name.includes("_rbac_rls_foundation_v1")) {
       await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
     }
@@ -55,8 +60,8 @@ try {
   }
   if (mode === "test") {
     const baselineAssertions = assertions;
-    await db.exec(await readFile(new URL("supabase/tests/revenue/revenue-test.sql", root), "utf8"), notices);
-    assert.equal(assertions - baselineAssertions, 94, "Expected all Revenue Engine assertions");
+    await db.exec(await readFile(new URL("supabase/tests/revenue/company-master-test.sql", root), "utf8"), notices);
+    assert.equal(assertions - baselineAssertions, 31, "Company master critical acceptance coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);

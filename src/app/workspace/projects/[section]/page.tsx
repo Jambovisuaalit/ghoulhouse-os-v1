@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { projectSections, proposedTaskStages, projectFields, taskFields } from "@/lib/projects/registry";
+import { projectFields, projectSections, proposedTaskStages, taskFields } from "@/lib/projects/registry";
+import { workspaceContext } from "@/lib/workspace/server";
 
 export default async function ProjectsPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;

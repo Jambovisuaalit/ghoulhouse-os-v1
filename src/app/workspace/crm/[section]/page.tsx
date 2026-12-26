@@ -6,7 +6,15 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { companySchema, contactSchema, historySchema, idSchema, reportSchema } from "@/lib/crm/production";
+import {
+  businessIdSchema,
+  companySchema,
+  contactSchema,
+  historySchema,
+  idSchema,
+  reportSchema,
+  statuses,
+} from "@/lib/crm/production";
 import { crmSections } from "@/lib/crm/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
@@ -23,7 +31,7 @@ export default async function CrmPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ id?: string; page?: string; q?: string; saved?: string; duplicate?: string }>;
+  searchParams: Promise<{ id?: string; page?: string; q?: string; saved?: string; duplicate?: string; state?: string }>;
 }) {
   const { section } = await params;
   const query = await searchParams;
@@ -50,6 +58,7 @@ export default async function CrmPage({
   ]);
   if (!read || ((section === "create" || section === "import") && !create)) redirect("/403");
   const page = Math.max(0, Math.min(10000, Number.parseInt(query.page ?? "0", 10) || 0));
+  const state = z.enum(statuses).safeParse(query.state);
   const term = typeof query.q === "string" ? query.q.trim().slice(0, 100) : "";
   const lower = page * PAGE_SIZE;
   const upper = lower + PAGE_SIZE - 1;
@@ -79,6 +88,11 @@ export default async function CrmPage({
           .limit(50),
       ]);
       if (company.error || contacts.error || history.error) throw new Error("Data unavailable");
+      const ready = await client.rpc("gh_crm_ready", { p_org: org, p_company: companyId });
+      const reviewAllowed = await requirePermission(client, org, "management.write").then(
+        () => true,
+        () => false,
+      );
       content = (
         <CompanyCard
           company={companySchema.parse(company.data)}
@@ -87,6 +101,8 @@ export default async function CrmPage({
           userId={userId}
           create={create}
           update={update}
+          contactReady={!ready.error && ready.data === true}
+          canReview={reviewAllowed}
         />
       );
     } else if (section === "research" || section === "suppression") {
@@ -205,7 +221,11 @@ export default async function CrmPage({
       const stats = await Promise.all([
         base(),
         base().eq("icp_score", 100),
-        base().eq("status", "OK").eq("icp_score", 100).eq("assigned_to", userId),
+        client
+          .from("crm_contactable_companies")
+          .select("id", { count: "exact", head: true })
+          .eq("organization_id", org)
+          .eq("assigned_to", userId),
         base().eq("status", "EPÄSELVÄ"),
         base().eq("status", "ESTO"),
         client.from("crm_contacts").select("id", { count: "exact", head: true }).eq("organization_id", org),
@@ -233,21 +253,27 @@ export default async function CrmPage({
         </div>
       );
     } else {
-      let request = client.from("crm_companies").select(companyFields, { count: "exact" }).eq("organization_id", org);
+      let request = client
+        .from(section === "queue" ? "crm_contactable_companies" : "crm_companies")
+        .select(companyFields, { count: "exact" })
+        .eq("organization_id", org);
       if (section === "queue") request = request.eq("assigned_to", userId).eq("status", "OK").eq("icp_score", 100);
+      if (state.success) request = request.eq("status", state.data);
       if (term)
         request = /^\d[\d-]*$/.test(term)
-          ? request.ilike("business_id", `${term}%`)
+          ? request.ilike(
+              "business_id",
+              `${businessIdSchema.safeParse(term).success ? businessIdSchema.parse(term) : term}%`,
+            )
           : request.ilike("name", `%${term.replace(/[%_\\]/g, "")}%`);
       const waiting =
         section === "queue"
           ? await client
-              .from("crm_companies")
+              .from("crm_noncontactable_companies")
               .select(companyFields, { count: "exact" })
               .eq("organization_id", org)
               .eq("assigned_to", userId)
               .neq("status", "ESTO")
-              .or("status.neq.OK,icp_score.neq.100")
               .order("name")
               .limit(50)
           : null;
@@ -262,8 +288,8 @@ export default async function CrmPage({
         <div className="space-y-4">
           {section === "queue" && (
             <p>
-              Oma aktiivinen jono: vain itselle varatut, ICP 100/100 ja OK-tarkistetut yritykset. Varaa yrityksiä
-              yritysrekisteristä.
+              Oma aktiivinen jono: vain itselle varatut, ajantasaisesti johdon hyväksymät ja kaikista estotarkistuksista
+              vapaat yritykset. Varaa yrityksiä yritysrekisteristä.
             </p>
           )}
           <form method="get" className="flex flex-wrap items-end gap-2">
@@ -276,13 +302,34 @@ export default async function CrmPage({
                 className="bg-background block min-h-11 rounded-md border px-3"
               />
             </label>
+            <label>
+              Tila
+              <select
+                className="bg-background min-h-11 rounded-md border px-3"
+                name="state"
+                defaultValue={state.success ? state.data : ""}
+              >
+                <option value="">Kaikki</option>
+                {statuses.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button type="submit" className="min-h-11 rounded-md border px-3">
               Hae
             </button>
           </form>
           <p>{result.count} yritystä</p>
           <CompanyTable companies={z.array(companySchema).parse(result.data)} userId={userId} />
-          <Pagination section={section} page={page} count={result.count} term={term} />
+          <Pagination
+            section={section}
+            page={page}
+            count={result.count}
+            term={term}
+            state={state.success ? state.data : ""}
+          />
           {waiting && (
             <section className="space-y-3">
               <h2 className="font-semibold">Omat tutkimus- ja seurantatehtävät ({waiting.count})</h2>
@@ -330,9 +377,21 @@ export default async function CrmPage({
   );
 }
 
-function Pagination({ section, page, count, term }: { section: string; page: number; count: number; term: string }) {
+function Pagination({
+  section,
+  page,
+  count,
+  term,
+  state = "",
+}: {
+  section: string;
+  page: number;
+  count: number;
+  term: string;
+  state?: string;
+}) {
   const href = (target: number) =>
-    `/workspace/crm/${section}?${new URLSearchParams({ page: String(target), q: term })}`;
+    `/workspace/crm/${section}?${new URLSearchParams({ page: String(target), q: term, state })}`;
   return (
     <nav aria-label="Sivutus" className="flex items-center gap-4">
       {page > 0 && (

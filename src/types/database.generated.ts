@@ -5,6 +5,7 @@
 // 20261226040118_gh_os_production_crm_v1.sql: c89bb5aa0170795dd22ef0dc33e0b2d3be144e191e9efb8874b47cb41bfe2e71
 // 20261226040419_gh_os_crm_intake_v1.sql: db4d0ee499154ae759b10b0f4ee242b9e285857618d021695ebcec00567409ab
 // 20261226041224_revenue_engine_database_v1.sql: bc373d2edb39645b3afafc9d4d25bccc82a2a2d8abfb01f964c43774ab376cb1
+// 20261226083000_company_master_crm_v1.sql: eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -91,6 +92,53 @@ export type Database = {
           },
         ];
       };
+      company_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_id: string;
+          actor_id: string | null;
+          resource: string;
+          record_id: string;
+          operation: string;
+          old_state: Json | null;
+          new_state: Json;
+          occurred_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          company_id: string;
+          actor_id?: string | null;
+          resource: string;
+          record_id: string;
+          operation: string;
+          old_state?: Json | null;
+          new_state: Json;
+          occurred_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          company_id?: string;
+          actor_id?: string | null;
+          resource?: string;
+          record_id?: string;
+          operation?: string;
+          old_state?: Json | null;
+          new_state?: Json;
+          occurred_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "company_events_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
       crm_companies: {
         Row: {
           id: string;
@@ -110,6 +158,11 @@ export type Database = {
           next_action: string;
           created_at: string;
           website_domain: string;
+          approval_revision: number;
+          customer_check: string;
+          contact_check: string;
+          marketing_check: string;
+          updated_at: string;
         };
         Insert: {
           id?: string;
@@ -129,6 +182,11 @@ export type Database = {
           next_action?: string;
           created_at?: string;
           website_domain?: string;
+          approval_revision?: number;
+          customer_check?: string;
+          contact_check?: string;
+          marketing_check?: string;
+          updated_at?: string;
         };
         Update: {
           id?: string;
@@ -148,6 +206,11 @@ export type Database = {
           next_action?: string;
           created_at?: string;
           website_domain?: string;
+          approval_revision?: number;
+          customer_check?: string;
+          contact_check?: string;
+          marketing_check?: string;
+          updated_at?: string;
         };
         Relationships: [
           {
@@ -565,6 +628,7 @@ export type Database = {
           decision: string;
           reason: string;
           created_at: string;
+          company_revision: number | null;
         };
         Insert: {
           id?: string;
@@ -574,6 +638,7 @@ export type Database = {
           decision: string;
           reason: string;
           created_at?: string;
+          company_revision?: number | null;
         };
         Update: {
           id?: string;
@@ -583,6 +648,7 @@ export type Database = {
           decision?: string;
           reason?: string;
           created_at?: string;
+          company_revision?: number | null;
         };
         Relationships: [
           {
@@ -885,6 +951,39 @@ export type Database = {
           },
         ];
       };
+      sales_stage_transitions: {
+        Row: {
+          organization_id: string;
+          from_stage_id: string;
+          to_stage_id: string;
+        };
+        Insert: {
+          organization_id: string;
+          from_stage_id: string;
+          to_stage_id: string;
+        };
+        Update: {
+          organization_id?: string;
+          from_stage_id?: string;
+          to_stage_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sales_stage_transitions_organization_id_from_stage_id_fkey";
+            columns: ["organization_id", "from_stage_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_pipeline_stages";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "sales_stage_transitions_organization_id_to_stage_id_fkey";
+            columns: ["organization_id", "to_stage_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_pipeline_stages";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
       sales_tasks: {
         Row: {
           id: string;
@@ -1025,6 +1124,78 @@ export type Database = {
         };
         Relationships: [];
       };
+      crm_active_opportunities: {
+        Row: {
+          id: string | null;
+          organization_id: string | null;
+          prospect_id: string | null;
+          company_id: string | null;
+          stage_id: string | null;
+          assigned_to: string | null;
+          title: string | null;
+          estimated_monthly_value_cents: number | null;
+          currency: string | null;
+          next_action: string | null;
+          expected_close_on: string | null;
+          created_at: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
+      crm_contactable_companies: {
+        Row: {
+          id: string | null;
+          organization_id: string | null;
+          business_id: string | null;
+          name: string | null;
+          municipality: string | null;
+          industry: string | null;
+          uusimaa: boolean | null;
+          employees: number | null;
+          projects_over_3000: boolean | null;
+          decision_maker_verified: boolean | null;
+          icp_score: number | null;
+          status: string | null;
+          status_evidence: string | null;
+          assigned_to: string | null;
+          next_action: string | null;
+          created_at: string | null;
+          website_domain: string | null;
+          approval_revision: number | null;
+          customer_check: string | null;
+          contact_check: string | null;
+          marketing_check: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
+      crm_noncontactable_companies: {
+        Row: {
+          id: string | null;
+          organization_id: string | null;
+          business_id: string | null;
+          name: string | null;
+          municipality: string | null;
+          industry: string | null;
+          uusimaa: boolean | null;
+          employees: number | null;
+          projects_over_3000: boolean | null;
+          decision_maker_verified: boolean | null;
+          icp_score: number | null;
+          status: string | null;
+          status_evidence: string | null;
+          assigned_to: string | null;
+          next_action: string | null;
+          created_at: string | null;
+          website_domain: string | null;
+          approval_revision: number | null;
+          customer_check: string | null;
+          contact_check: string | null;
+          marketing_check: string | null;
+          updated_at: string | null;
+        };
+        Relationships: [];
+      };
       sales_activities: {
         Row: {
           id: string | null;
@@ -1042,6 +1213,7 @@ export type Database = {
     };
     Functions: {
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
+      gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };
     };
     Enums: { [_ in never]: never };

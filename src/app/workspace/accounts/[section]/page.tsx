@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
+import { accountMetrics, accountSections, onboardingItems } from "@/lib/accounts/registry";
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { accountSections, accountMetrics, onboardingItems } from "@/lib/accounts/registry";
+import { workspaceContext } from "@/lib/workspace/server";
 
 export default async function AccountsPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
