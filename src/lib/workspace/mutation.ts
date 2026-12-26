@@ -15,7 +15,7 @@ export async function workspaceMutation(
     form: Record<string, string>,
     response: NextResponse,
   ) => Promise<void>,
-  destination: "/workspace" | "/workspace/profile" | "/auth/select-organization",
+  destination: "/workspace" | "/workspace/profile" | "/workspace/crm/overview" | "/auth/select-organization",
 ) {
   try {
     authConfig();

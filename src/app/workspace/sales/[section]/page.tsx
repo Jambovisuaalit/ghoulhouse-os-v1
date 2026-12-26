@@ -6,6 +6,7 @@ import { salesSections, proposedStages, contactOutcomes } from "@/lib/sales/regi
 
 export default async function SalesPage({params}:{params:Promise<{section:string}>}){
  const {section}=await params;
+ if(section==="queue") redirect("/workspace/crm/queue");
  const current=salesSections.find(([id])=>id===section);
  if(!current) redirect("/404");
  const context=await workspaceContext().catch(()=>null);
