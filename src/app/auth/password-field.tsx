@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 
-export function PasswordField({ id, autoComplete, minLength = 1, disabled = false }: {
+export function PasswordField({
+  id,
+  autoComplete,
+  minLength = 1,
+  disabled = false,
+}: {
   id: string;
   autoComplete: "current-password" | "new-password";
   minLength?: number;
@@ -30,7 +35,15 @@ export function PasswordField({ id, autoComplete, minLength = 1, disabled = fals
         }}
         onInput={(event) => event.currentTarget.setCustomValidity("")}
       />
-      <button type="button" disabled={disabled} aria-controls={id} aria-pressed={visible} aria-label={`Näytä salasana: ${id === "confirm" ? "vahvistus" : "salasana"}`} className="min-h-12 shrink-0 rounded-md border border-[#817a72] px-3 text-sm" onClick={() => setVisible((value) => !value)}>
+      <button
+        type="button"
+        disabled={disabled}
+        aria-controls={id}
+        aria-pressed={visible}
+        aria-label={`Näytä salasana: ${id === "confirm" ? "vahvistus" : "salasana"}`}
+        className="min-h-12 shrink-0 rounded-md border border-[#817a72] px-3 text-sm"
+        onClick={() => setVisible((value) => !value)}
+      >
         {visible ? "Piilota" : "Näytä"}
       </button>
     </div>

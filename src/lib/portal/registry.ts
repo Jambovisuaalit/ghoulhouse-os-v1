@@ -1,2 +1,26 @@
-export const portalSections=[["","Yleiskatsaus"],["services","Omat palvelut"],["projects","Omat projektit"],["content","Sisältöjen esikatselu"],["approvals","Hyväksyntäkeskus"],["calendar","Sisältökalenteri"],["upload","Materiaalien lähettäminen"],["contracts","Omat sopimukset"],["reports","Asiakaskohtaiset raportit"],["support","Palvelupyynnöt"],["profile","Profiili ja asetukset"]] as const;
-export const portalFields:Record<string,readonly string[]>={"":["Toimintaasi odottavat asiat","Omat palvelut","Omat projektit","Seuraavat julkaisut"],services:["Palvelu","Sovittu sisältö","Toimitusjakso"],projects:["Projekti","Aikataulu","Hyväksytyt välitavoitteet"],content:["Materiaali","Julkaisuteksti","Versio","Suunniteltu julkaisupäivä"],approvals:["Materiaali","Julkaisuteksti","Versio","Suunniteltu julkaisupäivä"],calendar:["Suunnitellut julkaisut"],upload:["Kuvat","Videot","Dokumentit"],contracts:["Omat sopimukset","Voimassaolo"],reports:["Toimitukset","Kanavakohtaiset tulokset"],support:["Palvelupyynnöt","Vastaukset"],profile:["Yhteystiedot","Ilmoitusasetukset"]};
+export const portalSections = [
+  ["", "Yleiskatsaus"],
+  ["services", "Omat palvelut"],
+  ["projects", "Omat projektit"],
+  ["content", "Sisältöjen esikatselu"],
+  ["approvals", "Hyväksyntäkeskus"],
+  ["calendar", "Sisältökalenteri"],
+  ["upload", "Materiaalien lähettäminen"],
+  ["contracts", "Omat sopimukset"],
+  ["reports", "Asiakaskohtaiset raportit"],
+  ["support", "Palvelupyynnöt"],
+  ["profile", "Profiili ja asetukset"],
+] as const;
+export const portalFields: Record<string, readonly string[]> = {
+  "": ["Toimintaasi odottavat asiat", "Omat palvelut", "Omat projektit", "Seuraavat julkaisut"],
+  services: ["Palvelu", "Sovittu sisältö", "Toimitusjakso"],
+  projects: ["Projekti", "Aikataulu", "Hyväksytyt välitavoitteet"],
+  content: ["Materiaali", "Julkaisuteksti", "Versio", "Suunniteltu julkaisupäivä"],
+  approvals: ["Materiaali", "Julkaisuteksti", "Versio", "Suunniteltu julkaisupäivä"],
+  calendar: ["Suunnitellut julkaisut"],
+  upload: ["Kuvat", "Videot", "Dokumentit"],
+  contracts: ["Omat sopimukset", "Voimassaolo"],
+  reports: ["Toimitukset", "Kanavakohtaiset tulokset"],
+  support: ["Palvelupyynnöt", "Vastaukset"],
+  profile: ["Yhteystiedot", "Ilmoitusasetukset"],
+};

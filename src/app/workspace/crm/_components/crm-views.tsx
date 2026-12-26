@@ -135,20 +135,27 @@ export function CompanyCard({
   create,
   update,
   history,
+  contactReady,
+  canReview,
 }: {
   company: Company;
   contacts: Contact[];
   userId: string;
   create: boolean;
   update: boolean;
+  contactReady: boolean;
+  canReview: boolean;
   history: { id: string; kind: string; channel: string; note: string; occurred_at: string }[];
 }) {
   const mine = company.assigned_to === userId;
-  const eligible = company.status === "OK" && company.icp_score === 100;
+  const eligible = contactReady;
   return (
     <div className="space-y-5">
       <div className={panelClass}>
         <h2 className="text-xl font-semibold">{company.name}</h2>
+        <Link className="underline" href={`/workspace/crm/revenue?company=${company.id}`}>
+          Avaa tutkimus- ja hyväksyntätyötila
+        </Link>
         <dl className="grid gap-3 sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground text-sm">Y-tunnus</dt>
@@ -165,7 +172,7 @@ export function CompanyCard({
         </dl>
         <p>{company.status_evidence || "Kontaktointihistoria ja estolistat tarkistamatta."}</p>
         <p>
-          {eligible ? "ICP ja kontaktointikelpoisuus täyttyvät." : "Ei kontaktointikelpoinen."}{" "}
+          {eligible ? "Tarkista ajantasainen hyväksyntä tutkimustyötilasta." : "Ei kontaktointikelpoinen."}{" "}
           {mine ? "Omassa jonossasi." : ""}
         </p>
         <p>Seuraava toimenpide: {company.next_action || "Ei määritetty"}</p>
@@ -213,7 +220,7 @@ export function CompanyCard({
             </label>
             <Field label="Seuraava toimenpide" name="next_action" value={company.next_action} maxLength={500} />
           </ActionForm>
-          {company.status !== "ESTO" && (
+          {canReview && company.status !== "ESTO" && (
             <ActionForm company={company.id} action="review" label="Tallenna tarkistus">
               <h3 className="font-semibold">Kontaktointikelpoisuuden tarkistus</h3>
               <p className="text-muted-foreground text-sm">

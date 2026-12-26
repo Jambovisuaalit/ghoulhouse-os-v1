@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
+import { assetFields, assetSections } from "@/lib/assets/registry";
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { assetSections, assetFields } from "@/lib/assets/registry";
+import { workspaceContext } from "@/lib/workspace/server";
+
 import { UploadStaging } from "./upload";
 export default async function AssetsPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;

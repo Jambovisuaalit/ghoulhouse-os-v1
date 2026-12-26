@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { productionSections, workcardFields } from "@/lib/production/registry";
+import { workspaceContext } from "@/lib/workspace/server";
+
 import { ContentCalendar } from "./calendar";
 export default async function ProductionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;

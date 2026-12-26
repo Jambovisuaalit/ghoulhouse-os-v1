@@ -1,0 +1,114 @@
+name: Revenue Engine Database
+on:
+  push:
+    branches: [feat/revenue-engine-database-v1, feat/revenue-engine-integration-v1, feat/company-master-crm-ci-validation-v1]
+  pull_request:
+    paths:
+      - 'src/app/workspace/crm/**'
+      - 'src/lib/crm/**'
+      - 'tests/company/**'
+      - 'scripts/company-e2e.ts'
+      - 'playwright.company.config.ts'
+      - 'package.json'
+      - 'supabase/migrations/**'
+      - 'supabase/tests/revenue/**'
+      - 'supabase/migration-manifest.json'
+      - 'scripts/database-foundation.mjs'
+      - 'src/types/database.generated.ts'
+      - '.github/workflows/revenue-engine-database.yml'
+permissions:
+  contents: read
+jobs:
+  postgres17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_DB: gh_revenue_fixture
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gh_revenue_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Apply exact chain and validate upgrade on disposable PG17
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: gh_revenue_fixture
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 -c 'select version()'
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/postgres-auth-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226021432_gh_os_rbac_rls_foundation_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226021439_gh_os_database_foundation_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/database/foundation-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/eu/tenant-boundaries.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226040118_gh_os_production_crm_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226040419_gh_os_crm_intake_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/upgrade-fixture.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226041224_revenue_engine_database_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/revenue-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226083000_company_master_crm_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/company-master-test.sql
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:test
+      - run: npm run db:types:check
+      - run: node --test scripts/migration-manifest.test.mjs
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      HUSKY: 0
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+        if: success() || failure()
+      - run: npx --no-install tsc --noEmit
+        if: success() || failure()
+      - run: npm run test:auth
+        if: success() || failure()
+      - run: npm run test:company
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run test:e2e:company
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: company-crm-e2e-evidence
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
+
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { workspaceContext } from "@/lib/workspace/server";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { workspaceContext } from "@/lib/workspace/server";
 
 const sections = [
   ["overview", "Organisaation perustiedot"],
