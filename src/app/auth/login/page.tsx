@@ -1,8 +1,11 @@
+import Link from "next/link";
+
 import { assertInviteOnly } from "@/lib/auth/session";
 
 import { AuthSubmit } from "../submit";
 
 const messages: Record<string, string> = {
+  reset: "Salasana vaihdettiin. Kirjaudu sisään uudella salasanalla.",
   invalid: "Kirjautuminen tai kutsun vahvistaminen ei onnistunut. Tarkista tiedot tai pyydä uusi kutsu ylläpidolta.",
   session: "Kirjaudu sisään jatkaaksesi. Istunto voi olla vanhentunut tai käyttöoikeus puuttuu.",
   activated: "Salasana on asetettu. Kirjaudu sisään uudella salasanallasi.",
@@ -60,7 +63,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </div>
         <AuthSubmit disabled={!available}>Kirjaudu sisään</AuthSubmit>
       </form>
-      <p className="text-muted-foreground text-sm">Unohtunut salasana tai vanhentunut kutsu? Ota yhteys ylläpitoon.</p>
+      <Link className="block underline" href="/auth/forgot-password">
+        Unohtuiko salasana?
+      </Link>
+      <p className="text-muted-foreground text-sm">Vanhentunut kutsu? Pyydä uusi kutsu ylläpidolta.</p>
     </>
   );
 }

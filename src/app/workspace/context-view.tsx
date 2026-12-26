@@ -12,7 +12,7 @@ export function WorkspaceFailure() {
         <Link className="underline" href="/workspace">
           Yritä uudelleen
         </Link>
-        <Link className="underline" href="/auth/login">
+        <Link className="underline" href="/login">
           Kirjaudu sisään
         </Link>
       </div>

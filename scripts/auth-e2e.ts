@@ -37,7 +37,7 @@ async function main() {
     for (let attempt = 0; attempt < 60; attempt++) {
       if (server.exitCode !== null) throw new Error("Server did not start");
       try {
-        if ((await fetch("http://127.0.0.1:3100/auth/login")).ok) return;
+        if ((await fetch("http://127.0.0.1:3100/login")).ok) return;
       } catch {
         /* Wait for local server. */
       }

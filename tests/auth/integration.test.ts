@@ -4,6 +4,8 @@ import { GET as callback } from "../../src/app/auth/callback/route";
 import { POST as confirm } from "../../src/app/auth/confirm/route";
 import { POST as logout } from "../../src/app/auth/logout/route";
 import { POST as passwordUpdate } from "../../src/app/auth/password/route";
+import { POST as recover } from "../../src/app/auth/recover/route";
+import { POST as completeRecovery } from "../../src/app/auth/reset-password/complete/route";
 import { POST as login } from "../../src/app/auth/sign-in/route";
 import { activationSchema } from "../../src/lib/auth/forms";
 import { assertInviteOnly } from "../../src/lib/auth/session";
@@ -12,6 +14,7 @@ import { requestClient } from "../../src/lib/supabase/core";
 import { proxy } from "../../src/proxy";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import { after, before, test } from "node:test";
 
 let fixture: Awaited<ReturnType<typeof startAuthFixture>>;
@@ -38,7 +41,7 @@ test("valid invited password login issues private same-origin cookies", async ()
   const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
   const response = await login(post("/auth/sign-in", { email: data.email, password: data.password }));
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("location"), `${origin}/workspace`);
+  assert.equal(response.headers.get("location"), `${origin}/auth/select-organization`);
   assert.match(response.headers.get("cache-control") ?? "", /no-store/);
   assert.ok(response.cookies.getAll().some((cookie) => cookie.name.startsWith("gh-os-auth")));
 });
@@ -81,7 +84,7 @@ test("callback rejects redirect parameters and missing PKCE verifier", async () 
     "?access_token=invalid",
   ]) {
     const response = await callback(new NextRequest(`${origin}/auth/callback${query}`));
-    assert.equal(response.headers.get("location"), `${origin}/auth/login?status=invalid`);
+    assert.equal(response.headers.get("location"), `${origin}/login?status=invalid`);
     assert.equal(response.headers.get("referrer-policy"), "strict-origin");
   }
 });
@@ -90,7 +93,7 @@ test("invitation verification is one-use and uses only invite OTP type", async (
   await control({ reset: true });
   const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
   const first = await confirm(post("/auth/confirm", { token_hash: data.invite, type: "recovery" }));
-  assert.equal(first.headers.get("location"), `${origin}/auth/activate`);
+  assert.equal(first.headers.get("location"), `${origin}/auth/invite?activate=true`);
   const second = await confirm(post("/auth/confirm", { token_hash: data.invite }));
   assert.match(second.headers.get("location") ?? "", /status=invalid$/);
 });
@@ -127,7 +130,7 @@ test("PKCE callback exchanges code with stored verifier and removes it", async (
     headers: { cookie: `gh-os-auth-code-verifier=${encoded}` },
   });
   const response = await callback(request);
-  assert.equal(response.headers.get("location"), `${origin}/auth/activate`);
+  assert.equal(response.headers.get("location"), `${origin}/auth/invite?activate=true`);
   assert.ok(response.cookies.getAll().some((cookie) => cookie.name.startsWith("gh-os-auth") && cookie.value));
   assert.equal(response.cookies.get("gh-os-auth-code-verifier")?.value, "");
 });
@@ -153,7 +156,7 @@ test("oversized form is rejected even without a Content-Length header", async ()
 test("invalid refresh token is denied and all auth cookie chunks are cleared, not preference cookies", async () => {
   await control({ reset: true });
   const response = await proxy(
-    new NextRequest(`${origin}/workspace`, {
+    new NextRequest(`${origin}/auth/select-organization`, {
       headers: { cookie: "gh-os-auth.0=invalid; gh-os-auth.1=invalid; theme_mode=dark" },
     }),
   );
@@ -189,4 +192,67 @@ test("browser client factory can run during SSR without window or browser storag
   assert.equal(typeof window, "undefined");
   const client = browserClient();
   assert.equal(typeof client.auth.signInWithPassword, "function");
+});
+
+test("recovery request uses a generic redirect for existing, absent and invalid addresses", async () => {
+  await control({ reset: true });
+  const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+  for (const email of [data.email, "missing@example.invalid", "invalid"]) {
+    const result = await recover(post("/auth/recover", { email, next: "https://example.invalid" }));
+    assert.equal(result.status, 303);
+    assert.equal(result.headers.get("location"), `${origin}/auth/forgot-password?sent=true`);
+    assert.equal(result.cookies.getAll().length, 0);
+  }
+  const state = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+  assert.equal(state.lastRecoveryRedirect, `${origin}/auth/reset-password`);
+  await control({ unavailable: true });
+  const failed = await recover(post("/auth/recover", { email: data.email }));
+  assert.equal(failed.headers.get("location"), `${origin}/auth/forgot-password?sent=true`);
+  await control({ reset: true });
+});
+
+test("only a one-use recovery token can change password; no recovery cookies issued", async () => {
+  await control({ reset: true });
+  const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+  const password = randomBytes(24).toString("base64url");
+  for (const token of [data.invite, randomBytes(32).toString("hex"), ""]) {
+    const denied = await completeRecovery(
+      post("/auth/reset-password/complete", { token_hash: token, password, confirm: password }),
+    );
+    assert.equal(denied.headers.get("location"), `${origin}/login?status=invalid`);
+    assert.equal(
+      denied.cookies.getAll().some((c) => !!c.value),
+      false,
+    );
+  }
+  const good = await completeRecovery(
+    post("/auth/reset-password/complete", { token_hash: data.recovery, password, confirm: password }),
+  );
+  assert.equal(good.headers.get("location"), `${origin}/login?status=reset`);
+  assert.equal(
+    good.cookies.getAll().some((c) => !!c.value),
+    false,
+  );
+  const again = await completeRecovery(
+    post("/auth/reset-password/complete", { token_hash: data.recovery, password, confirm: password }),
+  );
+  assert.equal(again.headers.get("location"), `${origin}/login?status=invalid`);
+});
+
+test("recovery reset validates origin and matching password before consuming token", async () => {
+  await control({ reset: true });
+  const data = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+  const invalid = await completeRecovery(
+    post("/auth/reset-password/complete", {
+      token_hash: data.recovery,
+      password: "a".repeat(16),
+      confirm: "b".repeat(16),
+    }),
+  );
+  assert.equal(invalid.headers.get("location"), `${origin}/login?status=invalid`);
+  assert.equal((await fetch(`${fixture.url}/_fixture`).then((r) => r.json())).recoveryUsed, false);
+  assert.equal(
+    (await completeRecovery(post("/auth/reset-password/complete", {}, "https://example.invalid"))).status,
+    403,
+  );
 });

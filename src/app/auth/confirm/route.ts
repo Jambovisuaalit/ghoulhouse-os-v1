@@ -10,6 +10,6 @@ export async function POST(request: NextRequest) {
     await assertInviteOnly();
     const { error } = await client.auth.verifyOtp({ token_hash, type: "invite" });
     if (error || !(await verifiedIdentity(client))) throw new Error("Invalid invitation");
-    return "/auth/activate";
+    return "/auth/invite?activate=true";
   });
 }
