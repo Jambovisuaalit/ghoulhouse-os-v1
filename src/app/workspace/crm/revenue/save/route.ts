@@ -140,10 +140,31 @@ export async function POST(request: NextRequest) {
             .select("id")
             .single();
           break;
-        case "opportunity-update":
+        case "opportunity-update": {
+          const change = opportunityUpdate.parse(form);
+          const opportunity = await client
+            .from("sales_opportunities")
+            .select("id,stage_id,assigned_to")
+            .eq("organization_id", organization_id)
+            .eq("id", id.parse(form.opportunity_id))
+            .eq("prospect_id", id.parse(prospect_id))
+            .maybeSingle();
+          if (opportunity.error) throw new WorkspaceUnavailable();
+          if (!opportunity.data || opportunity.data.assigned_to !== context.userId) throw new WorkspaceDenied();
+          if (opportunity.data.stage_id !== change.stage_id) {
+            const edge = await client
+              .from("sales_stage_transitions")
+              .select("to_stage_id")
+              .eq("organization_id", organization_id)
+              .eq("from_stage_id", opportunity.data.stage_id)
+              .eq("to_stage_id", change.stage_id)
+              .maybeSingle();
+            if (edge.error) throw new WorkspaceUnavailable();
+            if (!edge.data) throw new Error("Stage transition not allowed");
+          }
           result = await client
             .from("sales_opportunities")
-            .update(opportunityUpdate.parse(form))
+            .update(change)
             .eq("organization_id", organization_id)
             .eq("prospect_id", id.parse(prospect_id))
             .eq("assigned_to", context.userId)
@@ -151,6 +172,7 @@ export async function POST(request: NextRequest) {
             .select("id")
             .single();
           break;
+        }
         case "task":
           result = await client
             .from("sales_tasks")

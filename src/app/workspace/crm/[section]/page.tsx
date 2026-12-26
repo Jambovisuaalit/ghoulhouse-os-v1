@@ -383,7 +383,7 @@ export default async function CrmPage({
         {crmSections
           .filter(([id]) => {
             if (create) return true;
-            return id !== "create" && id !== "import";
+            return id !== "create" && id !== "import" && id !== "contact-import";
           })
           .map(([id, label]) => (
             <Link
