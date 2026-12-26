@@ -434,3 +434,102 @@ test("approved contract draft permits only pending, idempotent handoff of own WO
     await f.close();
   }
 });
+
+test("activation preparation reports zero for absent records, never fabricates twenty prospects", async () => {
+  const { prepareActivationQueue } = await import("../../src/lib/crm/activation-readiness");
+  const result = prepareActivationQueue([], randomUUID(), new Date("2026-12-26T12:00:00Z"));
+  assert.equal(result.ready, false);
+  assert.equal(result.eligibleCount, 0);
+  assert.deepEqual(result.selectedRows, []);
+});
+
+test("activation evidence requires explicit valid proofs, correct revision, scope, owner and approval", async () => {
+  const { prepareActivationQueue } = await import("../../src/lib/crm/activation-readiness");
+  const org = randomUUID(),
+    reviewer = randomUUID();
+  const now = new Date("2026-12-26T12:00:00Z");
+  const proof = {
+    sourceRef: "synthetic-local-evidence",
+    checkedAt: "2026-12-26T10:00:00Z",
+    validUntil: "2026-12-27T12:00:00Z",
+    reviewerId: reviewer,
+  };
+  const record = {
+    organizationId: org,
+    companyId: randomUUID(),
+    businessId: "1234567-1",
+    industry: "remodeling",
+    uusimaa: true,
+    employees: 4,
+    typicalProjectOver3000: true,
+    decisionMakerIdentified: true,
+    contactDetailsVerified: true,
+    eligibility: "CLEAR",
+    companyRevision: 3,
+    approvalRevision: 3,
+    approvalDecision: "APPROVED",
+    ownerId: randomUUID(),
+    ownerActive: true,
+    ownerHasSalesPermission: true,
+    approverActive: true,
+    approverHasManagementPermission: true,
+    proofs: {
+      identity: proof,
+      icp: proof,
+      decisionMaker: proof,
+      contacts: proof,
+      history: proof,
+      suppression: proof,
+      approval: { ...proof, checkedAt: "2026-12-26T11:00:00Z" },
+    },
+  };
+  assert.equal(prepareActivationQueue([record], org, now).eligibleCount, 1);
+  const unique = Array.from({ length: 21 }, (_, index) => {
+    let digits = 1000000 + index;
+    while (true) {
+      const str = String(digits);
+      const rem = [7, 9, 10, 5, 8, 4, 2].reduce((sum, w, i) => sum + Number(str[i]) * w, 0) % 11;
+      if (rem !== 1) return { ...record, companyId: randomUUID(), businessId: `${str}-${rem === 0 ? 0 : 11 - rem}` };
+      digits += 100;
+    }
+  });
+  assert.equal(prepareActivationQueue(unique.slice(0, 19), org, now).ready, false);
+  const full = prepareActivationQueue(unique, org, now);
+  assert.equal(full.ready, true);
+  assert.equal(full.selectedRows.length, 20);
+  assert.equal(full.eligibleCount, 21);
+  assert.deepEqual(
+    full.selectedRows,
+    Array.from({ length: 20 }, (_, i) => i + 1),
+  );
+  assert.equal(JSON.stringify(full).includes("synthetic-local-evidence"), false);
+
+  for (const change of [
+    { organizationId: randomUUID() },
+    { industry: "other" },
+    { employees: 1 },
+    { employees: 11 },
+    { uusimaa: false },
+    { eligibility: "HOLD" },
+    { eligibility: "BLOCKED" },
+    { ownerActive: false },
+    { ownerHasSalesPermission: false },
+    { approverHasManagementPermission: false },
+    { approvalDecision: "UNKNOWN" },
+    { approvalRevision: 2 },
+    { contactDetailsVerified: false },
+    { decisionMakerIdentified: false },
+  ])
+    assert.equal(prepareActivationQueue([{ ...record, ...change }], org, now).eligibleCount, 0);
+  for (const key of Object.keys(record.proofs)) {
+    const proofs = { ...record.proofs, [key]: { ...proof, validUntil: "2026-12-26T12:00:00Z" } };
+    assert.equal(prepareActivationQueue([{ ...record, proofs }], org, now).eligibleCount, 0);
+  }
+  const future = { ...record, proofs: { ...record.proofs, history: { ...proof, checkedAt: "2026-12-26T11:30:00Z" } } };
+  assert.ok(prepareActivationQueue([future], org, now).blockedRows[0].issues.includes("STALE_APPROVAL"));
+  assert.equal(prepareActivationQueue([{ ...record, proofs: undefined }], org, now).eligibleCount, 0);
+  const duplicates = prepareActivationQueue([record, { ...record, companyId: randomUUID() }], org, now);
+  assert.equal(duplicates.eligibleCount, 0);
+  assert.equal(duplicates.blockedRows.length, 2);
+  assert.throws(() => prepareActivationQueue([], org, new Date("invalid")));
+});
