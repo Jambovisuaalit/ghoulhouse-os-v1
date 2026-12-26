@@ -6,9 +6,11 @@
   offers must reference the one approved active version **per organization and
   catalog code**. Old offers and their immutable snapshots remain linked to
   their original release. An identical request ID is a retry, not a new offer.
-- Growth Pilot uses canonical catalog and product code `growth-pilot`, one
-  positive-priced recurring product, monthly unit `kk` or `month`, one offer
-  line and at least three units (months). Known normalized aliases are rejected
+- Growth Pilot uses canonical catalog code `GROWTH_PILOT` and one
+  positive-priced product per version. The three-month bundle code
+  `GROWTH_PILOT_3KK` with unit `3 kk pilotti` requires at least one unit;
+  an explicitly approved future `GROWTH_PILOT_MONTHLY` with unit `kk` or
+  `month` requires at least three units. One line only. Known normalized aliases are rejected
   on release. No price, customer data or approval identity is seeded.
 - Only a user with the existing management write permission may release a
   catalog. The release and active pointer are atomic; activation is monotonic.

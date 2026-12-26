@@ -140,6 +140,11 @@ test("upgrade backfills latest approved catalog without rewriting releases, offe
         '[{"code":"test","name":"Synthetic","unit":"kpl","net_unit_cents":202,"tax_basis_points":2550}]'
       )::text,true);
       select public.gh_commercial_release('20000000-0000-4000-8000-000000000001',current_setting('test.upgrade.v2')::uuid);
+      select set_config('test.upgrade.bundle',public.gh_commercial_catalog(
+        '20000000-0000-4000-8000-000000000001','GROWTH_PILOT',1,'Synthetic bundle',
+        '[{"code":"GROWTH_PILOT_3KK","name":"Growth Pilot","unit":"3 kk pilotti","net_unit_cents":505,"tax_basis_points":2550}]'
+      )::text,true);
+      select public.gh_commercial_release('20000000-0000-4000-8000-000000000001',current_setting('test.upgrade.bundle')::uuid);
       commit;
     `);
     const snapshot = () =>
@@ -155,7 +160,10 @@ test("upgrade backfills latest approved catalog without rewriting releases, offe
     const active = await db.query(
       "select code,catalog_version from gh_private.commercial_active_catalogs order by code",
     );
-    assert.deepEqual(active.rows, [{ code: "test", catalog_version: 2 }]);
+    assert.deepEqual(active.rows, [
+      { code: "GROWTH_PILOT", catalog_version: 1 },
+      { code: "test", catalog_version: 2 },
+    ]);
     assert.deepEqual((await snapshot()).rows, before.rows);
   } finally {
     await db.close();

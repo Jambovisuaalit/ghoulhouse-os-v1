@@ -15,21 +15,21 @@ select set_config('request.jwt.claims','{"is_anonymous":false}',true);
 -- Synthetic product price only. The real commercial catalog remains unseeded.
 select set_config('test.org','20000000-0000-4000-8000-000000000001',true);
 select set_config('test.opp','70000000-0000-4000-8000-000000000001',true);
-select pg_temp.co_denied($s$select public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',1,'Test','[]')$s$,'42501','seller cannot create catalog');
+select pg_temp.co_denied($s$select public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',1,'Test','[]')$s$,'42501','seller cannot create catalog');
 
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-select set_config('test.v1',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',1,'Synthetic minimum 3 months','[{"code":"growth-pilot","name":"Growth Pilot","description":"Synthetic fixture","unit":"kk","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
-select set_config('test.v2',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',2,'Synthetic second version','[{"code":"growth-pilot","name":"Growth Pilot","unit":"kk","net_unit_cents":202,"tax_basis_points":2550}]')::text,true);
-select set_config('test.v3',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',3,'Synthetic third version','[{"code":"growth-pilot","name":"Growth Pilot","unit":"month","net_unit_cents":303,"tax_basis_points":2550}]')::text,true);
-select set_config('test.zero',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',4,'Invalid fixture','[{"code":"growth-pilot","name":"Growth Pilot","unit":"kk","net_unit_cents":0,"tax_basis_points":2550}]')::text,true);
-select set_config('test.alias',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',1,'Invalid alias','[{"code":"growth-pilot","name":"Growth Pilot","unit":"kk","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
-select set_config('test.badunit',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',5,'Invalid unit','[{"code":"growth-pilot","name":"Growth Pilot","unit":"kpl","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
+select set_config('test.v1',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',1,'Synthetic minimum 3 months','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","description":"Synthetic fixture","unit":"kk","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
+select set_config('test.v2',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',2,'Synthetic second version','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","unit":"kk","net_unit_cents":202,"tax_basis_points":2550}]')::text,true);
+select set_config('test.v3',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',3,'Synthetic third version','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","unit":"month","net_unit_cents":303,"tax_basis_points":2550}]')::text,true);
+select set_config('test.zero',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',4,'Invalid fixture','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","unit":"kk","net_unit_cents":0,"tax_basis_points":2550}]')::text,true);
+select set_config('test.alias',public.gh_commercial_catalog(current_setting('test.org')::uuid,'growth-pilot',1,'Invalid alias','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","unit":"kk","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
+select set_config('test.badunit',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',5,'Invalid unit','[{"code":"GROWTH_PILOT_MONTHLY","name":"Growth Pilot","unit":"kpl","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
 select set_config('test.othercode',public.gh_commercial_catalog(current_setting('test.org')::uuid,'other',1,'Invalid alias','[{"code":"other","name":"Growth Pilot","unit":"kk","net_unit_cents":101,"tax_basis_points":2550}]')::text,true);
 select set_config('test.p1',(select id::text from public.commercial_products where catalog_id=current_setting('test.v1')::uuid),true);
 select set_config('test.p3',(select id::text from public.commercial_products where catalog_id=current_setting('test.v3')::uuid),true);
 select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.zero')::uuid)$s$,'23514','zero price cannot be activated');
 select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.alias')::uuid)$s$,'23514','alias cannot create competing Growth Pilot price');
-select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.badunit')::uuid)$s$,'23514','non-monthly billing unit cannot be activated');
+select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.badunit')::uuid)$s$,'23514','invalid billing unit cannot be activated');
 select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.othercode')::uuid)$s$,'23514','Growth Pilot cannot be released under other code');
 select pg_temp.co_assert((select count(*)=0 from public.commercial_catalog_releases),'failed approval leaves no release');
 
@@ -58,8 +58,8 @@ select pg_temp.co_assert((select count(*)=2 from public.commercial_catalog_relea
 select pg_temp.co_assert((select snapshot::text=current_setting('test.snapshot') from public.commercial_offers where id=current_setting('test.o1')::uuid),'activation preserves historical snapshot byte-for-byte');
 select pg_temp.co_denied($s$update gh_private.commercial_active_catalogs set catalog_id=current_setting('test.v1')::uuid$s$,'42501','authenticated manager cannot modify active pointer directly');
 reset role;
-select pg_temp.co_assert((select count(*)=1 from gh_private.commercial_active_catalogs where organization_id=current_setting('test.org')::uuid and code='growth-pilot'),'one active catalog pointer');
-select pg_temp.co_assert((select catalog_version=3 and catalog_id=current_setting('test.v3')::uuid from gh_private.commercial_active_catalogs where organization_id=current_setting('test.org')::uuid and code='growth-pilot'),'newest approval wins');
+select pg_temp.co_assert((select count(*)=1 from gh_private.commercial_active_catalogs where organization_id=current_setting('test.org')::uuid and code='GROWTH_PILOT'),'one active catalog pointer');
+select pg_temp.co_assert((select catalog_version=3 and catalog_id=current_setting('test.v3')::uuid from gh_private.commercial_active_catalogs where organization_id=current_setting('test.org')::uuid and code='GROWTH_PILOT'),'newest approval wins');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select pg_temp.co_denied($s$select public.gh_commercial_offer(current_setting('test.org')::uuid,current_setting('test.opp')::uuid,current_setting('test.v1')::uuid,'Stale offer',jsonb_build_array(jsonb_build_object('product_id',current_setting('test.p1'),'quantity',3)),current_setting('test.o1')::uuid,gen_random_uuid())$s$,'23514','superseded catalog rejected for new offer');
@@ -71,6 +71,18 @@ select pg_temp.co_denied($s$update public.commercial_offers set snapshot='{}'$s$
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.v3')::uuid)$s$,'42501','foreign tenant cannot approve catalog');
 select pg_temp.co_denied($s$select public.gh_commercial_offer(current_setting('test.org')::uuid,current_setting('test.opp')::uuid,current_setting('test.v3')::uuid,'Foreign',jsonb_build_array(jsonb_build_object('product_id',current_setting('test.p3'),'quantity',3)),null,gen_random_uuid())$s$,'42501','foreign tenant cannot make offer');
+-- A three-month bundle is the existing catalog representation; one unit
+-- is a full minimum term and uses the approved bundle price without multiplying it again.
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select set_config('test.bundle',public.gh_commercial_catalog(current_setting('test.org')::uuid,'GROWTH_PILOT',6,'Synthetic bundle','[{"code":"GROWTH_PILOT_3KK","name":"Growth Pilot","unit":"3 kk pilotti","net_unit_cents":505,"tax_basis_points":2550}]')::text,true);
+select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.bundle')::uuid);
+select set_config('test.bundle_product',(select id::text from public.commercial_products where catalog_id=current_setting('test.bundle')::uuid),true);
+select pg_temp.co_assert((select count(*)=3 from public.commercial_catalog_releases),'bundle release is approved');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select pg_temp.co_denied($s$select public.gh_commercial_offer(current_setting('test.org')::uuid,current_setting('test.opp')::uuid,current_setting('test.bundle')::uuid,'Zero bundle',jsonb_build_array(jsonb_build_object('product_id',current_setting('test.bundle_product'),'quantity',0)),current_setting('test.o2')::uuid,gen_random_uuid())$s$,'23514','zero-month bundle rejected');
+select set_config('test.o3',public.gh_commercial_offer(current_setting('test.org')::uuid,current_setting('test.opp')::uuid,current_setting('test.bundle')::uuid,'One three-month bundle',jsonb_build_array(jsonb_build_object('product_id',current_setting('test.bundle_product'),'quantity',1)),current_setting('test.o2')::uuid,gen_random_uuid())::text,true);
+select pg_temp.co_assert((select net_cents=505 and tax_cents=129 and total_cents=634 and catalog_id=current_setting('test.bundle')::uuid from public.commercial_offers where id=current_setting('test.o3')::uuid),'one three-month bundle uses approved bundle price without re-multiplication');
+select pg_temp.co_assert((select snapshot::text=current_setting('test.snapshot') from public.commercial_offers where id=current_setting('test.o1')::uuid),'bundle activation preserves original offer snapshot');
 reset role;
 set local role anon;
 select pg_temp.co_denied($s$select public.gh_commercial_release(current_setting('test.org')::uuid,current_setting('test.v3')::uuid)$s$,'42501','anonymous cannot approve');

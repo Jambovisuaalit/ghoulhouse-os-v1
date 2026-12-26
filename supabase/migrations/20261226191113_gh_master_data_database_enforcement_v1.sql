@@ -18,8 +18,8 @@ create table gh_private.commercial_active_catalogs (
 alter table gh_private.commercial_active_catalogs enable row level security;
 revoke all on gh_private.commercial_active_catalogs from public,anon,authenticated,service_role;
 
--- Growth Pilot has a single canonical catalog and product code; its unit
--- is a month (kk or month). Drafts may be edited only by creating a new version.
+-- The existing canonical Growth Pilot catalog supports a three-month bundle
+-- or a distinct, explicitly approved monthly unit. Drafts are versioned.
 -- Release fails on aliases, zero price, wrong unit, or multiple products.
 -- Price and tax are explicitly supplied and approved in the existing catalog;
 -- this migration does not introduce a competing hard-coded commercial price.
@@ -33,17 +33,18 @@ begin
  if not exists(select 1 from public.commercial_products where organization_id=p_org and catalog_id=p_catalog) then
   raise exception 'Catalog product required' using errcode='23514';
  end if;
- if regexp_replace(lower(cat.code),'[^a-z0-9]','','g')='growthpilot'
+ if regexp_replace(lower(cat.code),'[^a-z0-9]','','g') like 'growthpilot%'
  or exists(select 1 from public.commercial_products p
   where p.organization_id=p_org and p.catalog_id=p_catalog and
-   (regexp_replace(lower(p.code),'[^a-z0-9]','','g')='growthpilot'
-    or regexp_replace(lower(p.name),'[^a-z0-9]','','g')='growthpilot')) then
-  if cat.code<>'growth-pilot'
+   (regexp_replace(lower(p.code),'[^a-z0-9]','','g') like 'growthpilot%'
+    or regexp_replace(lower(p.name),'[^a-z0-9]','','g') like 'growthpilot%')) then
+  if cat.code<>'GROWTH_PILOT'
     or (select count(*) from public.commercial_products p where p.organization_id=p_org and p.catalog_id=p_catalog)<>1
     or not exists(select 1 from public.commercial_products p
-      where p.organization_id=p_org and p.catalog_id=p_catalog and p.code='growth-pilot'
-       and lower(btrim(p.unit)) in ('kk','month') and p.net_unit_cents>0) then
-   raise exception 'Invalid Growth Pilot catalog or monthly product' using errcode='23514';
+      where p.organization_id=p_org and p.catalog_id=p_catalog and p.net_unit_cents>0
+       and ((p.code='GROWTH_PILOT_3KK' and lower(btrim(p.unit))='3 kk pilotti')
+         or (p.code='GROWTH_PILOT_MONTHLY' and lower(btrim(p.unit)) in ('kk','month')))) then
+   raise exception 'Invalid Growth Pilot catalog or billing product' using errcode='23514';
   end if;
  end if;
 end $$;
@@ -119,13 +120,16 @@ begin
  if not found then raise exception 'Active catalog required' using errcode='23514';end if;
  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) not between 1 and 50 or octet_length(p_lines::text)>20000 then raise exception 'Invalid lines' using errcode='23514';end if;
  for item in select value from jsonb_array_elements(p_lines) loop
-  if (item->>'quantity') !~ '^[0-9]{1,4}$' then raise exception 'Integer quantity required' using errcode='23514';end if;
+  if coalesce(item->>'quantity','') !~ '^[0-9]{1,4}$' then raise exception 'Integer quantity required' using errcode='23514';end if;
   qty:=(item->>'quantity')::integer;
   if qty not between 1 and 9999 then raise exception 'Invalid quantity' using errcode='23514';end if;
   select * into product from public.commercial_products where organization_id=p_org and catalog_id=p_catalog and id=(item->>'product_id')::uuid;
   if not found then raise exception 'Catalog product required' using errcode='23514';end if;
-  if cat.code='growth-pilot' and (product.code<>'growth-pilot' or qty<3 or jsonb_array_length(p_lines)<>1) then
-   raise exception 'Growth Pilot requires one monthly line of at least three months' using errcode='23514';
+  if cat.code='GROWTH_PILOT' and
+   (jsonb_array_length(p_lines)<>1 or
+    not ((product.code='GROWTH_PILOT_3KK' and lower(btrim(product.unit))='3 kk pilotti' and qty>=1)
+      or (product.code='GROWTH_PILOT_MONTHLY' and lower(btrim(product.unit)) in ('kk','month') and qty>=3))) then
+   raise exception 'Growth Pilot requires a single line of at least three months' using errcode='23514';
   end if;
   line_net:=product.net_unit_cents*qty;
   -- Explicit version-1 policy: per-line nonnegative half-up tax rounding in cents.
