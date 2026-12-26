@@ -71,7 +71,7 @@ test("unsupported PDF characters fail closed, not silently rewritten", async () 
   doc.snapshot.terms = "Ei tuettu emoji 😀";
   await assert.rejects(commercialPdf(doc, false));
 });
-test("actual seven-version SQL persistence, version approval and immutable contract snapshot", async () => {
+test("actual migration-chain SQL persistence, version approval and immutable contract snapshot", async () => {
   const db = new PGlite();
   try {
     await db.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
@@ -107,6 +107,64 @@ test("actual seven-version SQL persistence, version approval and immutable contr
       before,
       "Commercial test transaction must leave every public table and audit record unchanged",
     );
+  } finally {
+    await db.close();
+  }
+});
+
+test("upgrade backfills latest approved catalog without rewriting releases, offers or contracts", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
+    const migrations = (await readdir("supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
+    const enforcement = migrations.find((f) => f.includes("_gh_master_data_database_enforcement_v1"));
+    assert.ok(enforcement);
+    for (const file of migrations) {
+      if (file === enforcement) break;
+      if (file.includes("revenue_engine_database")) {
+        await db.exec(await readFile("supabase/tests/revenue/upgrade-fixture.sql", "utf8"));
+      }
+      await db.exec(await readFile(`supabase/migrations/${file}`, "utf8"));
+    }
+    const acceptance = await readFile("supabase/tests/commercial/acceptance.sql", "utf8");
+    // Commit synthetic legacy documents only to this disposable memory DB to
+    // verify the migration with actual existing offer/approval/contract rows.
+    assert.match(acceptance, /rollback;\s*$/);
+    await db.exec(acceptance.replace(/rollback;\s*$/, "commit;"));
+    await db.exec(`
+      begin;
+      set local role authenticated;
+      select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+      select set_config('test.upgrade.v2',public.gh_commercial_catalog(
+        '20000000-0000-4000-8000-000000000001','test',2,'Synthetic second version',
+        '[{"code":"test","name":"Synthetic","unit":"kpl","net_unit_cents":202,"tax_basis_points":2550}]'
+      )::text,true);
+      select public.gh_commercial_release('20000000-0000-4000-8000-000000000001',current_setting('test.upgrade.v2')::uuid);
+      select set_config('test.upgrade.bundle',public.gh_commercial_catalog(
+        '20000000-0000-4000-8000-000000000001','GROWTH_PILOT',1,'Synthetic bundle',
+        '[{"code":"GROWTH_PILOT_3KK","name":"Growth Pilot","unit":"3 kk pilotti","net_unit_cents":505,"tax_basis_points":2550}]'
+      )::text,true);
+      select public.gh_commercial_release('20000000-0000-4000-8000-000000000001',current_setting('test.upgrade.bundle')::uuid);
+      commit;
+    `);
+    const snapshot = () =>
+      db.query(`
+      select
+        (select jsonb_agg(to_jsonb(o) order by o.id) from public.commercial_offers o) as offers,
+        (select jsonb_agg(to_jsonb(r) order by r.catalog_id) from public.commercial_catalog_releases r) as releases,
+        (select jsonb_agg(to_jsonb(a) order by a.offer_id) from public.commercial_offer_approvals a) as approvals,
+        (select jsonb_agg(to_jsonb(c) order by c.id) from public.commercial_contract_drafts c) as contracts
+    `);
+    const before = await snapshot();
+    await db.exec(await readFile(`supabase/migrations/${enforcement}`, "utf8"));
+    const active = await db.query(
+      "select code,catalog_version from gh_private.commercial_active_catalogs order by code",
+    );
+    assert.deepEqual(active.rows, [
+      { code: "GROWTH_PILOT", catalog_version: 1 },
+      { code: "test", catalog_version: 2 },
+    ]);
+    assert.deepEqual((await snapshot()).rows, before.rows);
   } finally {
     await db.close();
   }
