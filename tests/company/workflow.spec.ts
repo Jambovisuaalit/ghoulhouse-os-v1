@@ -34,6 +34,24 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(
     page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
   ).toBeVisible();
+  await page.goto("/workspace/crm/contact-import");
+  await page.getByLabel("Aineiston nimi", { exact: false }).fill("Synthetic contact import");
+  await page
+    .getByLabel("CSV-sisältö", { exact: true })
+    .fill(
+      "business_id;name;title;email;phone\n23456780;Tuotu synteettinen henkilö;Ostaja;contact@example.invalid;+35840123456",
+    );
+  await page.getByRole("button", { name: "Tee kuivaharjoittelu", exact: true }).click();
+  await expect(page.getByText("Kuivaharjoittelu valmis — ei tuotu", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Vahvista kontaktituonti", exact: true }).click();
+  await expect(page.getByText("Tuonti vahvistettu", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Vahvista kontaktituonti", exact: true })).toHaveCount(0);
+  await page.goto("/workspace/crm/contacts");
+  await expect(
+    page.getByRole("link", { name: "Tuotu synteettinen henkilö · Uusi pysyvä yritys", exact: true }),
+  ).toBeVisible();
+
   await page.goto("/workspace/crm/companies?q=23456780&state=" + encodeURIComponent("EPÄSELVÄ"));
   await expect(page.getByRole("link", { name: "Uusi pysyvä yritys", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
@@ -53,6 +71,14 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await prospectForm.getByRole("button", { name: "Tallenna", exact: true }).click();
   const selected = new URL(page.url()).searchParams.get("id");
   expect(selected).toBeTruthy();
+  await page.goto("/workspace/crm/operations");
+  const stageForm = () => page.locator(`form:has(input[name="prospect_id"][value="${selected}"])`);
+  await stageForm().getByLabel("Seuraava tutkimusvaihe", { exact: true }).selectOption("RESEARCH");
+  await stageForm().getByRole("button", { name: "Tallenna vaihe", exact: true }).click();
+  await stageForm().getByLabel("Seuraava tutkimusvaihe", { exact: true }).selectOption("QUALIFICATION");
+  await stageForm().getByRole("button", { name: "Tallenna vaihe", exact: true }).click();
+  await page.goto("/workspace/crm/revenue?id=" + selected);
+
   const formNames: Record<string, string> = {
     research: "Tutkimuslähde",
     verification: "Kriteerin varmennus",
@@ -79,10 +105,58 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await form("review").getByLabel("Päätös").selectOption("OK");
   await form("review").getByLabel("Perustelu").fill("Valtuutettu testihyväksyntä");
   await form("review").getByRole("button").click();
+  await page.goto("/workspace/crm/operations");
+  await stageForm().getByLabel("Seuraava tutkimusvaihe", { exact: true }).selectOption("APPROVED");
+  await stageForm().getByRole("button", { name: "Tallenna vaihe", exact: true }).click();
+  await page.goto("/workspace/crm/revenue?id=" + selected);
+
   await form("opportunity").getByLabel("Nimi", { exact: true }).fill("Testimahdollisuus");
   await form("opportunity").getByLabel("Seuraava toimenpide").fill("Varmista sovittu yhteydenotto");
   await form("opportunity").getByRole("button").click();
   await expect(page.getByRole("heading", { name: "Testimahdollisuus" })).toBeVisible();
+  await page.goto("/workspace/crm/sales-record");
+  await page.getByLabel("Oma myyntimahdollisuus", { exact: true }).selectOption({ label: "Testimahdollisuus" });
+  await page.getByRole("button", { name: "Avaa", exact: true }).click();
+  for (const label of ["Nykytilanne", "Tarve", "Budjetti", "Päätöksentekijä", "Aikataulu"])
+    await page.getByLabel(label, { exact: true }).fill("Synthetic recorded discovery");
+  await page.getByRole("button", { name: "Tallenna tarvekartoitus", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Kirjaus tallennettiin." })).toBeVisible();
+  const recordedUrl = page.url();
+  for (const path of [
+    recordedUrl,
+    "http://127.0.0.1:3100/workspace/crm/operations",
+    "http://127.0.0.1:3100/workspace/crm/contact-import",
+  ]) {
+    for (const [width, height] of [
+      [1280, 800],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height });
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate((value) => localStorage.setItem("gh-os-theme", value), theme);
+        await page.goto(path);
+        await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+        const issues = await page.evaluate(async () => {
+          const axe = (
+            window as unknown as { axe: { run(options: unknown): Promise<{ violations: { id: string }[] }> } }
+          ).axe;
+          return (
+            await axe.run({ runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } })
+          ).violations.map((v) => v.id);
+        });
+        expect(issues).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.screenshot({
+          path: info.outputPath(`${new URL(path).pathname.split("/").at(-1)}-${width}-${theme}.png`),
+          fullPage: true,
+        });
+      }
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto("/workspace/crm/revenue?id=" + selected);
+
   await form("task").getByLabel("Tehtävä", { exact: true }).fill("Testitehtävä");
   await form("task").getByRole("button").click();
   await page.reload();

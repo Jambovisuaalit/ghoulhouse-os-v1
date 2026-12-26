@@ -14,6 +14,7 @@ export const taskRow = z.object({
 export const stageRow = z.object({
   id: z.uuid(),
   label: z.string(),
+  code: z.string().optional(),
   position: z.number().int(),
   outcome: z.enum(["open", "won", "lost"]),
 });

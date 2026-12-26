@@ -4,17 +4,29 @@ import type { LocalDataHandler } from "../auth/fixture";
 import { readdir, readFile } from "node:fs/promises";
 
 // SQL-backed REST subset ONLY for loopback tests. Not a PostgREST replacement or app code.
-export async function companyDatabase() {
+export async function companyDatabase(order: "chronological" | "production-first" = "chronological") {
   const db = new PGlite();
   await db.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
-  for (const name of (await readdir("supabase/migrations")).filter((n) => n.endsWith(".sql")).sort())
-    await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
+  const migrations = (await readdir("supabase/migrations")).filter((n) => n.endsWith(".sql")).sort();
+  const master = migrations.find((n) => n.includes("_gh_master_data_database_enforcement_v1"));
+  if (!master) throw new Error("Production master-data migration required");
+  const chain =
+    order === "production-first"
+      ? [...migrations.slice(0, 7), master, ...migrations.slice(7).filter((n) => n !== master)]
+      : migrations;
+  for (const name of chain) await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
   let seeded = false;
   const tables = new Set([
     "crm_companies",
     "crm_contactable_companies",
     "crm_noncontactable_companies",
     "crm_contacts",
+    "crm_contact_imports",
+    "crm_sales_records",
+    "commercial_evidence_sources",
+    "commercial_evidence_events",
+    "commercial_handoffs",
+    "crm_contact_import_events",
     "crm_contact_history",
     "crm_import_reports",
     "prospects",
@@ -88,6 +100,12 @@ export async function companyDatabase() {
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_contact_import_preview": ["p_org", "p_request", "p_source", "p_rows"],
+              "rpc/gh_contact_import_commit": ["p_org", "p_import"],
+              "rpc/gh_prospect_stage": ["p_org", "p_prospect", "p_stage"],
+              "rpc/gh_sales_record": ["p_org", "p_opportunity", "p_kind", "p_payload"],
+              "rpc/gh_commercial_gate": ["p_org", "p_opportunity", "p_phase"],
+              "rpc/gh_commercial_evidence_event": ["p_org", "p_source", "p_event", "p_reason"],
               "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
               "rpc/gh_commercial_release": ["p_org", "p_catalog"],
               "rpc/gh_commercial_offer": [

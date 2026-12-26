@@ -104,6 +104,7 @@ export function permittedRoutes(permissions: readonly Permission[]) {
   return workspaceRoutes.filter((route) => !("permission" in route) || permissions.includes(route.permission));
 }
 export function routeTitle(pathname: string) {
+  if (pathname === "/workspace/commercial/evidence") return "Kaupallinen näyttö";
   if (pathname === "/workspace/profile") return "Oma profiili";
   if (pathname === "/workspace/search") return "Haku";
   if (pathname === "/workspace/crm/create") return "Uusi yritys";
