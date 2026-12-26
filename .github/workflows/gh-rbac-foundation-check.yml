@@ -4,7 +4,7 @@ on:
     branches: [feat/rbac-rls-foundation-v1]
   pull_request:
     paths:
-      - 'supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql'
+      - 'supabase/migrations/20261226021432_gh_os_rbac_rls_foundation_v1.sql'
       - 'supabase/tests/rbac/**'
       - 'src/lib/auth/authorization*'
       - '.github/workflows/gh-rbac-foundation-check.yml'
@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/postgres-auth-fixture.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226021432_gh_os_rbac_rls_foundation_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
       - name: Server guard tests
         run: node --experimental-strip-types --test supabase/tests/rbac/authorization.test.mjs

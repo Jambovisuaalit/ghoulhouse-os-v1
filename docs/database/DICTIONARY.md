@@ -1,6 +1,6 @@
 # Tietosanasto – ehdokasskeema, ei live-inventaario
 
-Lähde: RLS-migraatio `20261225225813` ja tekninen lisämigraatio `20261226004501`. Kaikki ajat ovat `timestamptz`. Ellei erikseen mainita, sarake on NOT NULL. PostgreSQL tallentaa ajanhetken; näyttöaikavyöhyke ratkaistaan käyttöliittymässä. Tunnisteisiin ei sisälly henkilötietoa.
+Lähde: RLS-migraatio `20261226021432` ja tekninen lisämigraatio `20261226021439`. Kaikki ajat ovat `timestamptz`. Ellei erikseen mainita, sarake on NOT NULL. PostgreSQL tallentaa ajanhetken; näyttöaikavyöhyke ratkaistaan käyttöliittymässä. Tunnisteisiin ei sisälly henkilötietoa.
 
 ER-kuva: [Mermaid-lähde](ER.mmd). Kuvassa `PK`-merkintä useassa sarakkeessa tarkoittaa yhtä yhdistelmäavainta, ei erillisiä yksilöllisiä avaimia.
 
