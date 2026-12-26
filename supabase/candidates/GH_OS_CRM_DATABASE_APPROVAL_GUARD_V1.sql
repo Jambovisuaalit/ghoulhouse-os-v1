@@ -7,7 +7,7 @@ begin
       raise exception 'Management approval required' using errcode = '42501';
     end if;
   elsif new.status is distinct from old.status or new.status_evidence is distinct from old.status_evidence then
-    if new.status <> 'ESTO' and not coalesce(gh_private.has_permission(new.organization_id, 'management.write'), false) then
+    if new.status = 'OK' and not coalesce(gh_private.has_permission(new.organization_id, 'management.write'), false) then
       raise exception 'Management approval required' using errcode = '42501';
     end if;
   end if;
