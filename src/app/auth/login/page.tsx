@@ -3,6 +3,7 @@ import Link from "next/link";
 import { assertInviteOnly } from "@/lib/auth/session";
 
 import { AuthSubmit } from "../submit";
+import { PasswordField } from "../password-field";
 
 const messages: Record<string, string> = {
   reset: "Salasana vaihdettiin. Kirjaudu sisään uudella salasanalla.",
@@ -50,16 +51,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <label htmlFor="password" className="block text-sm font-medium">
             Salasana
           </label>
-          <input
-            className="bg-background min-h-11 w-full rounded-md border px-3 focus-visible:outline-2"
-            autoComplete="current-password"
-            id="password"
-            name="password"
-            type="password"
-            maxLength={128}
-            required
-            disabled={!available}
-          />
+          <PasswordField id="password" autoComplete="current-password" disabled={!available} />
         </div>
         <AuthSubmit disabled={!available}>Kirjaudu sisään</AuthSubmit>
       </form>
