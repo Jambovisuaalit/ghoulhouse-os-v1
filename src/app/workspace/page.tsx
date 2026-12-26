@@ -12,6 +12,7 @@ export default async function WorkspacePage() {
   const dashboards = await allowedDashboards().catch(() => []);
   const crmAllowed = await requirePermission(context.client, context.active.id, "sales.read").then(()=>true,()=>false);
   const accountsAllowed = await requirePermission(context.client, context.active.id, "accounts.read").then(()=>true,()=>false);
+  const projectsAllowed = await requirePermission(context.client, context.active.id, "production.read").then(()=>true,()=>false);
   return (
     <>
       <Breadcrumb />
@@ -25,6 +26,7 @@ export default async function WorkspacePage() {
       {crmAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/sales/overview">Myynnin työtila</Link>}
       {crmAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/commercial/catalog">Kaupallinen järjestelmä</Link>}
       {accountsAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/accounts/overview">Asiakkuudet</Link>}
+      {projectsAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/projects/overview">Projektinhallinta</Link>}
       <section aria-label="Käytettävissä olevat dashboardit" className="grid gap-3 sm:grid-cols-2">
         {dashboards.map((dashboard) => <Link key={dashboard.id} href={`/workspace/dashboard/${dashboard.id}`} className="bg-card min-h-11 rounded-lg border p-4 font-medium underline">{dashboard.title}</Link>)}
         {!dashboards.length && <p>Dashboardien käyttöoikeuksia ei voitu varmentaa.</p>}
