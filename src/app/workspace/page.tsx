@@ -15,6 +15,9 @@ export default async function WorkspacePage() {
   const projectsAllowed = await requirePermission(context.client, context.active.id, "production.read").then(()=>true,()=>false);
   const financeAllowed = await requirePermission(context.client, context.active.id, "finance.read").then(()=>true,()=>false);
   const hrAllowed = await requirePermission(context.client, context.active.id, "hr.read").then(()=>true,()=>false);
+  const managementAllowed = await requirePermission(context.client, context.active.id, "management.read").then(()=>true,()=>false);
+  const technicalAllowed = await requirePermission(context.client, context.active.id, "technical.read").then(()=>true,()=>false);
+  const reportStart = managementAllowed?"ceo":crmAllowed?"sales":accountsAllowed?"accounts":projectsAllowed?"production":financeAllowed?"finance":null;
   return (
     <>
       <Breadcrumb />
@@ -34,6 +37,8 @@ export default async function WorkspacePage() {
       {financeAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/finance/overview">Taloushallinto</Link>}
       {hrAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/hr/overview">Henkilöstöhallinto</Link>}
       <Link className="inline-flex min-h-11 items-center underline" href="/workspace/academy/overview">GhoulHouse Academy</Link>
+      {reportStart && <Link className="inline-flex min-h-11 items-center underline" href={`/workspace/reports/${reportStart}`}>Raportointikeskus</Link>}
+      {technicalAllowed && <Link className="inline-flex min-h-11 items-center underline" href="/workspace/admin/health">Järjestelmänhallinta</Link>}
       <section aria-label="Käytettävissä olevat dashboardit" className="grid gap-3 sm:grid-cols-2">
         {dashboards.map((dashboard) => <Link key={dashboard.id} href={`/workspace/dashboard/${dashboard.id}`} className="bg-card min-h-11 rounded-lg border p-4 font-medium underline">{dashboard.title}</Link>)}
         {!dashboards.length && <p>Dashboardien käyttöoikeuksia ei voitu varmentaa.</p>}
