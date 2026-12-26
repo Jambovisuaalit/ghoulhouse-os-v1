@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export function Panel({ children, id }: { children: ReactNode; id?: string }) {
   return (
-    <section className="gh-panel scroll-mt-4" id={id}>
+    <section className="gh-panel" id={id} tabIndex={id ? -1 : undefined}>
       {children}
     </section>
   );

@@ -40,6 +40,9 @@
   background: #333333;
 }
 .gh-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   min-height: 64px;
   display: flex;
   align-items: center;
@@ -64,6 +67,7 @@
   font-weight: 700;
 }
 .gh-panel {
+  scroll-margin-top: 80px;
   background: var(--gh-surface);
   border: 1px solid var(--gh-border);
   border-radius: 8px;
@@ -107,6 +111,7 @@
   .gh-shell {
     display: grid;
     grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-rows: 64px 1fr;
   }
 }
 
@@ -135,6 +140,11 @@
   font-size: 12px;
 }
 @media (max-width: 1023px) {
+  .gh-sidebar {
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .gh-shell[data-mobile-open="false"] .gh-sidebar {
     display: none;
   }
@@ -143,6 +153,18 @@
   }
 }
 @media (min-width: 1024px) {
+  .gh-topbar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .gh-sidebar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  #gh-main {
+    grid-column: 2;
+    grid-row: 2;
+  }
   .gh-desktop-toggle {
     display: inline-flex;
   }
@@ -179,4 +201,13 @@
 }
 .gh-skip:focus {
   transform: none;
+}
+
+/* Current target is distinct from hover and remains identifiable without color alone. */
+.gh-nav-link[aria-current="location"] {
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

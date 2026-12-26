@@ -5,21 +5,39 @@ import { useSyncExternalStore } from "react";
 const key = "gh-os-theme";
 const event = "gh-theme-change";
 
-function subscribe(callback: () => void) {
-  window.addEventListener(event, callback);
-  window.addEventListener("storage", callback);
-  return () => {
-    window.removeEventListener(event, callback);
-    window.removeEventListener("storage", callback);
-  };
+function getTheme() {
+  // The rendered theme is authoritative even when browser storage is blocked/full.
+  return document.documentElement.dataset.ghTheme === "dark";
 }
 
-function getTheme() {
-  try {
-    return localStorage.getItem(key) === "dark";
-  } catch {
-    return document.documentElement.dataset.ghTheme === "dark";
+function subscribe(callback: () => void) {
+  function synchronize() {
+    try {
+      document.documentElement.dataset.ghTheme = localStorage.getItem(key) === "dark" ? "dark" : "light";
+    } catch {
+      // Keep the current page's theme when storage is unavailable.
+    }
+    callback();
   }
+  function handleStorage(change: StorageEvent) {
+    if (change.key !== key && change.key !== null) return;
+    // Ignore sessionStorage events; access to localStorage itself may be blocked.
+    try {
+      if (change.storageArea !== window.localStorage) return;
+    } catch {
+      return;
+    }
+    synchronize();
+  }
+  synchronize();
+  window.addEventListener(event, callback);
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener("pageshow", synchronize);
+  return () => {
+    window.removeEventListener(event, callback);
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener("pageshow", synchronize);
+  };
 }
 
 export function ThemeToggle() {
