@@ -23,6 +23,7 @@ export async function companyDatabase() {
     "prospect_reviews",
     "sales_opportunities",
     "sales_pipeline_stages",
+    "sales_stage_transitions",
     "sales_tasks",
     "company_events",
     "crm_active_opportunities",
@@ -123,6 +124,14 @@ export async function companyDatabase() {
           const filters: string[] = [];
           for (const [key, val] of url.searchParams) {
             if (["select", "order", "offset", "limit"].includes(key)) continue;
+            if (val.startsWith("in.(") && val.endsWith(")")) {
+              const members = val
+                .slice(4, -1)
+                .split(",")
+                .map((v) => v.replace(/^"|"$/g, ""));
+              filters.push(`${ident(key)} in (${members.map(bind).join(",")})`);
+              continue;
+            }
             const match = /^(eq|neq|is|ilike)\.(.*)$/.exec(val);
             if (!match) continue;
             const op = { eq: "=", neq: "<>", is: "is", ilike: "ilike" }[match[1] as "eq"];

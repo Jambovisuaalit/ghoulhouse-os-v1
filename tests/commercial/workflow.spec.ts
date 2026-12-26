@@ -37,19 +37,13 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
   await catalog
     .getByLabel("Versioon lukittavat ehdot")
     .fill("Synteettiset hyväksytyt testiehdot. Ei tuotantohinnasto.");
-  await catalog.getByLabel("Tuotteet ja hinnat (JSON)", { exact: true }).fill(
-    JSON.stringify([
-      {
-        code: "SYN",
-        name: "Testipalvelu",
-        description: "Synteettinen palvelu",
-        unit: "kpl",
-        net_unit_cents: 101,
-        tax_basis_points: 2550,
-      },
-    ]),
-  );
-  await catalog.getByRole("button").click();
+  await catalog.getByLabel("Tuotekoodi", { exact: true }).fill("SYN");
+  await catalog.getByLabel("Palvelun nimi", { exact: true }).fill("Testipalvelu");
+  await catalog.getByLabel("Palvelun kuvaus", { exact: true }).fill("Synteettinen palvelu");
+  await catalog.getByLabel("Laskutusyksikkö", { exact: true }).fill("kpl");
+  await catalog.getByLabel("Veroton yksikköhinta (€)", { exact: true }).fill("1.01");
+  await catalog.getByLabel("ALV (%)", { exact: true }).fill("25.50");
+  await catalog.getByRole("button", { name: "Tallenna uusi katalogiversio", exact: true }).click();
   await page.goto("/workspace/commercial/catalog");
   const productText = await page.getByText(/tuotetunniste/).textContent();
   const id = productText?.match(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/)?.[0];
@@ -58,12 +52,12 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
   await page.goto("/workspace/commercial/generator");
   const offer = page.getByRole("form", { name: "Tallenna tarjousversio" });
   await offer.getByLabel("Oma hyväksytty myyntimahdollisuus").selectOption({ label: "Kaupallinen testimahdollisuus" });
-  await offer.getByLabel("Julkaistu katalogi ja hinnasto").selectOption({ label: "synthetic / 1" });
   await offer.getByLabel("Tarjouksen nimi").fill("Synteettinen tarjous");
-  await offer
-    .getByLabel("Tarjousrivit (JSON)", { exact: true })
-    .fill(JSON.stringify([{ product_id: id, quantity: 3, net_unit_cents: 0 }]));
-  await offer.getByRole("button").click();
+  await offer.getByRole("button", { name: "Seuraava", exact: true }).click();
+  await offer.getByLabel("Julkaistu katalogi ja hinnasto").selectOption({ label: "synthetic / 1" });
+  await offer.getByLabel("Testipalvelu – määrä (kpl)", { exact: true }).fill("3");
+  for (let step = 0; step < 4; step++) await offer.getByRole("button", { name: "Seuraava", exact: true }).click();
+  await offer.getByRole("button", { name: "Tallenna tarjousversio", exact: true }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Synteettinen tarjous / versio 1" })).toBeVisible();
   await expect(page.getByText(/3,80/)).toBeVisible();

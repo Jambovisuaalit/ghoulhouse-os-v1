@@ -8,6 +8,7 @@ export default defineConfig({
     "contract.spec.ts",
     "frontend-final.spec.ts",
     "reauthentication.spec.ts",
+    "workspace-shell.spec.ts",
   ],
   fullyParallel: false,
   workers: 1,

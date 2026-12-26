@@ -1,0 +1,39 @@
+# GhoulHouse OS — yhtenäinen operatiivinen käyttöliittymä V1
+
+26.12.2026. Pohja PR #23, `b4745611d344ebbac99acc396f32a2e3ae157ac8`.
+Toteutus nykyisessä sovelluksessa, ei uutta järjestelmää tai tietokantaa. Tuotantoon ei julkaistu eikä migraatioita ajettu. Tämä kuvaa toteutusta ja hyväksyntärajoja, ei koko ERP:n valmistumista.
+
+## Toimivat polut
+
+- Auth ja workspace käyttävät samaa musta/luonnonvalkoinen/punainen-brändiä (`#111111`, `#F7F4EF`, `#C9282D`, `#E6DFD5`), Montserrat-käyttöliittymäfonttia ja Anton-brändiotsikoita. Värit on sidottu olemassa oleviin semanttisiin tokeneihin myös tummassa teemassa. Fontit palvellaan next/fontin build-tuotoksesta, ei selaimen Google-kutsulla.
+- Yksi yhteinen autentikoitu työtilakuori: ryhmitelty palvelimella suodatettu navigaatio, aktiivinen organisaatio, omat aktiiviset jäsenyydet, profiili-/asetukset-/uloskirjautumisvalikko, murupolku, mobiilidialogi ja fokus. Näkyvät reitit ja Ctrl/Cmd+K käyttävät samaa oikeussuodatettua rekisteriä. Linkin näkyvyys ei korvaa sivun ja tallennuksen valtuutuksia.
+- Haku yrityksistä, kontakteista, myyntitehtävistä ja tarjouksista `/workspace/search`. Jokaisessa lähteessä aktiivisen organisaation ehto, RLS ja sales.read; enintään 20 tulosta/lähde. Tyhjä/wildcard-only-sana ei listaa kaikkea. Tietolähteen virhe erotetaan nollasta tuloksesta. Mobiilissa haku löytyy navigaatiosta ja komentovalikosta.
+- Tehtäväilmoitukset ovat oikeita omia avoimia myyntitehtäviä, eivät yleistä toteutettua push-/hyväksyntäpalvelua. Katkos näytetään tuntemattomana, ei nollana.
+- `/workspace/tasks`: omat organisaatiokohtaiset myyntitehtävät, tilasuodatus, määräajat sekä valmis/avaa uudelleen olemassa olevan palvelinoperaation kautta. Enintään 100 omaa tehtävää.
+- Yritysrekisteri käyttää olemassa olevaa yhteistaulukkoa: palvelinhaku ja tilasuodatus + nykyisen sivun paikallinen haku/lajittelu/sarakehallinta uudelleenkäytetyllä DataTablella. Sarakkeet: yritys, Y-tunnus, toimiala, paikkakunta, vastuullisuus, kontaktointitila, ICP ja seuraava toimenpide. Selite erottaa nykyisen 50 rivin palvelinsivun ja koko rekisterin haun. Vastuuhenkilöstä ei arvata nimeä.
+- Yritysprofiili näyttää samalle company_id:lle tarjoukset, sopimusluonnokset ja avoimet myyntitehtävät nykyisten perustietojen, yhteyshenkilöiden ja kontaktointihistorian rinnalla. Ei rinnakkaista asiakasrekisteriä. Jokainen kysely sitoo organisaation ja yrityksen/prospektin.
+- Myyntiputken kortit tulevat sales_opportunities-taulusta; avoimet kortit edellyttävät ajantasaista crm_active_opportunities-näkymän kelpoisuutta. Vaiheet ja siirtymät luetaan organisaation tietokantakonfiguraatiosta, ei käyttöliittymän arvatuista oikeuksista. Kortilla yritys, arvo/kk, omistajuus ja seuraava toimi. Siirto on näppäimistöllä käytettävä lomake, ei vielä drag-and-drop. Vain omistaja/sales.update näkee sallitun siirron; sama vanha POST ja DB-triggerit tarkistavat uudelleen. ESTO tai vanhentunut hyväksyntä poistaa avoimen kortin.
+- Tuotekatalogin tavalliset kentät korvaavat JSON-editorin: koodi, nimi, kuvaus, laskutusyksikkö, veroton eurohinta, ALV ja versioon lukitut ehdot. Ei oletettua verokantaa tai maksuehtoa. Luonnos julkaistaan yhä erillisellä johdon hyväksynnällä; julkaistu versio lukittuu.
+- Tarjousgeneraattorin kuusi vaihetta: hyväksytty oma mahdollisuus, hyväksytty hinnasto/palvelut, sisältö/sopimuskausi hinnaston ehdoista, hinnat/ehdot, esikatselu, tallennus. Aiempi tarjousversio valitaan saman mahdollisuuden listasta, ei UUID:n käsinsyöttönä. PDF vasta tallennetusta versiosta. Selain ei määritä lopullisia hintoja: tallennus käyttää alkuperäistä gh_commercial_offer-RPC:tä. Hyväksyntä ja sopimusluonnoksen idempotentti muodostus sekä PDF:t säilyvät alkuperäisillä suojauksilla. Ei lähetyksen tai allekirjoituksen valheellista vahvistusta.
+- Työpöytä käyttää sallittuja oikeita myyntimahdollisuuksia, omaa kontaktoitavaa jonoa ja omia tehtäviä. Rajat/arvioitu kuukausimyynti ilmoitetaan. MRR:ää, toteutunutta liikevaihtoa, laskutusta tai asiakkuutta ei päätellä tarjouksista tai sopimusluonnoksista.
+- Jaettu lataus-/virheraja, latauksen uudelleenyritys, tallennusvahvistus ja tallentamattomien muutosten suoja. Suoja kattaa muokatun POST-lomakkeen in-app-linkit ja sivulta poistumisen sekä haun/uloskirjautumisen. Ei lupaa täydellisestä selaimen historian tai käyttöjärjestelmän kaatumisen suojasta eikä salaisten lomakkeiden tallennusta localStorageen.
+
+## Testit ja aiempien vikojen korjaukset
+
+- Kuusi uutta oikeus-/hakurajatestiä nostaa auth-integraatiosarjan **48 testiin**; viimeisin yksikköajo PASS. Ei muutoksia autentikoinnin, RBAC:n, RLS:n tai SDK-evästeiden lähdekoodiin.
+- Nykyiset 4 yritys- ja 4 kaupallista testiä, **786 SQL-tarkistusta**, tyyppien drift ja riippuvuusauditointi läpäisivät (0 ilmoitettua haavoittuvuutta).
+- SQL-taustainen CRM-Playwright läpäisi: tutkimus/hyväksyntä, haku, tehtävän tila, myyntiputken oikea siirto, estojen säilyminen ja markkinointikiellon jälkeinen poistuminen aktiivisesta putkesta. Sallitut testivaiheet siirtymineen lisätään vain eristetyn testiajurin muistitietokantaan, eivät migraatioihin.
+- Kaksivaiheinen kaupallinen Playwright läpäisi: tavalliset tuotekentät, julkaisu, kuusivaiheinen tarjouslomake, PDF:n oikea parsinta, oman hyväksynnän esto, riippumaton SQL-istuntohyväksyntä ja sopimusluonnoksen PDF/idempotenssi. Auth/REST on paikallinen protokolla-adapteri, SQL on oikea eristetty PostgreSQL-moottori. Ei live-Supabase-väitettä.
+- Aiempi 43 testin täysi auth/UI-sarja läpäisi korjatun mobiilisummaryn ja organisaatiotilan jälkeen. Lopullisen puun koko saman sarjan tulos ja hosted-CI kirjataan PR:ään valmistuttuaan, ei päätellä aiemmasta vihreästä buildista. Matriisi sisältää 192 moduuli/näyttökoko/teema-axe-tarkistusta, auth-/työtilat, mobiilidialogin, komentovalikon ja dirty-cancel-testin. Ei testien poistoa, retryjä tai axe-sääntöjen heikennyksiä.
+- Uusi ilmoituslinkki toi vanhaan yleiseen getByText-tehtäväselektoriin kaksoisosuman. Testi rajattiin varsinaiseen työskentelyalueeseen; tietokantapäivitys- ja näkyvyystarkistukset säilyivät.
+- Testien PDF:t/kuvat ovat vain synteettistä dataa. Paikallinen testi ei ole tuotannon kirjautumisen tai sähköpostien toimituksen hyväksyntä.
+
+## Toteuttamatta / ei hyväksytty valmiiksi
+
+1. **Live-Supabase ja julkaisu:** kohde on edelleen twrpjexrsicaifnleewa. Hallittu Auth/SQL-luku ja oikea tuotantoketju jäävät varmentamatta; PR #23:n taustariippuvuuksien/migraatioiden delta on tarkistettava ennen tuotantohyväksyntää. Uusia projekteja tai staging-selvityksiä ei vaadita. Tuotantoa, Auth-asetuksia tai Vercel Authenticationia ei muutettu.
+2. **Asiakkuudet/projektit/tuotanto:** nykyiset puuttuvan tietolähteen tilat säilyvät. Asiakasprojektien, materiaalien, toimitusten ja hyväksyntöjen oikeaa tallennusmallia ei keksitty eikä RLS:ää ohitettu CRM-oikeudella. Nämä eivät ole valmiita työnkulkuja. Käyttöliittymän yhtenäistäminen ei tee niistä toimivia.
+3. **Talous/johdon mittarit:** toteutunut myynti, laskutus, MRR, tavoitteet ja sopimuskannan allekirjoitukset tarvitsevat oikeat lähteet ja määritelmät. Tarjousarvot/luonnokset eivät korvaa niitä. Ei tekaistuja kaavioita tai KPI-arvoja.
+4. **Myyntivaiheet:** pyydetyt liiketoimintanimet eivät korvaa nykyisen organisaation konfiguraation tarkastusta; sitä ei kirjoitettu etänä. Tietokantaan määrittämätön siirtymä ei aktivoidu selaimen pudotusvalikosta.
+5. **Jäljellä oleva UX:** drag-and-drop, koko tietokannan laajuinen vapaa lajittelu kaikilla yhdistelmäkentillä, viimeisin yhteydenotto rekisteritaulukon sarakkeena, projektihaku, kattava ilmoitusten luku/kuittaus, sähköpostilähetys ja sähköinen allekirjoitus puuttuvat. Tarjous- ja sopimuslistojen kaikki laajat suodattimet/vertailut eivät ole tässä uusia toteutettuja toimintoja. Native iOS/Safari ja manuaalinen ruudunlukija testattava.
+
+**GO rajatun toteutuksen katselmointiin. NO-GO koko kuvauksen tai tuotannon valmiushyväksyntään.**

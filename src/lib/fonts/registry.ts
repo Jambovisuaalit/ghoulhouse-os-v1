@@ -1,4 +1,5 @@
 import {
+  Anton,
   DM_Sans,
   Figtree,
   Geist,
@@ -7,6 +8,7 @@ import {
   JetBrains_Mono,
   Lora,
   Merriweather,
+  Montserrat,
   Noto_Sans,
   Noto_Serif,
   Nunito_Sans,
@@ -20,6 +22,9 @@ import {
 
 import { GeistPixelSquare } from "geist/font/pixel";
 import { GeistSerif } from "geist/font/serif/variable";
+
+const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
+const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton", display: "swap" });
 
 const inter = Inter({
   subsets: ["latin"],
@@ -191,9 +196,11 @@ export type FontKey = keyof typeof fontRegistry;
 
 export const fontKeys = Object.keys(fontRegistry) as FontKey[];
 
-export const fontVars = Object.values(fontRegistry)
-  .map(({ font }) => font.variable)
-  .join(" ");
+export const fontVars =
+  `${montserrat.variable} ${anton.variable} ` +
+  Object.values(fontRegistry)
+    .map(({ font }) => font.variable)
+    .join(" ");
 
 export const fontOptions = fontKeys.map((key) => ({
   key,

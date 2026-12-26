@@ -1,0 +1,549 @@
+/* Scoped to the authenticated application and its dialogs; legacy UI stays intact. */
+:where(.gh-workspace, .gh-workspace-dialog, .gh-auth) {
+  --background: var(--gh-bg);
+  --foreground: var(--gh-text);
+  --card: var(--gh-surface);
+  --card-foreground: var(--gh-text);
+  --popover: var(--gh-surface);
+  --popover-foreground: var(--gh-text);
+  --primary: var(--gh-primary);
+  --primary-foreground: var(--gh-on-primary);
+  --secondary: var(--gh-bone);
+  --secondary-foreground: var(--gh-ink);
+  --muted: color-mix(in srgb, var(--gh-bg), var(--gh-text) 5%);
+  --muted-foreground: var(--gh-muted);
+  --accent: var(--muted);
+  --accent-foreground: var(--gh-text);
+  --border: var(--gh-border);
+  --input: var(--gh-control-border);
+  --ring: var(--gh-focus);
+  --font-heading: var(--font-montserrat);
+  font-family: var(--font-montserrat), Arial, sans-serif;
+  color: var(--gh-text);
+  background: var(--gh-bg);
+}
+:where(.gh-workspace) {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  font-size: 0.875rem;
+  line-height: 1.55;
+}
+:where(
+  .gh-workspace :where(a, button, input, select, textarea, summary):focus-visible,
+  .gh-workspace-dialog :where(a, button, input, select, summary):focus-visible
+) {
+  outline: 2px solid var(--gh-focus);
+  outline-offset: 3px;
+}
+:where(.gh-workspace button, .gh-workspace summary, .gh-workspace-dialog summary) {
+  cursor: pointer;
+}
+:where(.gh-workspace button:disabled) {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+:where(.gh-skip-link) {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  transform: translateY(-200%);
+  padding: 12px;
+  background: var(--gh-surface);
+  z-index: 100;
+}
+:where(.gh-skip-link:focus) {
+  transform: none;
+}
+:where(.gh-workspace-sidebar) {
+  background: var(--gh-ink);
+  color: var(--gh-ghost);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: 24px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+:where(.gh-workspace-logo) {
+  font-family: var(--font-anton), Impact, sans-serif;
+  letter-spacing: 0.045em;
+  font-size: 1.55rem;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-decoration: none;
+}
+:where(.gh-workspace-logo span) {
+  color: var(--gh-ghost);
+  font-family: var(--font-montserrat), sans-serif;
+  font-size: 0.7rem;
+  border: 1px solid var(--gh-control-border);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+:where(.gh-workspace-org) {
+  border: 1px solid var(--gh-control-border);
+  border-radius: 6px;
+  font-size: 0.75rem;
+}
+:where(.gh-workspace-org summary) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  min-height: 44px;
+}
+:where(.gh-workspace-org summary span) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.gh-workspace-org svg) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+:where(.gh-workspace-org form) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+:where(.gh-workspace-org select) {
+  background: var(--gh-ink);
+  color: var(--gh-ghost);
+  border: 1px solid var(--gh-control-border);
+  padding: 8px;
+  max-width: 100%;
+}
+:where(.gh-workspace-org button) {
+  min-height: 44px;
+  border: 1px solid var(--gh-control-border);
+  border-radius: 4px;
+}
+:where(.gh-workspace-nav) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+:where(.gh-workspace-nav section) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+:where(.gh-workspace-nav h2) {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--gh-bone);
+  margin: 4px 10px 6px;
+}
+:where(.gh-workspace-nav a, .gh-workspace-nav form button) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  min-height: 44px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 500;
+  text-align: left;
+  width: 100%;
+}
+:where(.gh-workspace-nav svg) {
+  height: 17px;
+  width: 17px;
+  flex-shrink: 0;
+}
+:where(.gh-workspace-nav a:hover, .gh-workspace-nav button:hover) {
+  background: color-mix(in srgb, var(--gh-ink), var(--gh-ghost) 12%);
+}
+:where(.gh-workspace-nav a[aria-current="page"]) {
+  background: var(--gh-red);
+  color: var(--gh-on-primary);
+}
+:where(
+  .gh-workspace-sidebar a:focus-visible,
+  .gh-workspace-sidebar button:focus-visible,
+  .gh-workspace-sidebar summary:focus-visible
+) {
+  outline-color: var(--gh-ghost);
+}
+:where(.gh-workspace-sidebar-foot) {
+  color: var(--gh-bone);
+  font-size: 0.65rem;
+  margin-top: auto;
+  padding: 12px 8px 0;
+}
+:where(.gh-workspace-body) {
+  min-width: 0;
+}
+:where(.gh-workspace-toolbar) {
+  position: sticky;
+  top: 0;
+  background: var(--gh-surface);
+  border-bottom: 1px solid var(--gh-border);
+  min-height: 72px;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  z-index: 20;
+}
+:where(.gh-toolbar-title) {
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-width: 0;
+  flex: 1;
+}
+:where(.gh-toolbar-title span) {
+  display: block;
+  color: var(--gh-muted);
+  font-size: 0.7rem;
+  font-weight: 400;
+}
+:where(.gh-workspace-tools) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+:where(.gh-workspace-tools button) {
+  min-height: 44px;
+}
+:where(.gh-toolbar-search) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--gh-border);
+  border-radius: 6px;
+  padding: 0 10px;
+  min-height: 44px;
+}
+:where(.gh-toolbar-search svg) {
+  width: 16px;
+  height: 16px;
+  color: var(--gh-muted);
+}
+:where(.gh-toolbar-search input) {
+  width: 160px;
+  min-width: 0;
+  background: transparent;
+  outline-offset: 3px;
+}
+:where(.gh-workspace-tools .gh-command-trigger) {
+  border: 1px solid var(--gh-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  min-height: 44px;
+  font-size: 0.75rem;
+}
+:where(.gh-workspace-tools .gh-command-trigger kbd) {
+  margin-left: 6px;
+  color: var(--gh-muted);
+}
+:where(.gh-workspace-tools .gh-command-dialog) {
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  margin: auto;
+  border: 1px solid var(--gh-border);
+  border-radius: 8px;
+  width: min(520px, calc(100% - 32px));
+  max-height: 80dvh;
+  overflow: auto;
+  padding: 24px;
+}
+.gh-workspace-tools .gh-command-dialog::backdrop {
+  background: #11111199;
+}
+:where(.gh-command-dialog h2) {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+:where(.gh-command-dialog label) {
+  display: block;
+}
+:where(.gh-command-dialog input) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--gh-control-border);
+  margin: 8px 0;
+  border-radius: 6px;
+}
+:where(.gh-command-dialog ul) {
+  margin: 12px 0;
+}
+:where(.gh-command-dialog li a) {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 4px;
+}
+:where(.gh-command-dialog li a:hover) {
+  background: var(--muted);
+}
+:where(.gh-user-menu) {
+  position: relative;
+}
+:where(.gh-user-menu summary) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+:where(.gh-user-menu summary > svg) {
+  width: 18px;
+  height: 18px;
+}
+:where(.gh-user-menu summary > span) {
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.gh-user-menu > div) {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  padding: 8px;
+  width: 240px;
+  background: var(--gh-surface);
+  border: 1px solid var(--gh-border);
+  border-radius: 8px;
+}
+:where(.gh-user-menu a, .gh-user-menu form button) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+}
+:where(.gh-user-menu a:hover, .gh-user-menu form button:hover) {
+  background: var(--muted);
+}
+:where(.gh-workspace-content) {
+  padding: 20px 28px 40px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1800px;
+  margin-inline: auto;
+}
+:where(.gh-workspace-breadcrumb) {
+  display: flex;
+  gap: 8px;
+  font-size: 0.75rem;
+  color: var(--gh-muted);
+}
+:where(.gh-workspace-breadcrumb a) {
+  text-decoration: underline;
+}
+:where(.gh-workspace-quick) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:where(.gh-workspace-quick a) {
+  padding: 8px 12px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--gh-border);
+  border-radius: 6px;
+  background: var(--gh-surface);
+  font-weight: 500;
+}
+:where(.gh-workspace-quick a:first-child) {
+  background: var(--gh-primary);
+  color: var(--gh-on-primary);
+  border-color: var(--gh-primary);
+}
+:where(.gh-workspace-content h1) {
+  font-size: 1.55rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+:where(.gh-workspace-content h2) {
+  letter-spacing: -0.01em;
+}
+:where(
+  .gh-workspace-content :where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea)
+) {
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  border-color: var(--gh-control-border);
+  max-width: 100%;
+  min-width: 0;
+}
+:where(.gh-workspace-content :where(form[method="post"])) {
+  background: var(--gh-surface);
+}
+:where(.gh-workspace-content :where(button[type="submit"])) {
+  min-height: 44px;
+}
+:where(.gh-workspace-content :where(table)) {
+  background: var(--gh-surface);
+  border-collapse: collapse;
+}
+:where(.gh-workspace-content th) {
+  color: var(--gh-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: var(--muted);
+  text-align: left;
+  padding: 12px;
+  white-space: nowrap;
+}
+:where(.gh-workspace-content td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--gh-border);
+  vertical-align: top;
+}
+:where(.gh-workspace-content tbody tr:hover) {
+  background: var(--muted);
+}
+:where(.gh-workspace-content td a) {
+  text-underline-offset: 3px;
+}
+:where(.gh-workspace-content nav:not(.gh-workspace-breadcrumb) a[aria-current="page"]) {
+  color: var(--gh-primary);
+  font-weight: 650;
+  text-decoration-thickness: 2px;
+}
+:where(.gh-workspace-content :where([role="alert"], .gh-unsaved)) {
+  padding: 12px 16px;
+  border: 1px solid var(--gh-control-border);
+  border-left: 3px solid var(--gh-primary);
+  border-radius: 6px;
+  background: var(--gh-surface);
+}
+:where(.gh-mobile-trigger) {
+  display: none;
+}
+:where(.gh-workspace-dialog) {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+:where(.gh-workspace-dialog .gh-workspace-nav) {
+  max-height: 60dvh;
+  overflow: auto;
+}
+:where(.gh-workspace-dialog .gh-workspace-nav h2) {
+  color: var(--gh-muted);
+}
+:where(.gh-workspace-dialog .gh-workspace-nav a:hover) {
+  background: var(--muted);
+}
+:where(.gh-workspace-dialog .gh-workspace-nav a[aria-current="page"]) {
+  background: var(--gh-primary);
+}
+:where(.gh-workspace .ghds-panel) {
+  padding: 20px;
+}
+:where(.gh-workspace .ghds-kpi dd) {
+  margin-top: 8px;
+}
+:where(.gh-auth) {
+  min-height: 100dvh;
+}
+:where(.gh-auth .gh-auth-brand) {
+  background: var(--gh-ink);
+  color: var(--gh-ghost);
+}
+:where(.gh-auth .gh-auth-brand h2, .gh-auth .gh-auth-brand strong) {
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-weight: 400;
+}
+:where(.gh-auth .gh-auth-brand em) {
+  color: var(--gh-ghost);
+  font-style: normal;
+}
+:where(.gh-auth input) {
+  background: var(--gh-surface);
+}
+:where(.gh-auth .gh-auth-card) {
+  background: var(--gh-surface);
+  border-color: var(--gh-border);
+}
+:where(.gh-auth h1) {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+:where(.gh-auth .gh-auth-card button[type="submit"]) {
+  background: var(--gh-primary);
+  color: var(--gh-on-primary);
+  width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 1199px) {
+  :where(.gh-toolbar-search) {
+    display: none;
+  }
+  :where(.gh-workspace-toolbar) {
+    padding-inline: 20px;
+  }
+}
+@media (max-width: 767px) {
+  :where(.gh-workspace) {
+    display: block;
+  }
+  :where(.gh-workspace-sidebar) {
+    display: none;
+  }
+  :where(.gh-mobile-trigger) {
+    display: inline-flex;
+    min-height: 44px;
+  }
+  :where(.gh-workspace-toolbar) {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  :where(.gh-toolbar-title) {
+    font-size: 0.75rem;
+  }
+  :where(.gh-toolbar-title span) {
+    display: none;
+  }
+  :where(.gh-workspace-tools) {
+    gap: 4px;
+  }
+  :where(.gh-workspace-tools .gh-command-trigger kbd) {
+    display: none;
+  }
+  :where(.gh-user-menu summary > span, .gh-user-menu summary > svg:last-child) {
+    display: none;
+  }
+  :where(.gh-workspace-tools .gh-button) {
+    font-size: 0.7rem;
+    padding: 8px;
+  }
+  :where(.gh-workspace-content) {
+    padding: 16px 12px 28px;
+    gap: 16px;
+  }
+  :where(.gh-workspace-content h1) {
+    font-size: 1.35rem;
+  }
+  :where(.gh-workspace-quick) {
+    gap: 6px;
+  }
+  :where(.gh-workspace-quick a) {
+    font-size: 0.7rem;
+    padding: 6px 8px;
+  }
+  :where(.gh-workspace-content th, .gh-workspace-content td) {
+    padding: 10px;
+  }
+}

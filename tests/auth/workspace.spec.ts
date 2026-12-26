@@ -32,7 +32,10 @@ test("choose own organization, switch, edit own profile and sign out", async ({ 
   expect(active?.httpOnly).toBe(true);
   await page.reload();
   await expect(page.getByRole("status")).toContainText("Testiorganisaatio A");
-  await page.getByRole("link", { name: "Vaihda organisaatio", exact: true }).click();
+  await page.locator(".gh-workspace-org summary").click();
+  await page.locator(".gh-workspace-org select").selectOption(account.orgB);
+  await page.locator(".gh-workspace-org").getByRole("button", { name: "Vaihda", exact: true }).click();
+  await page.goto("/auth/select-organization");
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgB);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   await expect(page.getByRole("status")).toContainText("Testiorganisaatio B");

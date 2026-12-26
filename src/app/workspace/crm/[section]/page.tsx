@@ -18,6 +18,7 @@ import {
 import { crmSections } from "@/lib/crm/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
+import { CompanyWork } from "../_components/company-work";
 import { CompanyCard, CompanyTable, CreateCompany } from "../_components/crm-views";
 import { CsvImport } from "../_components/csv-import";
 
@@ -94,16 +95,19 @@ export default async function CrmPage({
         () => false,
       );
       content = (
-        <CompanyCard
-          company={companySchema.parse(company.data)}
-          contacts={z.array(contactSchema).parse(contacts.data)}
-          history={z.array(historySchema).parse(history.data)}
-          userId={userId}
-          create={create}
-          update={update}
-          contactReady={!ready.error && ready.data === true}
-          canReview={reviewAllowed}
-        />
+        <>
+          <CompanyWork client={client} organization={org} company={companyId} />
+          <CompanyCard
+            company={companySchema.parse(company.data)}
+            contacts={z.array(contactSchema).parse(contacts.data)}
+            history={z.array(historySchema).parse(history.data)}
+            userId={userId}
+            create={create}
+            update={update}
+            contactReady={!ready.error && ready.data === true}
+            canReview={reviewAllowed}
+          />
+        </>
       );
     } else if (section === "research" || section === "suppression") {
       const result = await client
