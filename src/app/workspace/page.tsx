@@ -49,10 +49,53 @@ export default async function WorkspacePage() {
           : financeAllowed
             ? "finance"
             : null;
+  const orgId = context.active.id;
+  const metrics = crmAllowed
+    ? await Promise.all(
+        [
+          { status: "Kontaktoitavat", view: "crm_contactable_companies" as const, filter: null },
+          { status: "HOLD", view: "crm_companies" as const, filter: "HOLD" },
+          { status: "ESTO", view: "crm_companies" as const, filter: "ESTO" },
+          { status: "EPÄSELVÄ", view: "crm_companies" as const, filter: "EPÄSELVÄ" },
+        ].map(async (metric) => {
+          let query = context.client
+            .from(metric.view)
+            .select("id", { count: "exact", head: true })
+            .eq("organization_id", orgId);
+          if (metric.filter) query = query.eq("status", metric.filter);
+          if (!managementAllowed) query = query.eq("assigned_to", context.userId);
+          const result = await query;
+          return { status: metric.status, count: result.error ? null : result.count };
+        }),
+      )
+    : [];
   return (
     <>
       <Breadcrumb />
-      <h1 className="text-2xl font-bold">Työtila</h1>
+      <h1 className="text-2xl font-bold">
+        {managementAllowed ? "Johdon työpöytä" : crmAllowed ? "Myynnin työpöytä" : "Työtila"}
+      </h1>
+      {crmAllowed && (
+        <section aria-label="CRM-mittarit" className="space-y-3">
+          <h2 className="text-lg font-semibold">{managementAllowed ? "Organisaation CRM" : "Oma myyntijono"}</h2>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {metrics.map((metric) => (
+              <div key={metric.status} className="bg-card rounded-lg border p-4">
+                <p className="text-sm">{metric.status}</p>
+                <p className="text-2xl font-semibold tabular-nums">{metric.count ?? "—"}</p>
+                {metric.count === null && (
+                  <p role="status" className="text-sm">
+                    Tietoa ei saatavilla
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+          <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/queue">
+            Avaa oma myyntijono
+          </Link>
+        </section>
+      )}
       <p role="status">Nykyinen organisaatio: {context.active.name}</p>
       <Link className="inline-flex min-h-11 items-center underline" href="/auth/select-organization">
         Vaihda organisaatio

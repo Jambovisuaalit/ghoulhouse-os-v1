@@ -40,6 +40,11 @@ export async function POST(request: NextRequest) {
       await requirePermission(client, organization, permission).catch(() => {
         throw new WorkspaceDenied();
       });
+      if (action === "review") {
+        await requirePermission(client, organization, "management.write").catch(() => {
+          throw new WorkspaceDenied();
+        });
+      }
       const url = new URL(response.headers.get("Location") ?? request.url);
       const companyId = action === "company" || action === "import" ? null : idSchema.parse(form.company_id);
       const finish = (section: string, id?: string) => {

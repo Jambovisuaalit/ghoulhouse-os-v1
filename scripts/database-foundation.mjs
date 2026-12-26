@@ -62,6 +62,9 @@ try {
     const baselineAssertions = assertions;
     await db.exec(await readFile(new URL("supabase/tests/revenue/company-master-test.sql", root), "utf8"), notices);
     assert.equal(assertions - baselineAssertions, 31, "Company master critical acceptance coverage missing");
+    const guardAssertions = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/database/crm-approval-guard.sql", root), "utf8"), notices);
+    assert.equal(assertions - guardAssertions, 3, "Legacy approval regression coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);

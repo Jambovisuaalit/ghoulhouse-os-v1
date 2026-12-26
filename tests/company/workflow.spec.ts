@@ -129,4 +129,11 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
     maxRedirects: 0,
   });
   expect(bypass.status()).toBe(400);
+  // The commercial UI is discoverable, but may not create real offers until its
+  // persistent, versioned and authorized backend has been approved.
+  await page.goto("/workspace/commercial/generator");
+  await expect(page.getByRole("heading", { name: "Tarjousgeneraattori" })).toBeVisible();
+  await expect(page.getByText("Suunnitteluesikatselu.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "5. Hyväksyntä", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Lähetä hyväksyttäväksi" })).toBeDisabled();
 });
