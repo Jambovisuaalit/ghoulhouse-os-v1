@@ -6,3 +6,6 @@ Run 51891364184: npm ci, typegen/tsc, production build and Chromium install PASS
 
 ## CI failure resolution V1
 Baseline completed run 51891364184 / job 160433329112: lint 24 errors, 62 warnings, 12 infos; check 105 errors; diagnostics truncated by Biome default. E2E 18 passed, 13 failed: login color contrast and 12 viewport/theme tests failing denial URL assertions on HR, finance, admin and CEO reports. No data leak conclusion; P0 remains open. Artifact 17889274893 exists (6211573 bytes), images not visually inspected. Commit 9addc8d changes auth theme colors, password validation branching, selected class order/template issues, waits for expected denial URL without weakening assertion, expands diagnostic limit. All fixes pending regression; no full AppShell or lint closure. No rule disabled. No production/main/database changes.
+
+## Authorization CI verification
+Run 51891980407 at 70f8d52: build/typecheck PASS, lint/check FAIL, E2E 32/33 PASS. All 12 viewport/theme smoke tests and permission isolation/same-session revocation PASS against synthetic fixture. Remaining failure CEO subroute response undefined; fresh document navigation and deduplication added in 04eabec, pending regression. Artifact 17889264181 contains 193 files, visual inspection pending. Live RLS and lint/check remain release blockers.
