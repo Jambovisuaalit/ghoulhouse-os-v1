@@ -28,6 +28,10 @@
     {
       "file": "20261226111500_commercial_engine_v1.sql",
       "sha256": "35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2"
+    },
+    {
+      "file": "20261226183000_crm_operational_activation_v2.sql",
+      "sha256": "91bbe53870eae6478187936b6f14f7da10ea0c342b1529d12f84b8eb652cf24c"
     }
   ]
 }

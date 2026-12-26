@@ -75,12 +75,12 @@ export const reportSchema = z.object({
 });
 
 // Strict header and bounded parser; supports semicolon/comma, quoted fields and escaped double quotes.
-export function parseCompanyCsv(input: string) {
+export function parseCsvRows(input: string, headers: readonly string[]) {
   const source = input.replace(/^\uFEFF/, "").trim();
-  if (source.length > 10000) throw new Error("CSV too large");
+  if (new TextEncoder().encode(source).length > 10000) throw new Error("CSV too large");
   const header = source.split(/\r?\n/, 1)[0];
-  const separator = header === "business_id;name;municipality" ? ";" : ",";
-  if (header !== ["business_id", "name", "municipality"].join(separator)) throw new Error("Invalid header");
+  const separator = header === headers.join(";") ? ";" : ",";
+  if (header !== headers.join(separator)) throw new Error("Invalid header");
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
@@ -122,7 +122,11 @@ export function parseCompanyCsv(input: string) {
   pushRow();
   if (rows.length < 2 || rows.length > 51) throw new Error("Invalid CSV row count");
   return rows.slice(1).map((cells) => {
-    if (cells.length !== 3) throw new Error("Invalid CSV row");
-    return companyInput.parse({ business_id: cells[0], name: cells[1], municipality: cells[2] });
+    if (cells.length !== headers.length) throw new Error("Invalid CSV row");
+    return Object.fromEntries(headers.map((header, index) => [header, cells[index]]));
   });
+}
+
+export function parseCompanyCsv(input: string) {
+  return parseCsvRows(input, ["business_id", "name", "municipality"]).map((row) => companyInput.parse(row));
 }

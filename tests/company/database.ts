@@ -15,6 +15,9 @@ export async function companyDatabase() {
     "crm_contactable_companies",
     "crm_noncontactable_companies",
     "crm_contacts",
+    "crm_contact_imports",
+    "crm_sales_records",
+    "crm_contact_import_events",
     "crm_contact_history",
     "crm_import_reports",
     "prospects",
@@ -88,6 +91,10 @@ export async function companyDatabase() {
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_contact_import_preview": ["p_org", "p_request", "p_source", "p_rows"],
+              "rpc/gh_contact_import_commit": ["p_org", "p_import"],
+              "rpc/gh_prospect_stage": ["p_org", "p_prospect", "p_stage"],
+              "rpc/gh_sales_record": ["p_org", "p_opportunity", "p_kind", "p_payload"],
               "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
               "rpc/gh_commercial_release": ["p_org", "p_catalog"],
               "rpc/gh_commercial_offer": [
