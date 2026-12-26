@@ -24,6 +24,7 @@ const publicPaths = new Set([
 ]);
 
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/")) return statusResponse(404);
   if (request.nextUrl.pathname === "/403") return statusResponse(403);
   if (request.nextUrl.pathname === "/404") return statusResponse(404);
   const membershipPage = ["/auth/pending", "/auth/select-organization"].includes(request.nextUrl.pathname);
@@ -79,5 +80,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/workspace/:path*", "/auth/:path*", "/login", "/403", "/404"],
+  matcher: ["/portal/:path*", "/workspace/:path*", "/auth/:path*", "/login", "/403", "/404"],
 };
