@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "migrations": [
+    {
+      "file": "20261225225813_gh_os_rbac_rls_foundation_v1.sql",
+      "sha256": "5337d7221af0c7f82bb6dcd59a44d670192eb8eda7e78c63e9a0cb6ccafd777f"
+    },
+    {
+      "file": "20261226004501_gh_os_database_foundation_v1.sql",
+      "sha256": "63e20c7be8cecdded39cb8dbae819960349bcc49c611a51f8e5669ef8b0eecf2"
+    }
+  ]
+}

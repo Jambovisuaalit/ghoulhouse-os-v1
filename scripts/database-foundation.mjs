@@ -23,17 +23,31 @@ try {
   const migrationNames = (await readdir(new URL("supabase/migrations/", root)))
     .filter((name) => /^\d{14}_.+\.sql$/.test(name))
     .sort();
+  const manifest = JSON.parse(await readFile(new URL("supabase/migration-manifest.json", root), "utf8"));
+  assert.equal(manifest.version, 1, "Unsupported migration manifest");
+  assert.deepEqual(
+    migrationNames,
+    manifest.migrations.map((entry) => entry.file),
+    "Migration order differs from reviewed manifest",
+  );
   const hashes = [];
   for (const name of migrationNames) {
     const sql = await readFile(new URL(`supabase/migrations/${name}`, root), "utf8");
-    hashes.push(`${name}: ${createHash("sha256").update(sql).digest("hex")}`);
+    const digest = createHash("sha256").update(sql).digest("hex");
+    assert.equal(
+      digest,
+      manifest.migrations.find((entry) => entry.file === name)?.sha256,
+      `Migration changed: ${name}`,
+    );
+    hashes.push(`${name}: ${digest}`);
     await db.exec(sql);
   }
   if (mode === "test") {
     await db.exec(await readFile(new URL("supabase/tests/rbac/foundation-test.sql", root), "utf8"), notices);
     await db.exec(await readFile(new URL("supabase/tests/database/foundation-test.sql", root), "utf8"), notices);
+    await db.exec(await readFile(new URL("supabase/tests/eu/tenant-boundaries.sql", root), "utf8"), notices);
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
-    assert.ok(assertions >= 133, `Expected baseline and metadata assertions; got ${assertions}`);
+    assert.equal(assertions, 632, "Expected the full baseline, metadata and EU tenant assertion set");
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
     console.log(

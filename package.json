@@ -14,7 +14,8 @@
     "generate:presets": "ts-node -P tsconfig.scripts.json src/scripts/generate-theme-presets.ts",
     "db:test": "node scripts/database-foundation.mjs test",
     "db:types": "node scripts/database-foundation.mjs types",
-    "db:types:check": "node scripts/database-foundation.mjs check-types"
+    "db:types:check": "node scripts/database-foundation.mjs check-types",
+    "verify:eu": "node scripts/verify-eu-bootstrap.mjs"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]

@@ -1,18 +1,40 @@
 // Framework-independent core, called only with the request-scoped authenticated SSR client.
 export const PERMISSIONS = [
-  "organization.members_read", "audit.read", "management.read", "management.write",
-  "sales.read", "sales.create", "sales.update", "accounts.read", "accounts.create", "accounts.update",
-  "production.read", "production.create", "production.update", "finance.read", "finance.create",
-  "finance.update", "hr.read", "hr.create", "hr.update", "technical.read", "technical.update",
+  "organization.members_read",
+  "audit.read",
+  "management.read",
+  "management.write",
+  "sales.read",
+  "sales.create",
+  "sales.update",
+  "accounts.read",
+  "accounts.create",
+  "accounts.update",
+  "production.read",
+  "production.create",
+  "production.update",
+  "finance.read",
+  "finance.create",
+  "finance.update",
+  "hr.read",
+  "hr.create",
+  "hr.update",
+  "technical.read",
+  "technical.update",
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 export interface AuthorizationClient {
-  auth: { getUser(): Promise<{
-    data: { user: { id: string; is_anonymous?: boolean } | null } | null;
-    error: unknown;
-  }> };
-  rpc(name: "gh_has_permission", args: { p_org: string; p_permission: Permission }): PromiseLike<{
+  auth: {
+    getUser(): Promise<{
+      data: { user: { id: string; is_anonymous?: boolean } | null } | null;
+      error: unknown;
+    }>;
+  };
+  rpc(
+    name: "gh_has_permission",
+    args: { p_org: string; p_permission: Permission },
+  ): PromiseLike<{
     data: unknown;
     error: unknown;
   }>;
