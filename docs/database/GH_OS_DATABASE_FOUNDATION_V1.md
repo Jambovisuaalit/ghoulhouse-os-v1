@@ -26,7 +26,7 @@ Aiemman RLS-dokumentin väite live-projektin tyhjistä tauluista on aiemman työ
 
 ## Toteutetut tekniset muutokset
 
-1. Lisämigraatio `20261226004501_gh_os_database_foundation_v1.sql`:
+1. Lisämigraatio `20261226021439_gh_os_database_foundation_v1.sql`:
    - Katalogitauluille roles, permissions ja role_permissions `created_at`.
    - Kuudelle päivitettävälle taululle DB:n hallitsema `updated_at`.
    - Invoker-triggeri säilyttää luontiajan, muuttaa muokkausajan vain aidon rivimuutoksen yhteydessä eikä hyväksy aikaleiman väärentämistä.
@@ -96,8 +96,8 @@ Todellinen arvio vaatii nykyisen tilauksen ja laskutusjakson, projektien compute
 
 Järjestys:
 
-1. `20261225225813_gh_os_rbac_rls_foundation_v1.sql` – olemassa oleva RLS-perusta; tiedoston sisältöä ei muutettu.
-2. `20261226004501_gh_os_database_foundation_v1.sql` – tekniset aikaleimat, yksityinen invoker-triggeri; ei uusia tauluja tai myönnettyjä käyttöoikeuksia.
+1. `20261226021432_gh_os_rbac_rls_foundation_v1.sql` – olemassa oleva RLS-perusta; tiedoston sisältöä ei muutettu.
+2. `20261226021439_gh_os_database_foundation_v1.sql` – tekniset aikaleimat, yksityinen invoker-triggeri; ei uusia tauluja tai myönnettyjä käyttöoikeuksia.
 
 Migraatiot ovat järjestyksessä kerran migraatioledgerin kautta sovellettavia, eivät mielivaltaisesti uudelleenajettavia `IF NOT EXISTS`-skriptejä. Osittain tai eri tavalla olemassa olevaa remote-skeemaa ei hiljaisesti hyväksytä. Live-`migration list` ja schema diff on sovitettava ennen käyttöä. Uusi timestamp on deterministinen ehdokasversio, ei tässä työssä Supabase CLI:llä generoitu nimi. Älä nimeä tai muuta jo sovellettua migraatiota; tarvittaessa korjataan seuraavalla migraatiolla.
 
@@ -153,7 +153,7 @@ Tyyppigeneraattori lukee `information_schema`- ja `pg_catalog`-metatiedot juuri 
 ## Muutetut tiedostot
 
 - `package.json`, `package-lock.json` – lukittu eristetty testiajuri ja testaus/generointikomennot.
-- `supabase/migrations/20261226004501_gh_os_database_foundation_v1.sql` – aikaleimojen tekninen lisämigraatio.
+- `supabase/migrations/20261226021439_gh_os_database_foundation_v1.sql` – aikaleimojen tekninen lisämigraatio.
 - `supabase/tests/database/foundation-test.sql` – lisämigraation ja toistetun roolimyönnön SQL-testit.
 - `supabase/audit/database-inventory.sql` – vain metatietoja lukeva kyselypaketti.
 - `scripts/database-foundation.mjs` – muistissa olevan PostgreSQL:n ajuri ja katalogipohjainen tyyppigenerointi.

@@ -1,11 +1,13 @@
 name: GH RBAC Foundation Check
 on:
   push:
-    branches: [feat/rbac-rls-foundation-v1]
+    branches: [feat/rbac-rls-foundation-v1, feat/migration-history-sync-v1]
   pull_request:
     paths:
-      - 'supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql'
-      - 'supabase/tests/rbac/**'
+      - 'supabase/migrations/20261226021432_gh_os_rbac_rls_foundation_v1.sql'
+      - 'supabase/tests/**'
+      - 'supabase/candidates/**'
+      - 'supabase/migrations/**'
       - 'src/lib/auth/authorization*'
       - '.github/workflows/gh-rbac-foundation-check.yml'
 permissions:
@@ -41,8 +43,13 @@ jobs:
         run: |
           set -euo pipefail
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/postgres-auth-fixture.sql
-          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261225225813_gh_os_rbac_rls_foundation_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226021432_gh_os_rbac_rls_foundation_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/rbac/foundation-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226021439_gh_os_database_foundation_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/database/foundation-test.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/candidates/GH_OS_DATABASE_SECURITY_HARDENING_V2.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/security/hardening-catalog.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/security/tenant-lifecycle.sql
       - name: Server guard tests
         run: node --experimental-strip-types --test supabase/tests/rbac/authorization.test.mjs
 
