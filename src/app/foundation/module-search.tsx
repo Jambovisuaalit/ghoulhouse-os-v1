@@ -77,7 +77,7 @@ export function ModuleSearch() {
                   >
                     <ModuleIcon index={index} />
                     <span className="gh-module-title">{name}</span>
-                    <span className="ml-auto text-xs">Suunnitteilla</span>
+                    <span className="gh-result-status text-xs">Suunnitteilla</span>
                   </a>
                 </li>
               ))}

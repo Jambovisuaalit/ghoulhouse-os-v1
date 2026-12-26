@@ -144,9 +144,11 @@
   overflow-wrap: anywhere;
 }
 .gh-search-result {
-  display: flex;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
+  row-gap: 4px;
   min-height: 44px;
   border: 1px solid var(--gh-border);
   border-radius: 6px;
@@ -257,4 +259,11 @@
 .gh-module-title {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.gh-search-result .gh-module-icon {
+  grid-row: 1 / span 2;
+}
+.gh-search-result .gh-result-status {
+  grid-column: 2;
 }
