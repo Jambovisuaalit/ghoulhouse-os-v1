@@ -18,10 +18,23 @@ export default async function WorkspacePage() {
   const managementAllowed = await requirePermission(context.client, context.active.id, "management.read").then(()=>true,()=>false);
   const technicalAllowed = await requirePermission(context.client, context.active.id, "technical.read").then(()=>true,()=>false);
   const reportStart = managementAllowed?"ceo":crmAllowed?"sales":accountsAllowed?"accounts":projectsAllowed?"production":financeAllowed?"finance":null;
+  const metrics = crmAllowed ? await Promise.all(["OK", "HOLD", "ESTO", "EPÄSELVÄ"].map(async (status) => {
+    let query = context.client.from("crm_companies").select("id", { count: "exact", head: true }).eq("organization_id", context.active!.id).eq("status", status);
+    if (!managementAllowed) query = query.eq("assigned_to", context.userId);
+    const result = await query;
+    return { status, count: result.error ? null : result.count };
+  })) : [];
   return (
     <>
       <Breadcrumb />
-      <h1 className="text-2xl font-bold">Työtila</h1>
+      <h1 className="text-2xl font-bold">{managementAllowed ? "Johdon työpöytä" : crmAllowed ? "Myynnin työpöytä" : "Työtila"}</h1>
+      {crmAllowed && <section aria-label="CRM-mittarit" className="space-y-3">
+        <h2 className="text-lg font-semibold">{managementAllowed ? "Organisaation CRM" : "Oma myyntijono"}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {metrics.map((metric) => <div key={metric.status} className="bg-card rounded-lg border p-4"><p className="text-sm">{metric.status}</p><p className="text-2xl font-semibold tabular-nums">{metric.count ?? "—"}</p>{metric.count === null && <p role="status" className="text-sm">Tietoa ei saatavilla</p>}</div>)}
+        </div>
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/queue">Avaa oma myyntijono</Link>
+      </section>}
       <p role="status">Nykyinen organisaatio: {context.active.name}</p>
       <Link className="inline-flex min-h-11 items-center underline" href="/auth/select-organization">
         Vaihda organisaatio
