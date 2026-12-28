@@ -137,7 +137,10 @@ test("registered subroutes resolve for authorized fixture", async ({ page }) => 
     await page.goto("about:blank");
     const response = await page.goto(path);
     expect.soft(response?.status(), path).toBe(200);
-    expect.soft(new URL(page.url()).pathname, path).toBe(path);
+    // Existing Next.js streaming alias redirects after the initial response.
+    // Check its documented destination, not the transient pre-hydration URL.
+    const destination = path === "/workspace/sales/queue" ? "/workspace/crm/queue" : path;
+    await expect(page, path).toHaveURL(new RegExp(`${destination}$`));
     const audited = new Map(uiRoutes().map((route) => [route.path, route.disposition]));
     const links = await page
       .locator("nav a[href]")
