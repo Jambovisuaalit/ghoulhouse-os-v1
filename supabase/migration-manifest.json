@@ -44,6 +44,10 @@
     {
       "file": "20261226195734_crm_evidence_catalog_term_binding_v1.sql",
       "sha256": "fe6506bdcb659fe1881d57ac689fe205fac31c2fcc23073f0a828d8b9e9c337a"
+    },
+    {
+      "file": "20261228070000_crm_intake_identity_v1.sql",
+      "sha256": "88521eedf080f409d9aea1ddee77ad67154a01506658d50885be5648b3498609"
     }
   ]
 }

@@ -50,7 +50,7 @@ export const catalogSql = `with relations as (
 
 export async function referenceCatalogs() {
   const manifest = JSON.parse(await readFile(new URL("supabase/migration-manifest.json", root), "utf8"));
-  assert.equal(manifest.migrations.length, 11, "Re-review baseline/candidate boundaries before changing this tool");
+  assert.equal(manifest.migrations.length, 12, "Re-review baseline/candidate boundaries before changing this tool");
   const db = new PGlite();
   const snapshots = {};
   try {
@@ -60,9 +60,11 @@ export async function referenceCatalogs() {
       assert.equal(createHash("sha256").update(sql).digest("hex"), entry.sha256, `Changed migration: ${entry.file}`);
       await db.exec(sql);
       if (index >= 6)
-        snapshots[["baseline", "operational", "evidence_only", "combined_before_binding", "candidate"][index - 6]] = (
-          await db.query(catalogSql)
-        ).rows[0].snapshot;
+        snapshots[
+          ["baseline", "operational", "evidence_only", "combined_before_binding", "before_intake", "candidate"][
+            index - 6
+          ]
+        ] = (await db.query(catalogSql)).rows[0].snapshot;
     }
     // Production may already have the later master-data timestamp, without the
     // two older-timestamp candidate migrations. Never replay that installed DDL.
@@ -83,7 +85,7 @@ export async function referenceCatalogs() {
 const literal = (value) => `'${JSON.stringify(value).replaceAll("'", "''")}'::jsonb`;
 export function schemaComparison(snapshots) {
   return `with actual as (${catalogSql}), expected(label,snapshot) as (
- values ('baseline',${literal(snapshots.baseline)}),('operational',${literal(snapshots.operational)}),('evidence_only',${literal(snapshots.evidence_only)}),('production',${literal(snapshots.production)}),('combined_before_binding',${literal(snapshots.combined_before_binding)}),('candidate',${literal(snapshots.candidate)})
+ values ('baseline',${literal(snapshots.baseline)}),('operational',${literal(snapshots.operational)}),('evidence_only',${literal(snapshots.evidence_only)}),('production',${literal(snapshots.production)}),('combined_before_binding',${literal(snapshots.combined_before_binding)}),('before_intake',${literal(snapshots.before_intake)}),('candidate',${literal(snapshots.candidate)})
 ), differences as (
  select e.label,k.key from expected e cross join actual a
  cross join lateral (select jsonb_object_keys(e.snapshot) as key union select jsonb_object_keys(a.snapshot)) k

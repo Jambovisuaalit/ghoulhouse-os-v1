@@ -270,3 +270,72 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(page.getByRole("alert").filter({ hasText: "Tarjouksen lähtötiedot puuttuvat" })).toBeVisible();
   await expect(page.getByRole("form", { name: "Tallenna tarjousversio" })).toHaveCount(0);
 });
+
+test("intake research separates four buckets and forms noncontactable canonical identity from reviewed source", async ({
+  page,
+}, info) => {
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  for (const [bucket, name] of [
+    ["verify", "Intake verify synthetic"],
+    ["linked", "Intake linked synthetic"],
+    ["blocked", "Intake blocked synthetic"],
+    ["unidentified", "Intake unidentified synthetic"],
+  ]) {
+    await page.goto(`/workspace/crm/research?bucket=${bucket}`);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    const groups = page.getByRole("navigation", { name: "Tutkimusjonon ryhmät", exact: true });
+    for (const label of ["Linkitetyt", "Tunnistamattomat", "Varmennettavat", "Estetyt"])
+      await expect(groups.getByRole("link", { name: new RegExp("^" + label) })).toBeVisible();
+    if (bucket === "blocked")
+      await expect(page.getByRole("link", { name: "Tarkasta yritysidentiteetti" })).toHaveCount(0);
+  }
+  await page.getByLabel("Hae lähderivin nimellä").fill("unidentified");
+  await page.getByRole("button", { name: "Hae lähderivit" }).click();
+  await expect(page.getByRole("heading", { name: "Intake unidentified synthetic" })).toBeVisible();
+  await page.getByRole("link", { name: "Tarkasta yritysidentiteetti", exact: true }).click();
+  const form = page.getByRole("form", { name: "Varmennettu yritysidentiteetti", exact: true });
+  // Valid synthetic checksum, NOT an external identity lookup or customer record.
+  const stem = "5678901";
+  const rem = [7, 9, 10, 5, 8, 4, 2].reduce((sum, w, i) => sum + w * Number(stem[i]), 0) % 11;
+  const bid = stem + "-" + (rem === 0 ? 0 : 11 - rem);
+  await form.getByLabel("Varmennettu Y-tunnus", { exact: true }).fill(bid);
+  await form.getByLabel("Varmennettu virallinen nimi", { exact: true }).fill("Varmennettu lähdeyritys");
+  await form.getByLabel("Tarkastetun lähteen yksityinen dokumenttiviite").fill("synthetic-private-doc-identity");
+  await form.getByLabel("Tarkastuksen perustelu").fill("Synthetic operator source checked for this exact identity");
+  await form.getByRole("checkbox").check();
+  for (const [width, theme] of [
+    [320, "light"],
+    [1280, "dark"],
+  ] as const) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate((t) => {
+      document.documentElement.dataset.ghTheme = t;
+      document.documentElement.classList.toggle("dark", t === "dark");
+    }, theme);
+    await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+    const issues = await page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run(): Promise<{ violations: { id: string }[] }> } }).axe;
+      return (await axe.run()).violations.map((v) => v.id);
+    });
+    expect(issues).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`intake-${width}-${theme}.png`), fullPage: true });
+  }
+  await form.getByRole("button", { name: "Muodosta tai linkitä varmennettu yritysidentiteetti" }).click();
+  await expect(page.getByRole("heading", { name: "Varmennettu lähdeyritys", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Ei kontaktointikelpoinen.", { exact: false })).toBeVisible();
+  await page.goto("/workspace/crm/research?bucket=linked");
+  const row = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("heading", { name: "Intake unidentified synthetic", exact: true }) });
+  await expect(row.getByRole("link", { name: "Avaa yritysrekisterin tietue" })).toBeVisible();
+  await page.goto("/workspace/crm/queue");
+  await expect(page.getByRole("link", { name: "Varmennettu lähdeyritys", exact: true })).toHaveCount(0);
+});

@@ -11,6 +11,7 @@
 // 20261226190000_crm_proposal_won_evidence_guard_v1.sql: 86d1f8425648ba2d70c78371f50843bed639122a5322e5ff7e6431c3647b8084
 // 20261226191113_gh_master_data_database_enforcement_v1.sql: 34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb
 // 20261226195734_crm_evidence_catalog_term_binding_v1.sql: fe6506bdcb659fe1881d57ac689fe205fac31c2fcc23073f0a828d8b9e9c337a
+// 20261228070000_crm_intake_identity_v1.sql: 88521eedf080f409d9aea1ddee77ad67154a01506658d50885be5648b3498609
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1061,6 +1062,67 @@ export type Database = {
           },
         ];
       };
+      crm_intake_identity_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          intake_id: string;
+          company_id: string;
+          actor_id: string;
+          business_id: string;
+          official_name: string;
+          source_ref: string;
+          review_note: string;
+          verified_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          intake_id: string;
+          company_id: string;
+          actor_id?: string;
+          business_id: string;
+          official_name: string;
+          source_ref: string;
+          review_note: string;
+          verified_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          intake_id?: string;
+          company_id?: string;
+          actor_id?: string;
+          business_id?: string;
+          official_name?: string;
+          source_ref?: string;
+          review_note?: string;
+          verified_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_intake_identity_events_intake_id_fkey";
+            columns: ["intake_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_intake_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "crm_intake_identity_events_organization_id_actor_id_fkey";
+            columns: ["organization_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "crm_intake_identity_events_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
       crm_intake_records: {
         Row: {
           id: string;
@@ -1918,6 +1980,21 @@ export type Database = {
         };
         Relationships: [];
       };
+      crm_intake_research: {
+        Row: {
+          id: string | null;
+          organization_id: string | null;
+          source_kind: string | null;
+          name: string | null;
+          business_id: string | null;
+          domain: string | null;
+          review_status: string | null;
+          linked_company_id: string | null;
+          created_at: string | null;
+          bucket: string | null;
+        };
+        Relationships: [];
+      };
       crm_noncontactable_companies: {
         Row: {
           id: string | null;
@@ -2004,6 +2081,19 @@ export type Database = {
         Returns: string;
       };
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
+      gh_crm_intake_identity: {
+        Args: {
+          p_org: string;
+          p_intake: string;
+          p_business_id: string;
+          p_official_name: string;
+          p_source_ref: string;
+          p_note: string;
+          p_expected: Json;
+          p_attested: boolean;
+        };
+        Returns: string;
+      };
       gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };
       gh_prospect_stage: { Args: { p_org: string; p_prospect: string; p_stage: string }; Returns: string };
