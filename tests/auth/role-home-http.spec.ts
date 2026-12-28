@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
 
 const fixtureURL = process.env.GH_TEST_AUTH_URL;
 if (!fixtureURL || new URL(fixtureURL).hostname !== "127.0.0.1") throw new Error("Local fixture required");
@@ -44,13 +45,29 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
     "oma tuleva",
     "oma aikatauluttamaton",
     "oma vuoro",
+    "oma tuleva vuoro",
+    "palkaton tauko",
     "oma myyntitehtävä",
     "oma mahdollisuus",
     "oma jonoyritys",
   ]) {
     expect(sales).toContain(`Fixture: ${expected}`);
   }
-  for (const forbidden of ["kollegan tänään", "kollegan mahdollisuus", "vieras organisaatio", "valmis ei näy"]) {
+  expect(sales).toContain("Omat myyntitavoitteet");
+  expect(sales).toContain("Varmennettujen yritysten jono");
+  expect(sales).not.toContain("fixture_kollegan_tavoite");
+  expect(sales).not.toContain("fixture_organisaatiotavoite");
+  expect(sales).not.toContain("fixture_vieras_tavoite");
+  expect(sales).not.toContain("fixture_vanhentunut_tavoite");
+  for (const forbidden of [
+    "kollegan tänään",
+    "kollegan mahdollisuus",
+    "kollegan vuoro",
+    "kollegan myyntitehtävä",
+    "vieras organisaatio",
+    "valmis ei näy",
+    "peruttu vuoro",
+  ]) {
     expect(sales).not.toContain(`Fixture: ${forbidden}`);
   }
 
@@ -74,10 +91,18 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
   expect(limited).toContain("Johdon työpöytä");
   expect(limited).not.toContain("Fixture: kollegan tänään");
   expect(limited).not.toContain("Fixture: oma mahdollisuus");
+  expect(limited).not.toContain("Fixture: kollegan vuoro");
+  expect(limited).not.toContain("fixture_kollegan_tavoite");
   await control({ permissions: ["management.read", "management.write", "sales.read", "accounts.read"] });
   const manager = await home();
   expect(manager).toContain("Fixture: kollegan tänään");
   expect(manager).toContain("Fixture: kollegan mahdollisuus");
+  expect(manager).toContain("Fixture: kollegan vuoro");
+  expect(manager).toContain("Fixture: kollegan myyntitehtävä");
+  expect(manager).toContain("fixture_kollegan_tavoite");
+  expect(manager).toContain("fixture_organisaatiotavoite");
+  expect(manager).not.toContain("fixture_vieras_tavoite");
+  expect(manager).not.toContain("fixture_vanhentunut_tavoite");
   expect(manager).not.toContain("Fixture: vieras organisaatio");
   expect(manager).toContain("Roolikohtaiset työpöydät");
   expect(await home("/workspace/dashboard/accounts")).toContain("Asiakkuuksien työpöytä");
@@ -87,6 +112,9 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
   const invalid = await home();
   expect(invalid).not.toContain("Fixture: luvaton tietue");
   expect(invalid).toContain("Tehtäviä ei voitu ladata");
+  expect(invalid).toContain("Työvuoroja ei voitu ladata");
+  expect(invalid).toContain("Myyntitavoitteita ei voitu ladata");
+  expect(invalid).not.toContain("fixture_luvaton_tavoite");
   await control({ roleHomeUnavailable: true });
   const failure = await home();
   expect(failure).toContain("Tehtäviä ei voitu ladata");
@@ -119,4 +147,17 @@ test("role homes render desktop and narrow mobile without horizontal overflow", 
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`${id}-mobile.png`), fullPage: true });
   }
+});
+
+test("seven-day shift window follows the Helsinki calendar over daylight-saving changes", () => {
+  expect(helsinkiWorkWindow(new Date("2026-03-29T12:00:00Z"))).toEqual({
+    start: "2026-03-28T22:00:00.000Z",
+    end: "2026-04-04T21:00:00.000Z",
+    day: "2026-03-29",
+  });
+  expect(helsinkiWorkWindow(new Date("2026-10-25T12:00:00Z"))).toEqual({
+    start: "2026-10-24T21:00:00.000Z",
+    end: "2026-10-31T22:00:00.000Z",
+    day: "2026-10-25",
+  });
 });

@@ -44,3 +44,14 @@ export function helsinkiDay(now: Date) {
     label: new Intl.DateTimeFormat("fi-FI", { dateStyle: "full", timeZone: "Europe/Helsinki" }).format(now),
   };
 }
+
+// Upcoming seven local calendar dates, including today. Never assume a fixed 24-hour day.
+export function helsinkiWorkWindow(now: Date) {
+  const local = new Date(localAsUtc(now));
+  const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  return {
+    start: localMidnight(midnight),
+    end: localMidnight(midnight + 7 * 86_400_000),
+    day: new Date(midnight).toISOString().slice(0, 10),
+  };
+}
