@@ -39,7 +39,9 @@ test("choose own organization, switch, edit own profile and sign out", async ({ 
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgB);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
   await expect(page.getByRole("status")).toContainText("Testiorganisaatio B");
-  await page.getByRole("link", { name: "Oma profiili", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  await nav.getByRole("button", { name: "Hallinta", exact: true }).click();
+  await nav.getByRole("link", { name: "Oma profiili", exact: true }).click();
   const name = `QA ${randomBytes(5).toString("hex")}`;
   await page.getByLabel("Näyttönimi", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Tallenna näyttönimi" }).click();

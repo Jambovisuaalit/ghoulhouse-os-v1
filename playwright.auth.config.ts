@@ -10,6 +10,8 @@ export default defineConfig({
     "frontend-final.spec.ts",
     "reauthentication.spec.ts",
     "workspace-shell.spec.ts",
+    "navigation-http.spec.ts",
+    "role-home-http.spec.ts",
   ],
   fullyParallel: false,
   workers: 1,

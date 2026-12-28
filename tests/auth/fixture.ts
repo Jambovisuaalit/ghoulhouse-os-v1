@@ -1,6 +1,8 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
+import { helsinkiDay } from "../../src/lib/dashboard/role-home";
+
 // Protocol fixture only: NOT Supabase/GoTrue, not an application auth bypass.
 // Credentials and signing material exist only in memory and are generated per run.
 export type LocalDataHandler = (input: {
@@ -31,6 +33,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let suspendedA = false;
   let noMemberships = false;
   let dataUnavailable = false;
+  let roleHomeData = false;
+  let roleHomeForeignData = false;
+  let roleHomeUnavailable = false;
   let displayName = "Testikäyttäjä";
   let profileExists = true;
   let emptyWrites = false;
@@ -149,6 +154,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
       if (typeof body.dataUnavailable === "boolean") dataUnavailable = body.dataUnavailable;
+      if (typeof body.roleHomeData === "boolean") roleHomeData = body.roleHomeData;
+      if (typeof body.roleHomeForeignData === "boolean") roleHomeForeignData = body.roleHomeForeignData;
+      if (typeof body.roleHomeUnavailable === "boolean") roleHomeUnavailable = body.roleHomeUnavailable;
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
       if (typeof body.emptyWrites === "boolean") emptyWrites = body.emptyWrites;
       if (typeof body.invited === "boolean") invited = body.invited;
@@ -170,6 +178,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
+        roleHomeData = false;
+        roleHomeForeignData = false;
+        roleHomeUnavailable = false;
         displayName = "Testikäyttäjä";
         profileExists = true;
         emptyWrites = false;
@@ -330,6 +341,139 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
               },
             ];
         send(200, wrongSubject ? rows.map((row) => ({ ...row, profile_id: foreignOrg })) : rows);
+        return;
+      }
+      // Opt-in protocol-fixture records for role-home regression only, never application data.
+      const table = url.pathname.split("/").at(-1);
+      const homeTables = [
+        "work_tasks",
+        "work_shifts",
+        "sales_tasks",
+        "crm_active_opportunities",
+        "crm_contactable_companies",
+      ];
+      if (roleHomeData && table && homeTables.includes(table) && request.method === "GET") {
+        if (roleHomeUnavailable) {
+          send(503, { message: "Synthetic unavailable" });
+          return;
+        }
+        if (url.searchParams.get("organization_id") !== `eq.${orgA}`) {
+          send(403, {});
+          return;
+        }
+        const salesData = table !== "work_tasks" && table !== "work_shifts";
+        if (salesData && !permissions.includes("sales.read")) {
+          send(403, {});
+          return;
+        }
+        const ownOnly = url.searchParams.get("assigned_to") === `eq.${userId}`;
+        if (!ownOnly && !permissions.includes(salesData ? "management.read" : "management.write")) {
+          send(403, {});
+          return;
+        }
+        const day = helsinkiDay(new Date());
+        const start = Date.parse(day.start);
+        const end = Date.parse(day.end);
+        const date = (millis: number) => new Date(millis).toISOString();
+        const own = { id: randomUUID(), organization_id: orgA, assigned_to: userId };
+        const colleague = { id: randomUUID(), organization_id: orgA, assigned_to: foreignOrg };
+        const foreign = { id: randomUUID(), organization_id: orgB, assigned_to: userId };
+        const work = { description: null, priority: 1, status: "open" };
+        const rows: Record<string, unknown>[] =
+          table === "work_tasks"
+            ? [
+                { ...own, ...work, title: "Fixture: oma tänään", due_at: date(start + 3600000) },
+                { ...own, id: randomUUID(), ...work, title: "Fixture: oma erääntynyt", due_at: date(start - 1000) },
+                { ...own, id: randomUUID(), ...work, title: "Fixture: oma tuleva", due_at: date(end) },
+                { ...own, id: randomUUID(), ...work, title: "Fixture: oma aikatauluttamaton", due_at: null },
+                {
+                  ...own,
+                  id: randomUUID(),
+                  ...work,
+                  status: "done",
+                  title: "Fixture: valmis ei näy",
+                  due_at: date(start),
+                },
+                { ...colleague, ...work, title: "Fixture: kollegan tänään", due_at: date(start + 7200000) },
+                { ...foreign, ...work, title: "Fixture: vieras organisaatio", due_at: date(start) },
+              ]
+            : table === "work_shifts"
+              ? [
+                  {
+                    ...own,
+                    label: "Fixture: oma vuoro",
+                    starts_at: date(start + 3600000),
+                    ends_at: date(start + 7200000),
+                    status: "confirmed",
+                  },
+                ]
+              : table === "sales_tasks"
+                ? [
+                    {
+                      ...own,
+                      prospect_id: randomUUID(),
+                      title: "Fixture: oma myyntitehtävä",
+                      status: "open",
+                      due_at: date(start + 1000),
+                    },
+                  ]
+                : table === "crm_active_opportunities"
+                  ? [
+                      {
+                        ...own,
+                        prospect_id: randomUUID(),
+                        title: "Fixture: oma mahdollisuus",
+                        estimated_monthly_value_cents: 75000,
+                        next_action: "Soita",
+                      },
+                      {
+                        ...colleague,
+                        prospect_id: randomUUID(),
+                        title: "Fixture: kollegan mahdollisuus",
+                        estimated_monthly_value_cents: null,
+                        next_action: "Varmista",
+                      },
+                    ]
+                  : [
+                      {
+                        ...own,
+                        name: "Fixture: oma jonoyritys",
+                        next_action: "Kontaktoi",
+                        status: "OK",
+                        icp_score: 100,
+                      },
+                    ];
+        let filtered = rows.filter((row) => row.organization_id === orgA && (!ownOnly || row.assigned_to === userId));
+        const statuses = url.searchParams.get("status");
+        if (statuses?.startsWith("in.(")) {
+          const values = statuses.slice(4, -1).split(",");
+          filtered = filtered.filter((row) => values.includes(String(row.status)));
+        }
+        if (statuses?.startsWith("eq.")) filtered = filtered.filter((row) => row.status === statuses.slice(3));
+        for (const column of ["due_at", "starts_at", "ends_at"]) {
+          for (const condition of url.searchParams.getAll(column)) {
+            const [op, ...rest] = condition.split(".");
+            const value = rest.join(".");
+            filtered = filtered.filter((row) => {
+              if (op === "is") return row[column] === null;
+              if (typeof row[column] !== "string") return false;
+              const instant = Date.parse(row[column] as string);
+              const boundary = Date.parse(value);
+              return op === "gte"
+                ? instant >= boundary
+                : op === "lt"
+                  ? instant < boundary
+                  : op === "gt"
+                    ? instant > boundary
+                    : false;
+            });
+          }
+        }
+        if (roleHomeForeignData && table === "work_tasks" && filtered.length) {
+          filtered[0] = { ...filtered[0], organization_id: orgB, title: "Fixture: luvaton tietue" };
+        }
+        response.setHeader("content-range", `0-${Math.max(filtered.length - 1, 0)}/${filtered.length}`);
+        send(200, filtered.slice(0, Number(url.searchParams.get("limit") ?? 100)));
         return;
       }
       if (url.pathname === "/rest/v1/profiles") {
