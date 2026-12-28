@@ -1,9 +1,19 @@
 import type { ReactNode } from "react";
 
+import Link from "next/link";
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import {
+  contractEventRow,
+  contractLabels,
+  contractStatusRow,
+  evidenceLabels,
+  nextContractStatus,
+} from "@/lib/commercial/contract-lifecycle";
 import { money } from "@/lib/commercial/persistence";
+import { dateTime } from "@/lib/workspace/sales-data";
 
 import { CatalogEditor } from "./catalog-editor";
 import { OfferBuilder } from "./offer-builder";
@@ -83,8 +93,8 @@ export async function PersistentCommercial({
       .limit(100),
     client.from("commercial_offer_approvals").select("offer_id,approved_by").eq("organization_id", org).limit(100),
     client
-      .from("commercial_contract_drafts")
-      .select("id,offer_id,company_id")
+      .from("commercial_contract_status")
+      .select("id,offer_id,company_id,created_at,status,changed_at")
       .eq("organization_id", org)
       .order("created_at", { ascending: false })
       .limit(100),
@@ -149,6 +159,19 @@ export async function PersistentCommercial({
         ]
       : [];
   });
+  const contractRows = contractStatusRow.array().safeParse(contracts.data);
+  const contractIds = contractRows.success ? contractRows.data.map((row) => row.id) : [];
+  const history =
+    ["contracts", "contract"].includes(section) && contractIds.length
+      ? await client
+          .from("commercial_contract_events")
+          .select("id,contract_id,status,evidence_reference,evidence_note,changed_at")
+          .eq("organization_id", org)
+          .in("contract_id", contractIds)
+          .order("changed_at", { ascending: false })
+          .limit(500)
+      : null;
+  const historyRows = contractEventRow.array().safeParse(history?.data ?? []);
   return (
     <div className="flex flex-col gap-6">
       <p role="status">
@@ -255,17 +278,92 @@ export async function PersistentCommercial({
       )}
       {["contracts", "contract"].includes(section) && (
         <section>
-          <h2 className="text-xl font-semibold">Sopimusluonnokset</h2>
-          {!contracts.data?.length && <p>Ei sopimusluonnoksia.</p>}
-          {contracts.data?.map((c) => (
-            <article className="rounded-lg border p-4 break-words" key={c.id}>
-              <h3>Sopimusluonnos {c.id}</h3>
-              <p>Ei allekirjoitettu. Lähdetarjous: {c.offer_id}</p>
-              <a className="underline" href={`/workspace/commercial/pdf?kind=contract&id=${c.id}`}>
-                Lataa sopimusluonnos-PDF
-              </a>
-            </article>
-          ))}
+          <h2 className="text-xl font-semibold">Sopimukset ja tilahistoria</h2>
+          <p>
+            Asiakkaan kirjallinen hyväksyntä on erillinen johdon tarjoushyväksynnästä. Tilamerkintä ei itsessään
+            tarkoita allekirjoitusta.
+          </p>
+          {!contractRows.success ? (
+            <p role="alert">Sopimusten tilaa ei voitu varmentaa.</p>
+          ) : contractRows.data.length === 0 ? (
+            <p>Ei sopimusluonnoksia.</p>
+          ) : (
+            contractRows.data.map((c) => {
+              const next = nextContractStatus[c.status];
+              const events =
+                historyRows.success && !history?.error ? historyRows.data.filter((e) => e.contract_id === c.id) : null;
+              return (
+                <article className="space-y-3 rounded-lg border p-4 break-words" key={c.id}>
+                  <h3>Sopimus {c.id}</h3>
+                  <p>
+                    Tila: <strong>{contractLabels[c.status]}</strong> · {dateTime(c.changed_at)}
+                  </p>
+                  <p>Lähdetarjous: {c.offer_id}</p>
+                  <Link className="underline" href={`/workspace/crm/company?id=${c.company_id}`}>
+                    Yrityskortti
+                  </Link>
+                  <a className="block underline" href={`/workspace/commercial/pdf?kind=contract&id=${c.id}`}>
+                    Lataa sopimusluonnos-PDF
+                  </a>
+                  <p className="text-muted-foreground text-sm">
+                    Allekirjoituksen tilaa ei varmenneta automaattisesti. Alkuperäinen PDF säilyy muuttumattomana.
+                  </p>
+                  <details>
+                    <summary>Tilamuutosten todennehistoria</summary>
+                    <p>Luotu {dateTime(c.created_at)} (luonnos)</p>
+                    {events === null ? (
+                      <p>Tilahistoria ei saatavilla.</p>
+                    ) : (
+                      events.map((event) => (
+                        <div key={event.id}>
+                          <p>
+                            {contractLabels[event.status]} · {dateTime(event.changed_at)} · {event.evidence_note}
+                          </p>
+                          <a
+                            className="break-all underline"
+                            href={event.evidence_reference}
+                            rel="noreferrer"
+                            target="_blank"
+                          >
+                            Todennelinkki (johdon kirjaama)
+                          </a>
+                        </div>
+                      ))
+                    )}
+                  </details>
+                  {manager && next && events !== null && (
+                    <Form action="contract-status" label={`Kirjaa tila: ${contractLabels[next]}`}>
+                      <input type="hidden" name="contract_id" value={c.id} />
+                      <input type="hidden" name="status" value={next} />
+                      <label className="block">
+                        {evidenceLabels[next]} (HTTPS-linkki)
+                        <input
+                          name="evidence_reference"
+                          type="url"
+                          required
+                          maxLength={1000}
+                          className="block min-h-11 w-full rounded-md border px-3"
+                        />
+                      </label>
+                      <label className="block">
+                        Todenteen kuvaus
+                        <input
+                          name="evidence_note"
+                          required
+                          maxLength={1000}
+                          className="block min-h-11 w-full rounded-md border px-3"
+                        />
+                      </label>
+                      <label className="flex items-center gap-2">
+                        <input type="checkbox" name="verified" required /> Olen tarkastanut todisteen itse. En merkitse
+                        vahvistamatonta tietoa hyväksytyksi.
+                      </label>
+                    </Form>
+                  )}
+                </article>
+              );
+            })
+          )}
         </section>
       )}
     </div>

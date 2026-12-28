@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import { contractLabels } from "@/lib/commercial/contract-lifecycle";
 import { money } from "@/lib/commercial/persistence";
 import type { loadCompanyWork } from "@/lib/crm/company-work";
 import { dateTime } from "@/lib/workspace/sales-data";
@@ -136,11 +137,7 @@ export function CompanyWork({ data }: { data: Awaited<ReturnType<typeof loadComp
           </p>
         </Panel>
       </div>
-      <Panel
-        title="Sopimukset – tallennetut luonnokset"
-        count={contracts?.count ?? null}
-        shown={contracts?.rows.length ?? 0}
-      >
+      <Panel title="Sopimukset ja tilat" count={contracts?.count ?? null} shown={contracts?.rows.length ?? 0}>
         <ul className="divide-y">
           {contracts?.rows.map((draft) => (
             <li key={draft.id} className="py-2">
@@ -150,14 +147,15 @@ export function CompanyWork({ data }: { data: Awaited<ReturnType<typeof loadComp
               >
                 Sopimusluonnos (PDF)
               </a>
-              <p>Luotu {dateTime(draft.created_at)}</p>
+              <p>
+                {contractLabels[draft.status]} · Päivitetty {dateTime(draft.changed_at)}
+              </p>
             </li>
           ))}
         </ul>
       </Panel>
       <p className="text-muted-foreground text-xs">
-        Nykyinen tietomalli tallentaa sopimusluonnoksia. Allekirjoituksen, sopimuksen voimassaolon tai maksun tilaa ei
-        ole varmennettu tässä rekisterissä.
+        Sopimus-PDF säilyy luonnosversiona. Tilamerkintä ei vahvista allekirjoitusta tai maksua.
       </p>
     </section>
   );

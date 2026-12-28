@@ -36,6 +36,8 @@ export async function companyDatabase() {
     "commercial_offers",
     "commercial_offer_approvals",
     "commercial_contract_drafts",
+    "commercial_contract_status",
+    "commercial_contract_events",
   ]);
   const ident = (value: string) => {
     if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw Error("Bad test identifier");
@@ -112,6 +114,14 @@ export async function companyDatabase() {
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_commercial_contract_status": [
+                "p_org",
+                "p_contract",
+                "p_status",
+                "p_evidence_reference",
+                "p_evidence_note",
+                "p_verified",
+              ],
               "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
               "rpc/gh_commercial_release": ["p_org", "p_catalog"],
               "rpc/gh_commercial_offer": [

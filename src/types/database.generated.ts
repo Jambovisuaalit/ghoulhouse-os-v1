@@ -12,6 +12,7 @@
 // 20261228071229_gh_os_verified_queue_assignment_v1.sql: ca1187feb2928bb2603799d7cb675463d912517af6661d812d6ab50d4f0b5d60
 // 20261228072123_gh_os_contact_followup_tasks_v1.sql: ab34a77d22125540cd5eedc8070d465b505c84be0568e6e04fd22d1ee292ec6b
 // 20261228072347_gh_os_active_catalog_read_v1.sql: a37813ff9c102d59b8d9e2b2d890d646d27f8140d1b18cd146b971996c9c0fce
+// 20261228073452_gh_os_contract_lifecycle_v1.sql: 9831dffbb1d34823da007ea71b0cd5c7c1935fc7edd9c8204592ed3884e0e316
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -192,6 +193,54 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "commercial_offer_approvals";
             referencedColumns: ["organization_id", "offer_id"];
+          },
+        ];
+      };
+      commercial_contract_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          contract_id: string;
+          status: string;
+          evidence_reference: string;
+          evidence_note: string;
+          verified_by: string;
+          changed_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          contract_id: string;
+          status: string;
+          evidence_reference: string;
+          evidence_note: string;
+          verified_by: string;
+          changed_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          contract_id?: string;
+          status?: string;
+          evidence_reference?: string;
+          evidence_note?: string;
+          verified_by?: string;
+          changed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_contract_events_organization_id_contract_id_fkey";
+            columns: ["organization_id", "contract_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_contract_drafts";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_contract_events_organization_id_verified_by_fkey";
+            columns: ["organization_id", "verified_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
           },
         ];
       };
@@ -1417,6 +1466,18 @@ export type Database = {
       };
     };
     Views: {
+      commercial_contract_status: {
+        Row: {
+          id: string | null;
+          organization_id: string | null;
+          offer_id: string | null;
+          company_id: string | null;
+          created_at: string | null;
+          status: string | null;
+          changed_at: string | null;
+        };
+        Relationships: [];
+      };
       companies: {
         Row: {
           id: string | null;
@@ -1566,6 +1627,17 @@ export type Database = {
         Returns: string;
       };
       gh_commercial_contract: { Args: { p_org: string; p_offer: string }; Returns: string };
+      gh_commercial_contract_status: {
+        Args: {
+          p_org: string;
+          p_contract: string;
+          p_status: string;
+          p_evidence_reference: string;
+          p_evidence_note: string;
+          p_verified: boolean;
+        };
+        Returns: string;
+      };
       gh_commercial_offer: {
         Args: {
           p_org: string;

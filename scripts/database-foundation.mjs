@@ -92,6 +92,12 @@ try {
       notices,
     );
     assert.equal(assertions - activeBefore, 5, "Active catalog read coverage missing");
+    const lifecycleBefore = assertions;
+    await db.exec(
+      await readFile(new URL("supabase/tests/commercial/contract-lifecycle-test.sql", root), "utf8"),
+      notices,
+    );
+    assert.equal(assertions - lifecycleBefore, 12, "Contract evidence lifecycle coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
