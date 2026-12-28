@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
+
 import { helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
+import { join } from "node:path";
 
 const fixtureURL = process.env.GH_TEST_AUTH_URL;
 if (!fixtureURL || new URL(fixtureURL).hostname !== "127.0.0.1") throw new Error("Local fixture required");
@@ -160,4 +162,62 @@ test("role homes show scoped seven-day shift window over Helsinki daylight-savin
     end: "2026-10-31T22:00:00.000Z",
     day: "2026-10-25",
   });
+});
+
+test("management overview shows source times, unknown cash, error states and responsive accessible metrics", async ({
+  page,
+}, info) => {
+  await control({ reset: true });
+  await control({ permissions: ["management.read", "management.write", "sales.read"], roleHomeData: true });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Johdon työpöytä", exact: true })).toBeVisible();
+  const metrics = page.getByRole("region", { name: "Johdon liiketoimintatilanne" });
+  await expect(metrics.locator("[data-metric]")).toHaveCount(8);
+  for (const id of ["ready", "contacts", "won"]) {
+    await expect(metrics.locator(`[data-metric=${id}] dd`).first()).toHaveText("23");
+    await expect(metrics.locator(`[data-metric=${id}] time`)).toHaveCount(1);
+  }
+  for (const id of ["cash", "discovery"]) {
+    await expect(metrics.locator(`[data-metric=${id}] dd`).first()).toHaveText("Ei saatavilla");
+    await expect(metrics.locator(`[data-metric=${id}] time`)).toHaveCount(0);
+  }
+  await expect(metrics.locator("[data-metric=paid]")).toContainText("Lähdeaineisto päivitetty:");
+  for (const width of [1280, 320])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const violations = await page.evaluate(
+        async () =>
+          (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run())
+            .violations,
+      );
+      expect(violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`management-${width}-${theme}.png`), fullPage: true });
+    }
+  await control({ roleHomeUnavailable: true });
+  await metrics.getByRole("link", { name: "Päivitä tiedot" }).click();
+  // The SDK retries 503 responses before resolving the existing loading state.
+  await expect(page.getByRole("heading", { name: "Johdon työpöytä", exact: true })).toBeVisible({ timeout: 20000 });
+  for (const id of ["ready", "contacts", "won", "offers", "contracts", "paid"]) {
+    await expect(page.locator(`[data-metric=${id}] dd`).first()).toHaveText("Ei saatavilla");
+    await expect(page.locator(`[data-metric=${id}] time`)).toHaveCount(0);
+  }
+  await control({ roleHomeUnavailable: false, permissions: ["management.read"] });
+  await page.reload();
+  await expect(page.locator("[data-metric=ready]")).toContainText("Myyntitietojen lukuoikeus puuttuu");
+  await control({ permissions: ["sales.read"] });
+  await page.goto("/workspace");
+  await expect(page.getByRole("heading", { name: "Myynnin työpöytä", exact: true })).toBeVisible();
+  await expect(page.locator("[data-metric]")).toHaveCount(0);
 });

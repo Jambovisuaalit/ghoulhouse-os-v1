@@ -4,6 +4,8 @@ import { KpiCard, PageHeader, StatusBadge } from "@/components/ghoulhouse/patter
 import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.server";
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
+import { ManagementOverview } from "./management-overview";
+
 const periodLabels = {
   overdue: "Erääntyneet",
   today: "Tänään",
@@ -340,6 +342,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           ))}
         </nav>
       )}
+      {role?.id === "management" && <ManagementOverview data={data.management} />}
       <section aria-label="Päivän tilanne" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Omat erääntyneet työtehtävät" value={count(work, "overdue")} />
         <KpiCard label="Omat työtehtävät tänään" value={count(work, "today")} />

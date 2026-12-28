@@ -311,6 +311,11 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         return;
       }
       if (url.pathname === "/rest/v1/rpc/gh_finance_overview" && request.method === "POST") {
+        if (roleHomeUnavailable) {
+          send(503, { message: "Synthetic summary unavailable" });
+          return;
+        }
+
         if (
           noMemberships ||
           (!permissions.includes("finance.read") && !permissions.includes("management.read")) ||
@@ -413,6 +418,40 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
               },
             ];
         send(200, wrongSubject ? rows.map((row) => ({ ...row, profile_id: foreignOrg })) : rows);
+        return;
+      }
+
+      // Synthetic exact-count sources for the management overview, never live data.
+      const managementTable = url.pathname.split("/").at(-1);
+      if (
+        roleHomeData &&
+        request.method === "GET" &&
+        ["crm_contactable_companies", "crm_contact_history", "sales_opportunities", "sales_pipeline_stages"].includes(
+          managementTable ?? "",
+        ) &&
+        ["id,organization_id", "id,organization_id,outcome"].includes(url.searchParams.get("select") ?? "")
+      ) {
+        if (roleHomeUnavailable) {
+          send(503, {});
+          return;
+        }
+        if (
+          !permissions.includes("sales.read") ||
+          !permissions.includes("management.read") ||
+          url.searchParams.get("organization_id") !== `eq.${orgA}`
+        ) {
+          send(403, {});
+          return;
+        }
+        const count = managementTable === "sales_pipeline_stages" ? 1 : 23;
+        response.setHeader("content-range", `0-0/${count}`);
+        send(200, [
+          {
+            id: "30000000-0000-4000-8000-000000000091",
+            organization_id: roleHomeForeignData ? orgB : orgA,
+            outcome: "won",
+          },
+        ]);
         return;
       }
       // Opt-in protocol-fixture records for role-home regression only, never application data.

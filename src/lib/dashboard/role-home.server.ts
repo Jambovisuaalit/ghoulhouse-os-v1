@@ -6,6 +6,7 @@ import { z } from "zod";
 import { type Permission, requirePermission } from "@/lib/auth/authorization.server";
 import type { workspaceContext } from "@/lib/workspace/server";
 
+import { loadManagementOverview } from "./management-overview";
 import { helsinkiDay, helsinkiWorkWindow, permittedRoleHomes, type RoleHome } from "./role-home";
 
 type Context = Awaited<ReturnType<typeof workspaceContext>>;
@@ -271,7 +272,9 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
           )
         : null,
     ]);
+  const management = isManager ? await loadManagementOverview(client, org, userId, now) : null;
   return {
+    management,
     role,
     roles,
     day,

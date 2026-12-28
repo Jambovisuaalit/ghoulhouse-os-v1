@@ -2,6 +2,7 @@ import { loadCompanyRegistry, registryPage } from "../../src/lib/crm/company-reg
 import { loadCompanyWork } from "../../src/lib/crm/company-work";
 import { businessIdSchema, companySchema, parseCompanyCsv } from "../../src/lib/crm/production";
 import { checksSchema, nextAction, opportunityUpdate, sourceUrl } from "../../src/lib/crm/workflow";
+import { loadManagementOverview } from "../../src/lib/dashboard/management-overview";
 import { requestClient } from "../../src/lib/supabase/core";
 import { startAuthFixture } from "../auth/fixture";
 import { companyDatabase } from "./database";
@@ -278,5 +279,61 @@ test("registry loads exact total, stable 50-row pages, filtered count, owner and
   } finally {
     await fixture.stop();
     await store.close();
+  }
+});
+
+test("management overview reads real PostgreSQL aggregates, distinguishes unavailable from verified zero and preserves tenant rights", async () => {
+  const store = await companyDatabase();
+  const fixture = await startAuthFixture(store.handler);
+  try {
+    process.env.GH_OS_AUTH_ENABLED = "true";
+    process.env.GH_OS_APP_ORIGIN = "http://127.0.0.1:3100";
+    process.env.NEXT_PUBLIC_SUPABASE_URL = fixture.url;
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = fixture.key;
+    const a = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
+    const jar = new Map<string, string>();
+    const client = requestClient({
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (updates) => {
+        for (const c of updates) jar.set(c.name, c.value);
+      },
+    });
+    assert.equal((await client.auth.signInWithPassword({ email: a.email, password: a.password })).error, null);
+    await client.rpc("gh_has_permission", { p_org: a.orgA, p_permission: "sales.read" });
+    await store.db.query(
+      "insert into public.membership_roles(organization_id,profile_id,role_code) values($1,$2,'management')",
+      [a.orgA, a.userId],
+    );
+    const created = await client
+      .from("crm_companies")
+      .insert({ organization_id: a.orgA, business_id: "1234567-1", name: "Synthetic unqualified company" })
+      .select("id")
+      .single();
+    assert.equal(created.error, null);
+    const summary = await loadManagementOverview(client, a.orgA, a.userId);
+    assert.ok(summary);
+    for (const id of ["ready", "contacts", "won", "offers", "contracts"]) {
+      assert.equal(summary.metrics.find((m) => m.id === id)?.value, 0, id);
+      assert.ok(summary.metrics.find((m) => m.id === id)?.readAt, id);
+    }
+    for (const id of ["cash", "paid", "discovery"])
+      assert.equal(summary.metrics.find((m) => m.id === id)?.value, null, id);
+    assert.equal(await loadManagementOverview(client, a.orgB, a.userId), null);
+    await store.db.exec("revoke execute on function public.gh_finance_overview(uuid,text) from authenticated");
+    const partial = await loadManagementOverview(client, a.orgA, a.userId);
+    assert.equal(partial?.metrics.find((m) => m.id === "contracts")?.value, null);
+    assert.equal(partial?.metrics.find((m) => m.id === "offers")?.readAt, null);
+    assert.equal(partial?.metrics.find((m) => m.id === "ready")?.value, 0);
+    await store.db.query(
+      "delete from public.membership_roles where organization_id=$1 and profile_id=$2 and role_code='sales'",
+      [a.orgA, a.userId],
+    );
+    assert.equal(
+      (await loadManagementOverview(client, a.orgA, a.userId))?.metrics.find((m) => m.id === "ready")?.value,
+      null,
+    );
+  } finally {
+    await fixture.stop();
+    await store.db.close();
   }
 });

@@ -55,7 +55,7 @@ async function main() {
       const files = httpOnly
         ? ["navigation-http.spec.ts"]
         : roleHomeOnly
-          ? ["role-home-http.spec.ts", "--grep", "role homes show scoped"]
+          ? ["role-home-http.spec.ts", "--grep", "role homes show scoped|management overview shows"]
           : [
               "navigation-http.spec.ts",
               "role-home-http.spec.ts",
