@@ -1,4 +1,4 @@
-import { helsinkiDay } from "../../src/lib/dashboard/role-home";
+import { helsinkiDay, helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
@@ -421,6 +421,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         "work_tasks",
         "work_shifts",
         "sales_tasks",
+        "sales_targets",
         "crm_active_opportunities",
         "crm_contactable_companies",
       ];
@@ -433,7 +434,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
           send(403, {});
           return;
         }
-        const salesData = table !== "work_tasks" && table !== "work_shifts";
+        const salesData = !["work_tasks", "work_shifts", "sales_targets"].includes(table);
         if (salesData && !permissions.includes("sales.read")) {
           send(403, {});
           return;
@@ -444,6 +445,13 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
           return;
         }
         const day = helsinkiDay(new Date());
+        const workWindow = helsinkiWorkWindow(new Date());
+        const target = {
+          metric_unit: "yritystä",
+          target_value: "100.00",
+          period_start: workWindow.day,
+          period_end: workWindow.day,
+        };
         const start = Date.parse(day.start);
         const end = Date.parse(day.end);
         const date = (millis: number) => new Date(millis).toISOString();
@@ -477,44 +485,114 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                     starts_at: date(start + 3600000),
                     ends_at: date(start + 7200000),
                     status: "confirmed",
+                    notes: "Fixture: palkaton tauko",
+                  },
+                  {
+                    ...own,
+                    id: randomUUID(),
+                    label: "Fixture: oma tuleva vuoro",
+                    starts_at: date(end + 3600000),
+                    ends_at: date(end + 7200000),
+                    status: "draft",
+                    notes: null,
+                  },
+                  {
+                    ...colleague,
+                    label: "Fixture: kollegan vuoro",
+                    starts_at: date(start + 3600000),
+                    ends_at: date(start + 7200000),
+                    status: "confirmed",
+                    notes: null,
+                  },
+                  {
+                    ...foreign,
+                    label: "Fixture: vieras organisaatio",
+                    starts_at: date(start + 3600000),
+                    ends_at: date(start + 7200000),
+                    status: "confirmed",
+                    notes: null,
+                  },
+                  {
+                    ...own,
+                    id: randomUUID(),
+                    label: "Fixture: peruttu vuoro",
+                    starts_at: date(start),
+                    ends_at: date(end),
+                    status: "cancelled",
+                    notes: null,
                   },
                 ]
-              : table === "sales_tasks"
+              : table === "sales_targets"
                 ? [
+                    { ...own, ...target, metric_code: "verified_company_queue" },
+                    { ...colleague, ...target, metric_code: "fixture_kollegan_tavoite" },
                     {
                       ...own,
-                      prospect_id: randomUUID(),
-                      title: "Fixture: oma myyntitehtävä",
-                      status: "open",
-                      due_at: date(start + 1000),
+                      id: randomUUID(),
+                      assigned_to: null,
+                      ...target,
+                      metric_code: "fixture_organisaatiotavoite",
+                    },
+                    { ...foreign, ...target, metric_code: "fixture_vieras_tavoite" },
+                    {
+                      ...own,
+                      id: randomUUID(),
+                      ...target,
+                      period_start: "2000-01-01",
+                      period_end: "2000-01-02",
+                      metric_code: "fixture_vanhentunut_tavoite",
                     },
                   ]
-                : table === "crm_active_opportunities"
+                : table === "sales_tasks"
                   ? [
                       {
                         ...own,
                         prospect_id: randomUUID(),
-                        title: "Fixture: oma mahdollisuus",
-                        estimated_monthly_value_cents: 75000,
-                        next_action: "Soita",
+                        title: "Fixture: oma myyntitehtävä",
+                        status: "open",
+                        due_at: date(start + 1000),
                       },
                       {
                         ...colleague,
                         prospect_id: randomUUID(),
-                        title: "Fixture: kollegan mahdollisuus",
-                        estimated_monthly_value_cents: null,
-                        next_action: "Varmista",
+                        title: "Fixture: kollegan myyntitehtävä",
+                        status: "open",
+                        due_at: date(end),
+                      },
+                      {
+                        ...foreign,
+                        prospect_id: randomUUID(),
+                        title: "Fixture: vieras organisaatio",
+                        status: "open",
+                        due_at: date(start),
                       },
                     ]
-                  : [
-                      {
-                        ...own,
-                        name: "Fixture: oma jonoyritys",
-                        next_action: "Kontaktoi",
-                        status: "OK",
-                        icp_score: 100,
-                      },
-                    ];
+                  : table === "crm_active_opportunities"
+                    ? [
+                        {
+                          ...own,
+                          prospect_id: randomUUID(),
+                          title: "Fixture: oma mahdollisuus",
+                          estimated_monthly_value_cents: 75000,
+                          next_action: "Soita",
+                        },
+                        {
+                          ...colleague,
+                          prospect_id: randomUUID(),
+                          title: "Fixture: kollegan mahdollisuus",
+                          estimated_monthly_value_cents: null,
+                          next_action: "Varmista",
+                        },
+                      ]
+                    : [
+                        {
+                          ...own,
+                          name: "Fixture: oma jonoyritys",
+                          next_action: "Kontaktoi",
+                          status: "OK",
+                          icp_score: 100,
+                        },
+                      ];
         let filtered = rows.filter((row) => row.organization_id === orgA && (!ownOnly || row.assigned_to === userId));
         const statuses = url.searchParams.get("status");
         if (statuses?.startsWith("in.(")) {
@@ -522,7 +600,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
           filtered = filtered.filter((row) => values.includes(String(row.status)));
         }
         if (statuses?.startsWith("eq.")) filtered = filtered.filter((row) => row.status === statuses.slice(3));
-        for (const column of ["due_at", "starts_at", "ends_at"]) {
+        for (const column of ["due_at", "starts_at", "ends_at", "period_start", "period_end"]) {
           for (const condition of url.searchParams.getAll(column)) {
             const [op, ...rest] = condition.split(".");
             const value = rest.join(".");
@@ -533,16 +611,24 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
               const boundary = Date.parse(value);
               return op === "gte"
                 ? instant >= boundary
-                : op === "lt"
-                  ? instant < boundary
-                  : op === "gt"
-                    ? instant > boundary
-                    : false;
+                : op === "lte"
+                  ? instant <= boundary
+                  : op === "lt"
+                    ? instant < boundary
+                    : op === "gt"
+                      ? instant > boundary
+                      : false;
             });
           }
         }
-        if (roleHomeForeignData && table === "work_tasks" && filtered.length) {
-          filtered[0] = { ...filtered[0], organization_id: orgB, title: "Fixture: luvaton tietue" };
+        if (roleHomeForeignData && filtered.length) {
+          filtered[0] = {
+            ...filtered[0],
+            organization_id: orgB,
+            title: "Fixture: luvaton tietue",
+            label: "Fixture: luvaton tietue",
+            metric_code: "fixture_luvaton_tavoite",
+          };
         }
         response.setHeader("content-range", `0-${Math.max(filtered.length - 1, 0)}/${filtered.length}`);
         send(200, filtered.slice(0, Number(url.searchParams.get("limit") ?? 100)));

@@ -4,15 +4,16 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { type Permission, requirePermission } from "@/lib/auth/authorization.server";
-import { workspaceContext } from "@/lib/workspace/server";
+import type { workspaceContext } from "@/lib/workspace/server";
 
-import { helsinkiDay, permittedRoleHomes, type RoleHome } from "./role-home";
+import { helsinkiDay, helsinkiWorkWindow, permittedRoleHomes, type RoleHome } from "./role-home";
 
 type Context = Awaited<ReturnType<typeof workspaceContext>>;
 type Day = ReturnType<typeof helsinkiDay>;
 type Period = "overdue" | "today" | "upcoming" | "undated";
 const periods: readonly Period[] = ["overdue", "today", "upcoming", "undated"];
 const limit = 8;
+const staffLimit = 50;
 const timestamp = z.string().refine((value) => Number.isFinite(Date.parse(value)));
 const scope = z.object({ id: z.uuid(), organization_id: z.uuid(), assigned_to: z.uuid() });
 const workRow = scope.extend({
@@ -32,7 +33,20 @@ const shiftRow = scope.extend({
   label: z.string(),
   starts_at: timestamp,
   ends_at: timestamp,
-  status: z.literal("confirmed"),
+  status: z.enum(["draft", "confirmed"]),
+  notes: z.string().nullable(),
+});
+const calendarDate = z.iso.date();
+const targetRow = scope.extend({
+  assigned_to: z.uuid().nullable(),
+  metric_code: z.string().regex(/^[a-z][a-z0-9_]{0,39}$/),
+  metric_unit: z.string(),
+  period_start: calendarDate,
+  period_end: calendarDate,
+  target_value: z
+    .union([z.number(), z.string().regex(/^\d+(?:\.\d+)?$/)])
+    .transform(Number)
+    .pipe(z.number().positive()),
 });
 const opportunity = scope.extend({
   prospect_id: z.uuid(),
@@ -44,7 +58,7 @@ const contactable = scope.extend({ name: z.string(), next_action: z.string().nul
 export type HomeTask = z.infer<typeof workRow> | z.infer<typeof salesRow>;
 export type Loaded<T> = { rows: T[]; count: number } | null;
 
-type ScopedRow = z.infer<typeof scope>;
+type ScopedRow = Omit<z.infer<typeof scope>, "assigned_to"> & { assigned_to: string | null };
 type Result = { data: unknown; error: unknown; count: number | null };
 
 // Never turn a failed or mismatched response into a zero. Validate tenant and assignment defensively.
@@ -53,12 +67,14 @@ async function scopedList<T extends ScopedRow>(
   schema: z.ZodType<T>,
   org: string,
   assignee?: string,
+  rowLimit = limit,
 ): Promise<Loaded<T>> {
   try {
     const result = await query;
     if (result.error || result.count === null || !Number.isSafeInteger(result.count) || result.count < 0) return null;
     const rows = z.array(schema).parse(result.data);
-    if (rows.length !== Math.min(result.count, limit)) return null;
+    if (rows.length !== Math.min(result.count, rowLimit)) return null;
+    if (new Set(rows.map((row) => row.id)).size !== rows.length) return null;
     if (rows.some((row) => row.organization_id !== org || (assignee && row.assigned_to !== assignee))) return null;
     return { rows, count: result.count };
   } catch {
@@ -104,10 +120,10 @@ async function taskPeriod(
   if (period === "today") query = query.gte("due_at", day.start).lt("due_at", day.end);
   if (period === "upcoming") query = query.gte("due_at", day.end);
   if (period === "undated") query = query.is("due_at", null);
-  const ordered = query.order("due_at", { nullsFirst: false }).order("id").limit(limit);
+  const ordered = query.order("due_at", { nullsFirst: false }).order("id").limit(staffLimit);
   const result = work
-    ? await scopedList(ordered, workRow, org, assignee)
-    : await scopedList(ordered, salesRow, org, assignee);
+    ? await scopedList(ordered, workRow, org, assignee, staffLimit)
+    : await scopedList(ordered, salesRow, org, assignee, staffLimit);
   return result?.rows.every((row) => matchesPeriod(row.due_at, period, day)) ? result : null;
 }
 
@@ -125,6 +141,62 @@ async function taskBuckets(
       result: await taskPeriod(client, org, assignee, period, day, source),
     })),
   );
+}
+
+async function loadShifts(
+  client: SupabaseClient,
+  org: string,
+  window: ReturnType<typeof helsinkiWorkWindow>,
+  assignee?: string,
+) {
+  let query = client
+    .from("work_shifts")
+    .select("id,organization_id,assigned_to,label,starts_at,ends_at,status,notes", { count: "exact" })
+    .eq("organization_id", org)
+    .in("status", ["draft", "confirmed"])
+    .lt("starts_at", window.end)
+    .gt("ends_at", window.start);
+  if (assignee) query = query.eq("assigned_to", assignee);
+  const result = await scopedList(
+    query.order("starts_at").order("id").limit(staffLimit),
+    shiftRow,
+    org,
+    assignee,
+    staffLimit,
+  );
+  return result?.rows.every(
+    (row) =>
+      Date.parse(row.starts_at) < Date.parse(window.end) &&
+      Date.parse(row.ends_at) > Date.parse(window.start) &&
+      Date.parse(row.starts_at) < Date.parse(row.ends_at),
+  )
+    ? result
+    : null;
+}
+
+async function loadTargets(client: SupabaseClient, org: string, date: string, assignee?: string) {
+  let query = client
+    .from("sales_targets")
+    .select("id,organization_id,assigned_to,metric_code,metric_unit,period_start,period_end,target_value", {
+      count: "exact",
+    })
+    .eq("organization_id", org)
+    .lte("period_start", date)
+    .gte("period_end", date);
+  if (assignee) query = query.eq("assigned_to", assignee);
+  const result = await scopedList(
+    query
+      .order("period_start", { ascending: false })
+      .order("assigned_to")
+      .order("metric_code")
+      .order("id")
+      .limit(staffLimit),
+    targetRow,
+    org,
+    assignee,
+    staffLimit,
+  );
+  return result?.rows.every((row) => row.period_start <= date && row.period_end >= date) ? result : null;
 }
 
 export async function getRoleHome(context: Context, requested?: RoleHome, now = new Date()) {
@@ -147,75 +219,58 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
   const role = requested ? roles.find((item) => item.id === requested) : roles[0];
   if (requested && !role) return null;
   const day = helsinkiDay(now);
+  const window = helsinkiWorkWindow(now);
   const isManager = role?.id === "management";
   const teamAllowed = isManager && permissions.includes("management.write");
   const salesAllowed = permissions.includes("sales.read") && (isManager || role?.id === "sales");
   const salesScope = isManager ? undefined : userId;
   // All reads use the authenticated request client. Work data is permitted for one's own active
   // membership; the live RLS policy grants organization-wide work reads only to management.write.
-  const [work, salesTasks, team, shifts, opportunities, queue] = await Promise.all([
-    taskBuckets(client, org, userId, day, "work_tasks"),
-    salesAllowed ? taskBuckets(client, org, userId, day, "sales_tasks") : null,
-    teamAllowed ? taskBuckets(client, org, undefined, day, "work_tasks", ["overdue", "today"]) : null,
-    scopedList(
-      client
-        .from("work_shifts")
-        .select("id,organization_id,assigned_to,label,starts_at,ends_at,status", { count: "exact" })
-        .eq("organization_id", org)
-        .eq("assigned_to", userId)
-        .eq("status", "confirmed")
-        .lt("starts_at", day.end)
-        .gt("ends_at", day.start)
-        .order("starts_at")
-        .order("id")
-        .limit(limit),
-      shiftRow,
-      org,
-      userId,
-    ),
-    salesAllowed
-      ? (() => {
-          let query = client
-            .from("crm_active_opportunities")
-            .select("id,organization_id,assigned_to,prospect_id,title,estimated_monthly_value_cents,next_action", {
-              count: "exact",
-            })
-            .eq("organization_id", org);
-          if (salesScope) query = query.eq("assigned_to", salesScope);
-          return scopedList(
-            query.order("updated_at", { ascending: false }).order("id").limit(limit),
-            opportunity,
+  const [work, salesTasks, team, teamSalesTasks, shifts, teamShifts, targets, teamTargets, opportunities, queue] =
+    await Promise.all([
+      taskBuckets(client, org, userId, day, "work_tasks"),
+      salesAllowed ? taskBuckets(client, org, userId, day, "sales_tasks") : null,
+      teamAllowed ? taskBuckets(client, org, undefined, day, "work_tasks") : null,
+      teamAllowed && salesAllowed ? taskBuckets(client, org, undefined, day, "sales_tasks") : null,
+      loadShifts(client, org, window, userId),
+      teamAllowed ? loadShifts(client, org, window) : null,
+      loadTargets(client, org, window.day, userId),
+      teamAllowed ? loadTargets(client, org, window.day) : null,
+      salesAllowed
+        ? (() => {
+            let query = client
+              .from("crm_active_opportunities")
+              .select("id,organization_id,assigned_to,prospect_id,title,estimated_monthly_value_cents,next_action", {
+                count: "exact",
+              })
+              .eq("organization_id", org);
+            if (salesScope) query = query.eq("assigned_to", salesScope);
+            return scopedList(
+              query.order("updated_at", { ascending: false }).order("id").limit(limit),
+              opportunity,
+              org,
+              salesScope,
+            );
+          })()
+        : null,
+      salesAllowed && role?.id === "sales"
+        ? scopedList(
+            client
+              .from("crm_contactable_companies")
+              .select("id,organization_id,assigned_to,name,next_action", { count: "exact" })
+              .eq("organization_id", org)
+              .eq("assigned_to", userId)
+              .eq("status", "OK")
+              .eq("icp_score", 100)
+              .order("icp_score", { ascending: false, nullsFirst: false })
+              .order("id")
+              .limit(limit),
+            contactable,
             org,
-            salesScope,
-          );
-        })()
-      : null,
-    salesAllowed && role?.id === "sales"
-      ? scopedList(
-          client
-            .from("crm_contactable_companies")
-            .select("id,organization_id,assigned_to,name,next_action", { count: "exact" })
-            .eq("organization_id", org)
-            .eq("assigned_to", userId)
-            .eq("status", "OK")
-            .eq("icp_score", 100)
-            .order("icp_score", { ascending: false, nullsFirst: false })
-            .order("id")
-            .limit(limit),
-          contactable,
-          org,
-          userId,
-        )
-      : null,
-  ]);
-  const verifiedShifts = shifts?.rows.every(
-    (row) =>
-      Date.parse(row.starts_at) < Date.parse(day.end) &&
-      Date.parse(row.ends_at) > Date.parse(day.start) &&
-      Date.parse(row.starts_at) < Date.parse(row.ends_at),
-  )
-    ? shifts
-    : null;
+            userId,
+          )
+        : null,
+    ]);
   return {
     role,
     roles,
@@ -223,7 +278,12 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
     work,
     salesTasks,
     team,
-    shifts: verifiedShifts,
+    shifts,
+    teamShifts,
+    targets,
+    teamTargets,
+    teamSalesTasks,
+    teamAllowed,
     opportunities,
     queue,
     salesAllowed,

@@ -19,6 +19,11 @@ function ReloadNotice({ children }: { children: string }) {
   );
 }
 
+function ownerLabel(assignedTo: string | null, userId: string): string {
+  if (assignedTo === null) return "Organisaation yhteinen tavoite";
+  return assignedTo === userId ? "Oma" : `Jäsen ${assignedTo.slice(0, 8)}`;
+}
+
 function TaskGroup({
   title,
   result,
@@ -53,14 +58,15 @@ function TaskGroup({
                   <p className="font-medium">{task.title}</p>
                 )}
                 {"description" in task && task.description && (
-                  <p className="whitespace-pre-wrap text-sm">{task.description}</p>
+                  <p className="text-sm whitespace-pre-wrap">{task.description}</p>
                 )}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-muted-foreground">{dateTime(task.due_at)}</span>
                   <StatusBadge tone={task.status === "in_progress" ? "info" : "neutral"}>
                     {task.status === "in_progress" ? "Työn alla" : "Avoin"}
                   </StatusBadge>
-                  {showOwner && <span>{task.assigned_to === userId ? "Oma tehtävä" : "Toisen jäsenen tehtävä"}</span>}
+                  {"priority" in task && <span>Prioriteetti {task.priority}/5</span>}
+                  {showOwner && <span>{ownerLabel(task.assigned_to, userId)}</span>}
                 </div>
               </li>
             ))}
@@ -108,29 +114,112 @@ function TaskPanel({
   );
 }
 
-function ShiftPanel({ shifts }: { shifts: RoleHomeData["shifts"] }) {
+function ShiftPanel({
+  shifts,
+  userId,
+  team = false,
+}: {
+  shifts: RoleHomeData["shifts"];
+  userId: string;
+  team?: boolean;
+}) {
   return (
     <section className="ghds-panel min-w-0 space-y-3">
-      <h2 className="text-lg font-semibold">Tänään · omat vahvistetut työvuorot</h2>
+      <h2 className="text-lg font-semibold">
+        {team ? "Organisaation työvuorot" : "Omat työvuorot"} · seuraavat 7 päivää
+      </h2>
       {shifts === null ? (
         <ReloadNotice>Työvuoroja ei voitu ladata.</ReloadNotice>
       ) : shifts.rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Ei vahvistettuja työvuoroja tänään.</p>
+        <p className="text-muted-foreground text-sm">Ei työvuoroja seuraavina seitsemänä päivänä.</p>
       ) : (
         <ul className="divide-y">
           {shifts.rows.map((shift) => (
             <li key={shift.id} className="space-y-1 py-2 break-words">
-              <p className="font-medium">{shift.label}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-medium">{shift.label}</p>
+                <StatusBadge tone={shift.status === "confirmed" ? "success" : "warning"}>
+                  {shift.status === "confirmed" ? "Vahvistettu" : "Luonnos"}
+                </StatusBadge>
+                {team && <span className="text-muted-foreground text-xs">{ownerLabel(shift.assigned_to, userId)}</span>}
+              </div>
               <p className="text-muted-foreground text-sm">
                 {dateTime(shift.starts_at)} – {dateTime(shift.ends_at)}
               </p>
+              {shift.notes && <p className="text-sm whitespace-pre-wrap">{shift.notes}</p>}
             </li>
           ))}
         </ul>
       )}
-      {shifts && shifts.count > shifts.rows.length && (
+      {shifts && (
         <p className="text-muted-foreground text-xs">
-          Näytetään {shifts.rows.length}/{shifts.count} vuoroa.
+          Näytetään {shifts.rows.length}/{shifts.count} vuoroa. Suomen aika; luonnos ei ole vahvistettu työvuoro.
+        </p>
+      )}
+    </section>
+  );
+}
+
+const targetLabels: Record<string, string> = {
+  contacted_companies: "Kontaktoidut yritykset",
+  contract_backlog_eur: "Sopimuskannan tavoite",
+  daily_contacted_companies: "Yhteydenotot työpäivässä",
+  decision_maker_conversations: "Päättäjäkeskustelut",
+  needs_assessments: "Tarvekartoitukset",
+  new_customers: "Uudet asiakkaat",
+  new_monthly_billing_eur: "Uuden kuukausilaskutuksen tavoite",
+  offers: "Tarjoukset",
+  verified_company_queue: "Varmennettujen yritysten jono",
+};
+const targetNumber = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 2 });
+const dateLabel = (value: string) =>
+  new Intl.DateTimeFormat("fi-FI", { dateStyle: "short", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
+function TargetsPanel({
+  targets,
+  userId,
+  queueCount,
+  team = false,
+}: {
+  targets: RoleHomeData["targets"];
+  userId: string;
+  queueCount?: number | null;
+  team?: boolean;
+}) {
+  return (
+    <section className="ghds-panel min-w-0 space-y-3">
+      <h2 className="text-lg font-semibold">{team ? "Organisaation myyntitavoitteet" : "Omat myyntitavoitteet"}</h2>
+      <p className="text-muted-foreground text-sm">
+        Voimassa olevat, tietokantaan tallennetut tavoitteet. Tavoite ei ole toteutunut myynti.
+      </p>
+      {targets === null ? (
+        <ReloadNotice>Myyntitavoitteita ei voitu ladata.</ReloadNotice>
+      ) : targets.rows.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Ei voimassa olevia myyntitavoitteita.</p>
+      ) : (
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {targets.rows.map((target) => (
+            <li key={target.id} className="min-w-0 rounded-lg border p-3 break-words">
+              <p className="font-medium">{targetLabels[target.metric_code] ?? target.metric_code}</p>
+              <p className="mt-1 text-xl font-bold">
+                {targetNumber.format(target.target_value)}{" "}
+                <span className="text-sm font-normal">{target.metric_unit}</span>
+              </p>
+              <p className="text-muted-foreground mt-1 text-xs">
+                {dateLabel(target.period_start)} – {dateLabel(target.period_end)}
+              </p>
+              {team && <p className="text-muted-foreground text-xs">{ownerLabel(target.assigned_to, userId)}</p>}
+              {!team && target.metric_code === "verified_company_queue" && queueCount != null && (
+                <p className="mt-1 text-sm">
+                  Varmennettua jonossa: {queueCount}/{targetNumber.format(target.target_value)}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {targets && targets.count > targets.rows.length && (
+        <p className="text-muted-foreground text-xs">
+          Näytetään {targets.rows.length}/{targets.count} tavoitetta.
         </p>
       )}
     </section>
@@ -213,7 +302,21 @@ function OpportunityPanel({ data }: { data: RoleHomeData }) {
 }
 
 export function RoleHomeView({ data, organization }: { data: RoleHomeData; organization: string }) {
-  const { role, roles, day, work, salesTasks, team, shifts, userId } = data;
+  const {
+    role,
+    roles,
+    day,
+    work,
+    salesTasks,
+    team,
+    shifts,
+    teamShifts,
+    targets,
+    teamTargets,
+    teamSalesTasks,
+    teamAllowed,
+    userId,
+  } = data;
   const count = (buckets: typeof work, period: (typeof work)[number]["period"]) =>
     buckets.find((bucket) => bucket.period === period)?.result?.count ?? null;
 
@@ -250,11 +353,28 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           />
         )}
         {salesTasks && <KpiCard label="Omat myyntitehtävät tänään" value={count(salesTasks, "today")} />}
+        {teamSalesTasks && (
+          <KpiCard label="Organisaation myyntitehtävät tänään" value={count(teamSalesTasks, "today")} />
+        )}
+        <KpiCard label="Omat työvuorot · 7 pv" value={shifts?.count ?? null} />
+        {teamAllowed && <KpiCard label="Organisaation työvuorot · 7 pv" value={teamShifts?.count ?? null} />}
       </section>
       <TaskPanel title="Omat työtehtävät" buckets={work} userId={userId} />
       {salesTasks && <TaskPanel title="Omat myyntitehtävät" buckets={salesTasks} userId={userId} sales />}
-      {team && <TaskPanel title="Organisaation määräajat" buckets={team} userId={userId} showOwner />}
-      <ShiftPanel shifts={shifts} />
+      <ShiftPanel shifts={shifts} userId={userId} />
+      <TargetsPanel targets={targets} userId={userId} queueCount={data.queue?.count} />
+      {team && <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner />}
+      {teamSalesTasks && (
+        <TaskPanel title="Organisaation myyntitehtävät" buckets={teamSalesTasks} userId={userId} showOwner />
+      )}
+      {teamAllowed && <ShiftPanel shifts={teamShifts} userId={userId} team />}
+      {teamAllowed && <TargetsPanel targets={teamTargets} userId={userId} team />}
+      {role?.id === "management" && !teamAllowed && (
+        <p className="text-muted-foreground text-sm">
+          Organisaation työvuorojen, tehtävien ja tavoitteiden koonti edellyttää johdon työskentelyoikeutta. Näytetään
+          omat tiedot.
+        </p>
+      )}
       {data.salesAllowed && <OpportunityPanel data={data} />}
       {role?.id === "accounts" && (
         <p role="status" className="text-muted-foreground text-sm">
