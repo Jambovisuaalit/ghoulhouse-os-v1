@@ -49,29 +49,11 @@ export default async function FinancePage({
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Talous" className="flex flex-wrap gap-3">
-        {financeSections.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={section === id ? "page" : undefined}
-            className="inline-flex min-h-11 items-center underline"
-            href={`/workspace/finance/${id}?period=${period}`}
-          >
-            {label}
-          </Link>
-        ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Takaisin työpöydälle
+        </Link>
       </nav>
-      <nav aria-label="Ajanjakso" className="flex flex-wrap gap-2">
-        {financePeriods.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={period === id ? "true" : undefined}
-            className="inline-flex min-h-11 items-center rounded border px-3"
-            href={`/workspace/finance/${section}?period=${id}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <p className="text-sm">Ajanjakso: {period}. Ajanjakson vaihto odottaa varmennettua tietolähdettä.</p>
       {source}
       {section === "overview" ? (
         <>

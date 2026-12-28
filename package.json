@@ -16,13 +16,14 @@
     "db:types": "node scripts/database-foundation.mjs types",
     "db:types:check": "node scripts/database-foundation.mjs check-types",
     "verify:eu": "node scripts/verify-eu-bootstrap.mjs",
-    "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts tests/auth/reauthentication.test.ts tests/auth/workspace-ui.test.ts",
+    "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts tests/auth/reauthentication.test.ts tests/auth/workspace-ui.test.ts tests/auth/route-audit.test.ts",
     "test:e2e:workspace": "tsx scripts/auth-e2e.ts",
-    "test:company": "tsx --test tests/company/company.test.ts",
+    "test:company": "tsx --test tests/company/company.test.ts tests/company/operational.test.ts tests/company/evidence-guard.test.ts",
     "test:e2e:company": "tsx scripts/company-e2e.ts",
-    "test:commercial": "tsx --test tests/commercial/commercial.test.ts",
+    "test:commercial": "tsx --test tests/commercial/commercial.test.ts tests/commercial/consolidation.test.ts",
     "test:e2e:commercial": "tsx scripts/commercial-e2e.ts",
-    "test:release": "npm run check && npm run lint && npm run test:auth && npm run test:company && npm run test:commercial && npm run db:test && npm run db:types:check && npm run test:e2e:company && npm run test:e2e:commercial && npm run test:e2e:workspace"
+    "test:readiness": "node --test scripts/crm-evidence-readiness.test.mjs",
+    "test:release": "npm run check && npm run lint && npm run test:readiness && npm run test:auth && npm run test:company && npm run test:commercial && npm run db:test && npm run db:types:check && npm run test:e2e:company && npm run test:e2e:commercial && npm run test:e2e:workspace"
   },
   "lint-staged": {
     "*.{js,ts,jsx,tsx}": ["biome check --write --no-errors-on-unmatched"]

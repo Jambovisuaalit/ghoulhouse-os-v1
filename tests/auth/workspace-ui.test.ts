@@ -1,6 +1,6 @@
 import { requestClient } from "../../src/lib/supabase/core";
 import { permittedRoutes } from "../../src/lib/workspace/navigation";
-import { ownTasks, searchSales } from "../../src/lib/workspace/sales-data";
+import { opportunitySummary, ownTasks, searchSales } from "../../src/lib/workspace/sales-data";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -34,7 +34,11 @@ async function client() {
 }
 test("technical-only sidebar contains no HR, finance, CRM or customer modules", () => {
   const routes = permittedRoutes(["technical.read"]);
-  assert.ok(routes.some((r) => r.href === "/workspace/admin/health"));
+  assert.ok(routes.some((r) => r.href === "/workspace/settings"));
+  assert.equal(
+    routes.some((r) => r.href.startsWith("/workspace/admin/")),
+    false,
+  );
   assert.equal(
     routes.some((r) => /\/(crm|commercial|finance|hr|accounts)\//.test(r.href)),
     false,
@@ -89,4 +93,42 @@ test("own tasks require permission and bind caller subject as well as organizati
   assert.equal(calls.length, 1);
   assert.equal(calls[0].searchParams.get("assigned_to"), `eq.${account.userId}`);
   assert.equal(calls[0].searchParams.get("organization_id"), `eq.${account.orgA}`);
+});
+
+test("operational navigation has no demo modules even with every permission", () => {
+  const routes = permittedRoutes([
+    "sales.read",
+    "management.read",
+    "accounts.read",
+    "production.read",
+    "finance.read",
+    "hr.read",
+    "technical.read",
+    "organization.members_read",
+  ]);
+  assert.equal(
+    routes.some((r) => /\/(accounts|projects|production|assets|finance|hr|reports|admin|dashboard)\//.test(r.href)),
+    false,
+  );
+  assert.ok(routes.some((r) => r.href === "/workspace/commercial/catalog"));
+  assert.ok(routes.some((r) => r.href === "/workspace/commercial/evidence"));
+});
+test("dashboard never equates unavailable or all-unknown opportunity values with zero", () => {
+  assert.deepEqual(opportunitySummary(null), { totalCents: null, missingValues: 0 });
+  assert.deepEqual(opportunitySummary([]), { totalCents: 0, missingValues: 0 });
+  const row = {
+    id: "00000000-0000-4000-8000-000000000001",
+    company_id: "00000000-0000-4000-8000-000000000002",
+    prospect_id: "00000000-0000-4000-8000-000000000003",
+    title: "Synthetic",
+    stage_id: "00000000-0000-4000-8000-000000000004",
+    assigned_to: "00000000-0000-4000-8000-000000000005",
+    next_action: "Next",
+    estimated_monthly_value_cents: null,
+  };
+  assert.deepEqual(opportunitySummary([row]), { totalCents: null, missingValues: 1 });
+  assert.deepEqual(opportunitySummary([row, { ...row, estimated_monthly_value_cents: 75000 }]), {
+    totalCents: 75000,
+    missingValues: 1,
+  });
 });

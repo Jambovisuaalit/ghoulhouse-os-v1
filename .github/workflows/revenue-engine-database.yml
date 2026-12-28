@@ -66,7 +66,10 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/revenue/company-master-test.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/database/crm-approval-guard.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226111500_commercial_engine_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226183000_crm_operational_activation_v2.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226190000_crm_proposal_won_evidence_guard_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226191113_gh_master_data_database_enforcement_v1.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20261226195734_crm_evidence_catalog_term_binding_v1.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/commercial/acceptance.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/commercial/master-data-enforcement.sql
   catalog:
@@ -83,6 +86,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
+      - run: npm run test:readiness
       - run: npm run db:test
       - run: npm run db:types:check
       - run: npm run test:commercial

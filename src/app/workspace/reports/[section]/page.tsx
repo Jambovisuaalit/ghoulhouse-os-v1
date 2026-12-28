@@ -34,32 +34,11 @@ export default async function ReportPage({
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Raportointi" className="flex flex-wrap gap-3">
-        {allowed.map(
-          (r) =>
-            r && (
-              <Link
-                key={r[0]}
-                aria-current={section === r[0] ? "page" : undefined}
-                className="inline-flex min-h-11 items-center underline"
-                href={`/workspace/reports/${r[0]}?period=${period}`}
-              >
-                {r[1]}
-              </Link>
-            ),
-        )}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Takaisin työpöydälle
+        </Link>
       </nav>
-      <nav aria-label="Ajanjakso" className="flex flex-wrap gap-2">
-        {periods.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={period === id ? "true" : undefined}
-            className="inline-flex min-h-11 items-center rounded border px-3"
-            href={`/workspace/reports/${section}?period=${id}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <p className="text-sm">Ajanjakso: {period}. Ajanjakson vaihto odottaa varmennettua tietolähdettä.</p>
       <p role="status">Varmennettua raporttitietolähdettä ei ole kytketty.</p>
       {section === "exports" ? (
         <button disabled type="button" className="min-h-11 rounded border px-3">

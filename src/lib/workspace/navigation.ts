@@ -35,53 +35,18 @@ export const workspaceRoutes = [
     permission: "sales.read",
   },
   {
-    title: "Asiakkaat",
-    href: "/workspace/accounts/overview",
-    group: "Asiakkuudet ja tuotanto",
-    icon: "accounts",
-    permission: "accounts.read",
+    title: "Tuotteet ja hinnastot",
+    href: "/workspace/commercial/catalog",
+    group: "Myynti",
+    icon: "offers",
+    permission: "sales.read",
   },
   {
-    title: "Projektit",
-    href: "/workspace/projects/overview",
-    group: "Asiakkuudet ja tuotanto",
-    icon: "projects",
-    permission: "production.read",
-  },
-  {
-    title: "Sisällöntuotanto",
-    href: "/workspace/production/overview",
-    group: "Asiakkuudet ja tuotanto",
-    icon: "production",
-    permission: "production.read",
-  },
-  {
-    title: "Materiaalikirjasto",
-    href: "/workspace/assets/grid",
-    group: "Asiakkuudet ja tuotanto",
-    icon: "assets",
-    permission: "production.read",
-  },
-  {
-    title: "Talous",
-    href: "/workspace/finance/overview",
-    group: "Yrityksen hallinta",
-    icon: "finance",
-    permission: "finance.read",
-  },
-  {
-    title: "Henkilöstö",
-    href: "/workspace/hr/overview",
-    group: "Yrityksen hallinta",
-    icon: "hr",
-    permission: "hr.read",
-  },
-  {
-    title: "Raportointi",
-    href: "/workspace/reports/ceo",
-    group: "Yrityksen hallinta",
-    icon: "reports",
-    permission: "management.read",
+    title: "Kaupallinen näyttö",
+    href: "/workspace/commercial/evidence",
+    group: "Myynti",
+    icon: "contracts",
+    permission: "sales.read",
   },
   {
     title: "Jäsenet ja oikeudet",
@@ -90,13 +55,6 @@ export const workspaceRoutes = [
     icon: "members",
     permission: "organization.members_read",
   },
-  {
-    title: "Järjestelmänhallinta",
-    href: "/workspace/admin/health",
-    group: "Yrityksen hallinta",
-    icon: "settings",
-    permission: "technical.read",
-  },
   { title: "Asetukset", href: "/workspace/settings", group: "Yrityksen hallinta", icon: "settings" },
 ] as const satisfies readonly { title: string; href: string; group: string; icon: string; permission?: Permission }[];
 export type WorkspaceRoute = (typeof workspaceRoutes)[number];
@@ -104,6 +62,7 @@ export function permittedRoutes(permissions: readonly Permission[]) {
   return workspaceRoutes.filter((route) => !("permission" in route) || permissions.includes(route.permission));
 }
 export function routeTitle(pathname: string) {
+  if (pathname === "/workspace/commercial/evidence") return "Kaupallinen näyttö";
   if (pathname === "/workspace/profile") return "Oma profiili";
   if (pathname === "/workspace/search") return "Haku";
   if (pathname === "/workspace/crm/create") return "Uusi yritys";

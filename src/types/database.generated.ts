@@ -7,7 +7,10 @@
 // 20261226041224_revenue_engine_database_v1.sql: bc373d2edb39645b3afafc9d4d25bccc82a2a2d8abfb01f964c43774ab376cb1
 // 20261226083000_company_master_crm_v1.sql: eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991
 // 20261226111500_commercial_engine_v1.sql: 35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2
+// 20261226183000_crm_operational_activation_v2.sql: 91bbe53870eae6478187936b6f14f7da10ea0c342b1529d12f84b8eb652cf24c
+// 20261226190000_crm_proposal_won_evidence_guard_v1.sql: 86d1f8425648ba2d70c78371f50843bed639122a5322e5ff7e6431c3647b8084
 // 20261226191113_gh_master_data_database_enforcement_v1.sql: 34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb
+// 20261226195734_crm_evidence_catalog_term_binding_v1.sql: fe6506bdcb659fe1881d57ac689fe205fac31c2fcc23073f0a828d8b9e9c337a
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -188,6 +191,283 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "commercial_offer_approvals";
             referencedColumns: ["organization_id", "offer_id"];
+          },
+        ];
+      };
+      commercial_evidence_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          source_id: string;
+          event: string;
+          actor_id: string;
+          reason: string;
+          recorded_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          source_id: string;
+          event: string;
+          actor_id?: string;
+          reason: string;
+          recorded_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          source_id?: string;
+          event?: string;
+          actor_id?: string;
+          reason?: string;
+          recorded_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_evidence_events_organization_id_actor_id_fkey";
+            columns: ["organization_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_events_organization_id_source_id_fkey";
+            columns: ["organization_id", "source_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_evidence_sources";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      commercial_evidence_sources: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_id: string;
+          opportunity_id: string;
+          offer_id: string;
+          offer_version: number;
+          contact_id: string;
+          purpose: string;
+          evidence_type: string;
+          approver_name: string;
+          approver_position: string;
+          occurred_at: string;
+          source_ref: string;
+          content_sha256: string;
+          inspected_by: string;
+          inspected_at: string;
+          expires_at: string;
+          service_scope: string;
+          contract_months: number;
+          commercial_variations: boolean;
+          exception_approval_ref: string | null;
+          service_start_at: string | null;
+          condition_result: string | null;
+          contract_draft_id: string | null;
+          supersedes_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          company_id: string;
+          opportunity_id: string;
+          offer_id: string;
+          offer_version: number;
+          contact_id: string;
+          purpose: string;
+          evidence_type: string;
+          approver_name: string;
+          approver_position: string;
+          occurred_at: string;
+          source_ref: string;
+          content_sha256: string;
+          inspected_by: string;
+          inspected_at?: string;
+          expires_at: string;
+          service_scope: string;
+          contract_months: number;
+          commercial_variations?: boolean;
+          exception_approval_ref?: string | null;
+          service_start_at?: string | null;
+          condition_result?: string | null;
+          contract_draft_id?: string | null;
+          supersedes_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          company_id?: string;
+          opportunity_id?: string;
+          offer_id?: string;
+          offer_version?: number;
+          contact_id?: string;
+          purpose?: string;
+          evidence_type?: string;
+          approver_name?: string;
+          approver_position?: string;
+          occurred_at?: string;
+          source_ref?: string;
+          content_sha256?: string;
+          inspected_by?: string;
+          inspected_at?: string;
+          expires_at?: string;
+          service_scope?: string;
+          contract_months?: number;
+          commercial_variations?: boolean;
+          exception_approval_ref?: string | null;
+          service_start_at?: string | null;
+          condition_result?: string | null;
+          contract_draft_id?: string | null;
+          supersedes_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_company_id_opp_fkey";
+            columns: ["organization_id", "company_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_opportunities";
+            referencedColumns: ["organization_id", "company_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_contact_id_fkey";
+            columns: ["organization_id", "contact_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_contacts";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_contract_draft_fkey";
+            columns: ["organization_id", "contract_draft_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_contract_drafts";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_inspected_by_fkey";
+            columns: ["organization_id", "inspected_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_offer_id_fkey";
+            columns: ["organization_id", "offer_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_offers";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_evidence_sources_organization_id_supersedes_id_fkey";
+            columns: ["organization_id", "supersedes_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_evidence_sources";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      commercial_handoffs: {
+        Row: {
+          id: string;
+          organization_id: string;
+          opportunity_id: string;
+          offer_id: string;
+          contract_draft_id: string;
+          acceptance_source_id: string;
+          effective_source_id: string;
+          prepayment_source_id: string;
+          production_owner_id: string;
+          service_start_at: string;
+          created_by: string;
+          created_at: string;
+          state: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          opportunity_id: string;
+          offer_id: string;
+          contract_draft_id: string;
+          acceptance_source_id: string;
+          effective_source_id: string;
+          prepayment_source_id: string;
+          production_owner_id: string;
+          service_start_at: string;
+          created_by?: string;
+          created_at?: string;
+          state?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          opportunity_id?: string;
+          offer_id?: string;
+          contract_draft_id?: string;
+          acceptance_source_id?: string;
+          effective_source_id?: string;
+          prepayment_source_id?: string;
+          production_owner_id?: string;
+          service_start_at?: string;
+          created_by?: string;
+          created_at?: string;
+          state?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_acceptance_source_id_fkey";
+            columns: ["organization_id", "acceptance_source_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_evidence_sources";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_contract_draft_id_fkey";
+            columns: ["organization_id", "contract_draft_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_contract_drafts";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_effective_source_id_fkey";
+            columns: ["organization_id", "effective_source_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_evidence_sources";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_offer_id_fkey";
+            columns: ["organization_id", "offer_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_offers";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_opportunity_id_fkey";
+            columns: ["organization_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_opportunities";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_prepayment_source_id_fkey";
+            columns: ["organization_id", "prepayment_source_id"];
+            isOneToOne: false;
+            referencedRelation: "commercial_evidence_sources";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "commercial_handoffs_organization_id_production_owner_id_fkey";
+            columns: ["organization_id", "production_owner_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
           },
         ];
       };
@@ -595,6 +875,109 @@ export type Database = {
           },
         ];
       };
+      crm_contact_import_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          import_id: string;
+          actor_id: string;
+          event: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          import_id: string;
+          actor_id: string;
+          event: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          import_id?: string;
+          actor_id?: string;
+          event?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "contact_import_event_org_fk";
+            columns: ["organization_id", "import_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_contact_imports";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "crm_contact_import_events_import_id_fkey";
+            columns: ["import_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_contact_imports";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "crm_contact_import_events_organization_id_actor_id_fkey";
+            columns: ["organization_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+        ];
+      };
+      crm_contact_imports: {
+        Row: {
+          id: string;
+          organization_id: string;
+          actor_id: string;
+          request_id: string;
+          source_name: string;
+          rows: Json;
+          status: string;
+          report: Json;
+          created_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          actor_id?: string;
+          request_id: string;
+          source_name: string;
+          rows: Json;
+          status?: string;
+          report?: Json;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          actor_id?: string;
+          request_id?: string;
+          source_name?: string;
+          rows?: Json;
+          status?: string;
+          report?: Json;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_contact_imports_organization_id_actor_id_fkey";
+            columns: ["organization_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "crm_contact_imports_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       crm_contacts: {
         Row: {
           id: string;
@@ -737,6 +1120,61 @@ export type Database = {
             columns: ["organization_id", "linked_company_id"];
             isOneToOne: false;
             referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      crm_sales_records: {
+        Row: {
+          id: string;
+          organization_id: string;
+          opportunity_id: string;
+          company_id: string;
+          actor_id: string;
+          kind: string;
+          payload: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          opportunity_id: string;
+          company_id: string;
+          actor_id?: string;
+          kind: string;
+          payload: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          opportunity_id?: string;
+          company_id?: string;
+          actor_id?: string;
+          kind?: string;
+          payload?: Json;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "crm_sales_records_organization_id_actor_id_fkey";
+            columns: ["organization_id", "actor_id"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "crm_sales_records_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "crm_sales_records_organization_id_opportunity_id_fkey";
+            columns: ["organization_id", "opportunity_id"];
+            isOneToOne: false;
+            referencedRelation: "sales_opportunities";
             referencedColumns: ["organization_id", "id"];
           },
         ];
@@ -1036,6 +1474,7 @@ export type Database = {
           next_action: string;
           created_at: string;
           updated_at: string;
+          workflow_stage: string;
         };
         Insert: {
           id?: string;
@@ -1046,6 +1485,7 @@ export type Database = {
           next_action?: string;
           created_at?: string;
           updated_at?: string;
+          workflow_stage?: string;
         };
         Update: {
           id?: string;
@@ -1056,6 +1496,7 @@ export type Database = {
           next_action?: string;
           created_at?: string;
           updated_at?: string;
+          workflow_stage?: string;
         };
         Relationships: [
           {
@@ -1526,6 +1967,24 @@ export type Database = {
         Returns: string;
       };
       gh_commercial_contract: { Args: { p_org: string; p_offer: string }; Returns: string };
+      gh_commercial_evidence_event: {
+        Args: { p_org: string; p_source: string; p_event: string; p_reason: string };
+        Returns: string;
+      };
+      gh_commercial_gate: { Args: { p_org: string; p_opportunity: string; p_phase: string }; Returns: boolean };
+      gh_commercial_handoff: {
+        Args: {
+          p_org: string;
+          p_opportunity: string;
+          p_acceptance: string;
+          p_effective: string;
+          p_prepayment: string;
+          p_contract: string;
+          p_start: string;
+          p_owner: string;
+        };
+        Returns: string;
+      };
       gh_commercial_offer: {
         Args: {
           p_org: string;
@@ -1539,9 +1998,19 @@ export type Database = {
         Returns: string;
       };
       gh_commercial_release: { Args: { p_org: string; p_catalog: string }; Returns: string };
+      gh_contact_import_commit: { Args: { p_org: string; p_import: string }; Returns: string };
+      gh_contact_import_preview: {
+        Args: { p_org: string; p_request: string; p_source: string; p_rows: Json };
+        Returns: string;
+      };
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
       gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };
+      gh_prospect_stage: { Args: { p_org: string; p_prospect: string; p_stage: string }; Returns: string };
+      gh_sales_record: {
+        Args: { p_org: string; p_opportunity: string; p_kind: string; p_payload: Json };
+        Returns: string;
+      };
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
