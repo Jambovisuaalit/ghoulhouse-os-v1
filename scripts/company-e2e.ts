@@ -36,6 +36,39 @@ async function main() {
     "insert into public.sales_stage_transitions(organization_id,from_stage_id,to_stage_id) select a.organization_id,a.id,b.id from public.sales_pipeline_stages a join public.sales_pipeline_stages b on a.organization_id=b.organization_id where a.organization_id=$1 and a.code='fixture' and b.code='fixture_negotiation'",
     [account.orgA],
   );
+  // Dedicated synthetic eligible company for quick-call tests, independent of
+  // the legacy scenario that intentionally blocks its own company at the end.
+  const callCompany = (
+    await data.db.query<{ id: string }>(
+      `insert into public.crm_companies(organization_id,business_id,name,industry,uusimaa,employees,projects_over_3000,decision_maker_verified,status,status_evidence,assigned_to,customer_check,contact_check,marketing_check)
+    values($1,'4567890-7','Puheluyritys','remodeling',true,4,true,true,'OK','Synthetic reviewed identity',$2,'clear','clear','clear') returning id`,
+      [account.orgA, account.userId],
+    )
+  ).rows[0].id;
+  const callProspect = (
+    await data.db.query<{ id: string }>(
+      "insert into public.prospects(organization_id,company_id) values($1,$2) returning id",
+      [account.orgA, callCompany],
+    )
+  ).rows[0].id;
+  const source = (
+    await data.db.query<{ id: string }>(
+      "insert into public.prospect_research(organization_id,prospect_id,source_url,finding) values($1,$2,'https://example.invalid','Synthetic call criteria') returning id",
+      [account.orgA, callProspect],
+    )
+  ).rows[0].id;
+  await data.db.query(
+    "insert into public.prospect_verifications(organization_id,prospect_id,research_id,criterion,result,note) select $1,$2,$3,c,'confirmed','Synthetic confirmed criterion' from unnest(array['industry','region','employee_count','project_value','decision_maker']) c",
+    [account.orgA, callProspect, source],
+  );
+  await data.db.query(
+    "insert into public.prospect_reviews(organization_id,prospect_id,decision,reason) values($1,$2,'OK','Synthetic authorized review')",
+    [account.orgA, callProspect],
+  );
+  await data.db.query(
+    "insert into public.crm_contacts(organization_id,company_id,name,phone) values($1,$2,'Synteettinen päättäjä','+358 40 123 4567')",
+    [account.orgA, callCompany],
+  );
   const env = {
     ...process.env,
     GH_OS_AUTH_ENABLED: "true",

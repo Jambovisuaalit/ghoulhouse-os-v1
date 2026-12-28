@@ -122,6 +122,15 @@ export async function companyDatabase() {
                 "p_evidence_note",
                 "p_verified",
               ],
+              "rpc/gh_crm_quick_call": [
+                "p_org",
+                "p_company",
+                "p_contact",
+                "p_outcome",
+                "p_next_action",
+                "p_note",
+                "p_request",
+              ],
               "rpc/gh_commercial_catalog": ["p_org", "p_code", "p_version", "p_terms", "p_products"],
               "rpc/gh_commercial_release": ["p_org", "p_catalog"],
               "rpc/gh_commercial_offer": [

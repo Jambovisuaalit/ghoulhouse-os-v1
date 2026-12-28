@@ -5,6 +5,9 @@ import Link from "next/link";
 import type { CompanyCardDetails, Contact } from "@/lib/crm/production";
 import { statuses } from "@/lib/crm/production";
 
+import { QuickCall } from "./quick-call";
+import { randomUUID } from "node:crypto";
+
 const fieldClass = "block min-h-11 w-full rounded-md border bg-background px-3";
 const buttonClass = "min-h-11 rounded-md border px-4 font-medium";
 const panelClass = "space-y-4 rounded-lg border p-4";
@@ -235,6 +238,9 @@ export function CompanyCard({
           )}
         </nav>
       </div>
+      {update && (
+        <QuickCall company={company.id} contacts={contacts} canCall={mine && eligible} requestId={randomUUID()} />
+      )}
       <section id="company-contacts" className="space-y-3">
         <h3 className="font-semibold">Yhteyshenkilöt {contacts && contactCount !== null ? `(${contactCount})` : ""}</h3>
         <p className="text-muted-foreground text-sm">

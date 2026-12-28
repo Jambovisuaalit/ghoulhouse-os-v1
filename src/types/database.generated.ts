@@ -15,6 +15,7 @@
 // 20261228073452_gh_os_contract_lifecycle_v1.sql: 9831dffbb1d34823da007ea71b0cd5c7c1935fc7edd9c8204592ed3884e0e316
 // 20261228074500_gh_os_active_accounts_v1.sql: 569013b67883f7908454e25ac1c85cd3462117ab096fac3e6f3e88c8d86661e4
 // 20261228080200_gh_os_finance_reconciliation_v1.sql: 57a81c6eaec60c26f8c1ac3dab36033592fae302fbec5830f15fba89ec818f46
+// 20261228083000_crm_quick_call_v1.sql: ff6901298bd2412434d74a7537546277851b23dd7d7a5cc933328246552a9890
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -651,6 +652,10 @@ export type Database = {
           note: string;
           occurred_at: string;
           opportunity_id: string | null;
+          call_request_id: string | null;
+          call_outcome: string | null;
+          call_contact_id: string | null;
+          call_next_action: string | null;
         };
         Insert: {
           id?: string;
@@ -662,6 +667,10 @@ export type Database = {
           note: string;
           occurred_at?: string;
           opportunity_id?: string | null;
+          call_request_id?: string | null;
+          call_outcome?: string | null;
+          call_contact_id?: string | null;
+          call_next_action?: string | null;
         };
         Update: {
           id?: string;
@@ -673,8 +682,19 @@ export type Database = {
           note?: string;
           occurred_at?: string;
           opportunity_id?: string | null;
+          call_request_id?: string | null;
+          call_outcome?: string | null;
+          call_contact_id?: string | null;
+          call_next_action?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "crm_contact_history_call_contact_id_fkey";
+            columns: ["call_contact_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_contacts";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "crm_contact_history_organization_id_actor_id_fkey";
             columns: ["organization_id", "actor_id"];
@@ -1702,6 +1722,18 @@ export type Database = {
       gh_crm_company_owner_labels: { Args: { p_org: string; p_company_ids: string[] }; Returns: Json };
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
       gh_crm_opportunity_owner_labels: { Args: { p_org: string; p_opportunity_ids: string[] }; Returns: Json };
+      gh_crm_quick_call: {
+        Args: {
+          p_org: string;
+          p_company: string;
+          p_contact: string;
+          p_outcome: string;
+          p_next_action: string;
+          p_note: string;
+          p_request: string;
+        };
+        Returns: string;
+      };
       gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_finance_overview: { Args: { p_org: string; p_period: string }; Returns: Json };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };
