@@ -1,5 +1,28 @@
 -- Read-only account projection. No duplicate customer entity or write privileges.
 begin;
+-- State events are sequential, not ordered by random UUID on equal clock timestamps.
+create or replace function gh_private.record_contract_status(p_org uuid,p_contract uuid,p_status text,p_evidence_reference text,p_evidence_note text,p_verified boolean) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare previous text; event_id uuid; current_contract uuid;
+begin
+ if auth.uid() is null or not gh_private.has_permission(p_org,'management.write') or not gh_private.has_permission(p_org,'sales.read') then
+  raise exception 'Contract evidence review requires management permission' using errcode='42501';end if;
+ -- A durable explicit evidence reference and human review are required for every transition.
+ if p_verified is distinct from true or p_evidence_reference is null or length(btrim(p_evidence_reference)) not between 9 and 1000 or p_evidence_reference !~ '^https://[^[:space:]]+$' or p_evidence_note is null or length(btrim(p_evidence_note)) not between 1 and 1000 then
+  raise exception 'Verified evidence reference and description required' using errcode='23514';end if;
+ select id into current_contract from public.commercial_contract_drafts where organization_id=p_org and id=p_contract for update;
+ if not found then raise exception 'Contract not accessible' using errcode='42501';end if;
+ select status into previous from public.commercial_contract_events where organization_id=p_org and contract_id=p_contract order by case status when 'ended' then 4 when 'active' then 3 when 'accepted' then 2 when 'sent' then 1 end desc limit 1;
+ previous:=coalesce(previous,'draft');
+ if not ((previous='draft' and p_status='sent') or (previous='sent' and p_status='accepted') or (previous='accepted' and p_status='active') or (previous='active' and p_status='ended')) then
+  raise exception 'Contract transition not allowed' using errcode='23514';end if;
+ insert into public.commercial_contract_events(organization_id,contract_id,status,evidence_reference,evidence_note,verified_by)
+ values(p_org,p_contract,p_status,btrim(p_evidence_reference),btrim(p_evidence_note),auth.uid()) returning id into event_id;
+ return event_id;
+end $$;
+create or replace view public.commercial_contract_status with(security_invoker=true) as
+ select d.id,d.organization_id,d.offer_id,d.company_id,d.created_at,coalesce(e.status,'draft') as status,coalesce(e.changed_at,d.created_at) as changed_at
+ from public.commercial_contract_drafts d left join lateral(select status,changed_at from public.commercial_contract_events e where(e.organization_id,e.contract_id)=(d.organization_id,d.id) order by case status when 'ended' then 4 when 'active' then 3 when 'accepted' then 2 when 'sent' then 1 end desc limit 1) e on true;
 create function gh_private.active_accounts(p_org uuid,p_page integer default 0) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare result jsonb;

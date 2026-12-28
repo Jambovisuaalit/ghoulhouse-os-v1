@@ -62,5 +62,7 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 select pg_temp.cl_assert((select count(*)=0 from public.commercial_contract_status),'foreign tenant cannot see statuses');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'active','https://example.invalid/forged','Synthetic',true)$s$,'foreign tenant cannot mutate status');
 reset role;
+update public.commercial_contract_events set changed_at='2026-12-28T07:00:00Z' where contract_id=current_setting('test.cl.contract')::uuid;
+select pg_temp.cl_assert((select status='ended' from public.commercial_contract_status where id=current_setting('test.cl.contract')::uuid),'equal clock timestamps still resolve terminal lifecycle state');
 select pg_temp.cl_assert(not has_function_privilege('anon','public.gh_active_accounts(uuid,integer)','EXECUTE'),'anonymous execution denied');
 rollback;
