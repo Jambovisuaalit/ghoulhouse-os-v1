@@ -76,3 +76,69 @@ test("mobile drawer and global search states have no axe violations in both them
     await page.keyboard.press("Escape");
   }
 });
+
+test("mobile drawer, compact toolbar and four primary destinations keep tasks visible at narrow widths", async ({
+  page,
+}, info) => {
+  await fetch(`${url}/_control`, {
+    method: "POST",
+    body: JSON.stringify({ roleHomeData: true, permissions: ["sales.read", "sales.create", "sales.update"] }),
+  });
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => localStorage.setItem("gh-os-theme", value), theme);
+      await page.goto("/workspace/tasks");
+      await expect(page.getByRole("heading", { name: "Omat tehtävät", exact: true })).toBeVisible();
+      await expect(
+        page.locator(".gh-task-list").getByText("Fixture: oma myyntitehtävä", { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByText("Tehtäviä ei voitu ladata", { exact: true })).toHaveCount(0);
+      await expect(page.locator("html")).toHaveAttribute("data-gh-theme", theme);
+      const geometry = await page.evaluate(() => {
+        const toolbar = document.querySelector(".gh-workspace-toolbar")!;
+        const r = toolbar.getBoundingClientRect();
+        const elements = [...toolbar.querySelectorAll("button, summary, a")].filter((e) => {
+          const s = getComputedStyle(e);
+          const box = e.getBoundingClientRect();
+          return (
+            s.visibility !== "hidden" && box.width > 0 && box.height > 0 && box.top >= r.top && box.bottom <= r.bottom
+          );
+        });
+        return {
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          height: r.height,
+          overlap: elements.some((a, i) =>
+            elements.slice(i + 1).some((b) => {
+              if (a.contains(b) || b.contains(a)) return false;
+              const x = a.getBoundingClientRect(),
+                y = b.getBoundingClientRect();
+              return (
+                Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 &&
+                Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2
+              );
+            }),
+          ),
+        };
+      });
+      expect(geometry.width).toBeLessThanOrEqual(geometry.viewport);
+      expect(geometry.overlap).toBe(false);
+      if (width < 1024) {
+        expect(geometry.height).toBeLessThanOrEqual(64);
+        const bar = page.getByRole("navigation", { name: "Pikavalinnat" });
+        await expect(bar).toBeVisible();
+        await expect(bar.getByRole("link", { name: "Tehtävät" })).toHaveAttribute("aria-current", "page");
+        await expect(bar.getByRole("link")).toHaveCount(4);
+      }
+      await page.screenshot({ path: info.outputPath(`tasks-${width}-${theme}.png`) });
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const issues = await page.evaluate(async () =>
+        (
+          await (window as unknown as { axe: { run: () => Promise<{ violations: { id: string }[] }> } }).axe.run()
+        ).violations.map((v) => v.id),
+      );
+      expect(issues).toEqual([]);
+    }
+  }
+});

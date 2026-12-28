@@ -25,6 +25,7 @@ const workRow = scope.extend({
   priority: z.number().int().min(1).max(5),
 });
 const salesRow = scope.extend({
+  id: z.guid(),
   prospect_id: z.uuid(),
   title: z.string(),
   status: z.literal("open"),

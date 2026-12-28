@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 
 import { z } from "zod";
 
-import { Feedback, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
+import { Feedback, KpiCard, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { loadCompanyOwnerLabels, loadCompanyRegistry } from "@/lib/crm/company-registry";
 import { loadCompanyWork } from "@/lib/crm/company-work";
@@ -297,23 +297,34 @@ export default async function CrmPage({
       if (stats.some((stat) => stat.error || stat.count === null)) throw new Error("Data unavailable");
       const labels = [
         "Yrityksiä",
-        "ICP 100/100",
+        "Myyntiprofiili 100/100",
         "Oma aktiivinen myyntijono",
         "Tutkimusta odottavat",
-        "Markkinointikiellot",
+        "Kontaktointi estetty",
         "Yhteyshenkilöt",
       ];
       content = (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {stats.map((stat, index) => (
-            <dl key={labels[index]} className="rounded-lg border p-4">
-              <dt>{labels[index]}</dt>
-              <dd className="mt-2 text-2xl font-semibold">{stat.count}</dd>
-            </dl>
-          ))}
-          <Link href="/workspace/crm/queue" className="min-h-11 rounded-md border p-3 font-medium underline">
-            Avaa myyntijono
-          </Link>
+        <div className="space-y-4">
+          <section className="gh-crm-start" aria-label="Aloita työskentely">
+            <div>
+              <p className="gh-eyebrow">Seuraava askel</p>
+              <h2>Yritykset ja myynti</h2>
+              <p>Varmennettu jono kertoo, mihin voit olla yhteydessä. Tarkista muut kohteet ennen kontaktointia.</p>
+            </div>
+            <div className="gh-crm-actions">
+              <Link href="/workspace/crm/queue" className="gh-primary-action">
+                Avaa myyntijono
+              </Link>
+              <Link href="/workspace/tasks" className="gh-secondary-action">
+                Omat tehtävät
+              </Link>
+            </div>
+          </section>
+          <div className="gh-stat-grid">
+            {stats.map((stat, index) => (
+              <KpiCard key={labels[index]} label={labels[index]} value={stat.count} />
+            ))}
+          </div>
         </div>
       );
     } else {
@@ -342,23 +353,39 @@ export default async function CrmPage({
   }
   return (
     <section className="space-y-5">
-      <PageHeader title={current?.[1] ?? "Yrityskortti"} />
-      <nav aria-label="CRM" className="flex flex-wrap gap-3">
+      <PageHeader
+        title={current?.[1] ?? "Yrityskortti"}
+        action={
+          create && ["overview", "companies"].includes(section) ? (
+            <Link className="gh-primary-action" href="/workspace/crm/create">
+              + Uusi yritys
+            </Link>
+          ) : undefined
+        }
+      />
+      <nav aria-label="CRM" className="gh-crm-nav">
         {crmSections
-          .filter(([id]) => {
-            if (create) return true;
-            return id !== "create" && id !== "import";
-          })
+          .filter(([id]) => ["overview", "companies", "contacts"].includes(id))
           .map(([id, label]) => (
-            <Link
-              key={id}
-              aria-current={section === id ? "page" : undefined}
-              className="inline-flex min-h-11 items-center underline"
-              href={`/workspace/crm/${id}`}
-            >
-              {label}
+            <Link key={id} href={`/workspace/crm/${id}`} aria-current={section === id ? "page" : undefined}>
+              {id === "overview" ? "Yhteenveto" : id === "companies" ? "Yritykset" : label}
             </Link>
           ))}
+        <details className="gh-crm-more">
+          <summary>Lisää</summary>
+          <div>
+            {crmSections
+              .filter(
+                ([id]) =>
+                  !["overview", "companies", "contacts"].includes(id) && (create || !["create", "import"].includes(id)),
+              )
+              .map(([id, label]) => (
+                <Link key={id} href={`/workspace/crm/${id}`} aria-current={section === id ? "page" : undefined}>
+                  {label}
+                </Link>
+              ))}
+          </div>
+        </details>
       </nav>
       {query.saved === "true" && <Feedback kind="success">Tallennus vahvistettu.</Feedback>}
       {query.duplicate === "true" && <p role="alert">Y-tunnus löytyy jo rekisteristä. Avaa olemassa oleva yritys.</p>}

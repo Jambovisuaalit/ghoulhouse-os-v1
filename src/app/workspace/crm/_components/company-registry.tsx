@@ -25,12 +25,12 @@ export function CompanyRegistry({
     `/workspace/crm/companies?${new URLSearchParams({ page: String(page), q: filter.term, state: filter.state ?? "" })}`;
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border p-4">
+      <div className="gh-registry-total">
         <p className="text-muted-foreground text-sm">Yrityksiä yhteensä</p>
-        <p className="text-3xl font-semibold tabular-nums">{data.total.toLocaleString("fi-FI")}</p>
+        <p className="text-2xl font-semibold tabular-nums">{data.total.toLocaleString("fi-FI")}</p>
         <p className="text-sm">Yritystä. Tutkimusvarannon lähderivejä ei lasketa yrityksiksi.</p>
       </div>
-      <form method="get" className="flex flex-wrap items-end gap-3">
+      <form method="get" className="gh-registry-filter">
         <label className="block">
           Hae nimellä tai Y-tunnuksella
           <input name="q" type="search" defaultValue={filter.term} maxLength={100} className={field} />
@@ -74,10 +74,10 @@ export function CompanyRegistry({
           }
         />
       ) : (
-        <div className="min-w-0 overflow-x-auto rounded-lg border">
-          <table className="w-full text-left text-sm" aria-label="Yritysrekisterin taulukko">
-            <thead className="bg-muted/50">
-              <tr>
+        <div className="gh-registry-list min-w-0 overflow-x-auto rounded-lg border">
+          <table role="table" className="w-full text-left text-sm" aria-label="Yritysrekisterin taulukko">
+            <thead role="rowgroup" className="bg-muted/50">
+              <tr role="row">
                 {[
                   "Yritys",
                   "Y-tunnus",
@@ -93,18 +93,24 @@ export function CompanyRegistry({
                 ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {data.companies.map((company) => (
-                <tr key={company.id} className="border-t">
-                  <td className="min-w-44 px-3 py-3">
+                <tr role="row" key={company.id} className="border-t">
+                  <td role="cell" data-label="Yritys" className="min-w-44 px-3 py-3">
                     <Link className="font-medium underline" href={`/workspace/crm/company?id=${company.id}`}>
                       {company.name}
                     </Link>
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap">{company.business_id}</td>
-                  <td className="px-3 py-3">{company.municipality || "Ei tiedossa"}</td>
-                  <td className="px-3 py-3">{industryLabels[company.industry]}</td>
-                  <td className="px-3 py-3">
+                  <td role="cell" data-label="Y-tunnus" className="px-3 py-3 whitespace-nowrap">
+                    {company.business_id}
+                  </td>
+                  <td role="cell" data-label="Paikkakunta" className="px-3 py-3">
+                    {company.municipality || "Ei tiedossa"}
+                  </td>
+                  <td role="cell" data-label="Toimiala" className="px-3 py-3">
+                    {industryLabels[company.industry]}
+                  </td>
+                  <td role="cell" data-label="Kontaktointitila" className="px-3 py-3">
                     <StatusBadge
                       tone={
                         company.contactReady === true
@@ -124,10 +130,10 @@ export function CompanyRegistry({
                           : "Ei kontaktointilupaa"}
                     </p>
                   </td>
-                  <td className="px-3 py-3">
+                  <td role="cell" data-label="Vastuuhenkilö" className="px-3 py-3">
                     {company.assigned_to ? company.ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}
                   </td>
-                  <td className="px-3 py-3 whitespace-nowrap">
+                  <td role="cell" data-label="Päivitetty" className="px-3 py-3 whitespace-nowrap">
                     <time dateTime={company.updated_at}>{dateFormat.format(new Date(company.updated_at))}</time>
                   </td>
                 </tr>

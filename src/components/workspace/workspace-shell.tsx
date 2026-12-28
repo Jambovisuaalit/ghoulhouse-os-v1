@@ -6,7 +6,19 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { Bell, Building2, ChevronDown, CircleUserRound, Menu, Search, X } from "lucide-react";
+import {
+  Bell,
+  Building2,
+  ChevronDown,
+  CircleUserRound,
+  ClipboardCheck,
+  House,
+  Menu,
+  Plus,
+  Search,
+  TrendingUp,
+  X,
+} from "lucide-react";
 
 import { ThemeToggle } from "@/app/foundation/theme-toggle";
 import { CommandMenu } from "@/components/ghoulhouse/command-menu";
@@ -22,6 +34,7 @@ import {
 import type { WorkspaceOrganization } from "@/lib/workspace/context";
 import {
   activeMenuId,
+  canonicalNavigationPath,
   routeTitle,
   type WorkspaceMenuGroup,
   workspaceMenuDefinitions,
@@ -60,6 +73,13 @@ export function WorkspaceShell({
   const currentGroup = workspaceMenuDefinitions.find((group) => group.id === activeMenuId(pathname));
   const routes = groups.flatMap((group) => group.routes);
   const org = organizations.find((o) => o.id === activeOrganization);
+  const mobileLinks = [
+    { href: "/workspace", title: "Koti", icon: House },
+    { href: "/workspace/tasks", title: "Tehtävät", icon: ClipboardCheck },
+    { href: "/workspace/crm/companies", title: "Yritykset", icon: Building2 },
+    { href: "/workspace/sales/kanban", title: "Myynti", icon: TrendingUp },
+  ].filter((link) => routes.some((route) => route.href === link.href));
+  const canonical = canonicalNavigationPath(pathname);
 
   useEffect(() => {
     function changed(event: Event) {
@@ -189,8 +209,8 @@ export function WorkspaceShell({
           <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
               <Button variant="outline" className="gh-mobile-trigger" aria-label="Avaa navigaatio">
-                <Menu />
-                Valikko
+                <Menu aria-hidden="true" />
+                <span className="sr-only">Valikko</span>
               </Button>
             </DialogTrigger>
             <DialogContent
@@ -223,6 +243,9 @@ export function WorkspaceShell({
               {nav(true)}
             </DialogContent>
           </Dialog>
+          <Link className="gh-mobile-brand" href="/workspace" aria-label="GhoulHouse OS – työpöytä">
+            GH<span>OS</span>
+          </Link>
           <div className="gh-toolbar-title">
             {title}
             <span>{org?.name}</span>
@@ -251,6 +274,29 @@ export function WorkspaceShell({
             )}
             <CommandMenu commands={routes.map((r) => ({ id: r.href, label: r.title, href: r.href }))} />
             {canSearch && (
+              <Link
+                className="gh-mobile-search gh-icon-action"
+                href="/workspace/search"
+                aria-label="Hae yrityksiä, kontakteja ja tehtäviä"
+              >
+                <Search aria-hidden="true" />
+              </Link>
+            )}
+            {canCreate && (
+              <details className="gh-user-menu gh-create-menu">
+                <summary aria-label="Uusi tietue">
+                  <Plus aria-hidden="true" />
+                  <span>Uusi</span>
+                  <ChevronDown aria-hidden="true" />
+                </summary>
+                <div>
+                  <Link href="/workspace/crm/create">Uusi yritys</Link>
+                  <Link href="/workspace/commercial/generator">Uusi tarjous</Link>
+                  <Link href="/workspace/crm/revenue">Tutkimus ja myyntitehtävät</Link>
+                </div>
+              </details>
+            )}
+            {canSearch && (
               <details className="gh-user-menu gh-notifications">
                 <summary aria-label="Omat tehtäväilmoitukset">
                   <Bell aria-hidden="true" />
@@ -274,7 +320,9 @@ export function WorkspaceShell({
                 </div>
               </details>
             )}
-            <ThemeToggle />
+            <div className="gh-toolbar-theme">
+              <ThemeToggle />
+            </div>
             <details className="gh-user-menu">
               <summary aria-label={`Käyttäjä: ${displayName}`}>
                 <CircleUserRound aria-hidden="true" />
@@ -282,6 +330,9 @@ export function WorkspaceShell({
                 <ChevronDown aria-hidden="true" />
               </summary>
               <div>
+                <div className="gh-mobile-theme">
+                  <ThemeToggle />
+                </div>
                 <Link href="/workspace/profile">Oma profiili</Link>
                 <Link href="/workspace/settings">Asetukset ja salasana</Link>
                 <Link href="/auth/select-organization">Vaihda organisaatio</Link>
@@ -313,15 +364,18 @@ export function WorkspaceShell({
               Tallentamattomia muutoksia
             </p>
           )}
-          {canCreate && (
-            <div className="gh-workspace-quick">
-              <Link href="/workspace/crm/create">+ Uusi yritys</Link>
-              <Link href="/workspace/commercial/generator">Uusi tarjous</Link>
-              <Link href="/workspace/crm/revenue">Tutkimus ja myyntitehtävät</Link>
-            </div>
-          )}
           {children}
         </main>
+        {mobileLinks.length > 0 && (
+          <nav className="gh-mobile-bottom" aria-label="Pikavalinnat">
+            {mobileLinks.map(({ href, title: label, icon: Icon }) => (
+              <Link key={href} href={href} aria-current={canonical === href ? "page" : undefined}>
+                <Icon aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
       </div>
     </div>
   );

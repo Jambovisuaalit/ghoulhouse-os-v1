@@ -7,6 +7,7 @@ import { updateOpportunity } from "@/lib/crm/opportunity-transition";
 import { helsinkiDay } from "@/lib/dashboard/role-home";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
+import { taskId } from "@/lib/workspace/sales-data";
 
 const id = z.string().uuid();
 
@@ -33,6 +34,7 @@ export async function POST(request: NextRequest) {
       const organization_id = context.active.id;
       const action = actionSchema.parse(form.action);
       const returnToKanban = action === "opportunity-update" && form.return_to === "kanban";
+      const returnToTasks = action === "task-update" && form.return_to === "tasks";
       for (const permission of [
         "sales.read",
         ["review", "checks"].includes(action)
@@ -172,7 +174,7 @@ export async function POST(request: NextRequest) {
             .eq("organization_id", organization_id)
             .eq("prospect_id", id.parse(prospect_id))
             .eq("assigned_to", context.userId)
-            .eq("id", id.parse(form.task_id))
+            .eq("id", taskId.parse(form.task_id))
             .select("id")
             .single();
           break;
@@ -183,8 +185,17 @@ export async function POST(request: NextRequest) {
         throw new WorkspaceUnavailable();
       }
       const url = new URL(response.headers.get("Location") ?? request.url, request.url);
-      url.pathname = returnToKanban ? "/workspace/sales/kanban" : "/workspace/crm/revenue";
+      url.pathname = returnToTasks
+        ? "/workspace/tasks"
+        : returnToKanban
+          ? "/workspace/sales/kanban"
+          : "/workspace/crm/revenue";
       url.search = "";
+      if (returnToTasks) {
+        if (form.status === "open") url.searchParams.set("state", "open");
+        response.headers.set("Location", url.toString());
+        return;
+      }
       url.searchParams.set("saved", "true");
       if (returnToKanban) {
         url.searchParams.set("moved", id.parse(form.opportunity_id));

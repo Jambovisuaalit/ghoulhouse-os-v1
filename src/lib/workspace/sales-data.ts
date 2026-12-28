@@ -3,8 +3,11 @@ import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization";
 
+// PostgreSQL UUID columns accept valid hexadecimal GUIDs without RFC version bits.
+// Legacy imported task IDs must remain unchanged; tenant and assignee checks still apply.
+export const taskId = z.guid();
 export const taskRow = z.object({
-  id: z.uuid(),
+  id: taskId,
   prospect_id: z.uuid(),
   title: z.string(),
   status: z.enum(["open", "done", "cancelled"]),
@@ -47,16 +50,23 @@ export async function ownTasks(
   await requirePermission(client, org, "sales.read");
   let query = client
     .from("sales_tasks")
-    .select("id,prospect_id,title,status,due_at,assigned_to,opportunity_id,automation_key")
+    .select("id,organization_id,prospect_id,title,status,due_at,assigned_to,opportunity_id,automation_key")
     .eq("organization_id", org)
     .eq("assigned_to", user);
   if (state) query = query.eq("status", state);
   const result = await query.order("due_at", { nullsFirst: false }).order("id").limit(100);
   if (result.error) throw new Error("Task data unavailable");
   const tasks = z
-    .array(taskRow.extend({ opportunity_id: z.uuid().nullable(), automation_key: z.string().nullable() }))
+    .array(
+      taskRow.extend({
+        organization_id: z.uuid(),
+        opportunity_id: z.uuid().nullable(),
+        automation_key: z.string().nullable(),
+      }),
+    )
     .parse(result.data);
-  if (tasks.some((task) => task.assigned_to !== user)) throw new Error("Task subject mismatch");
+  if (tasks.some((task) => task.organization_id !== org || task.assigned_to !== user))
+    throw new Error("Task scope mismatch");
   return tasks;
 }
 
@@ -86,7 +96,7 @@ export async function searchSales(client: SupabaseClient, org: string, input: st
       const rows = z
         .array(
           z.object({
-            id: z.uuid(),
+            id: source.table === "sales_tasks" ? taskId : z.uuid(),
             name: z.string().optional(),
             title: z.string().optional(),
             company_id: z.uuid().optional(),

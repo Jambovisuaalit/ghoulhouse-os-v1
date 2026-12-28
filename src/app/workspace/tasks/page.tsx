@@ -16,10 +16,16 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const org = context.active.id,
     client = context.client;
   await requirePermission(client, org, "sales.read").catch(() => redirect("/403"));
-  const canUpdate = await requirePermission(client, org, "sales.update").then(
-    () => true,
-    () => false,
-  );
+  const [canUpdate, canCreate] = await Promise.all([
+    requirePermission(client, org, "sales.update").then(
+      () => true,
+      () => false,
+    ),
+    requirePermission(client, org, "sales.create").then(
+      () => true,
+      () => false,
+    ),
+  ]);
   const state = (await searchParams).state === "done" ? "done" : "open";
   const tasks = await ownTasks(client, org, context.userId, state).catch(() => null);
   const prospects = tasks?.length
@@ -73,17 +79,13 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
       : [
           {
             label: "Myöhästyneet",
-            rows: tasks?.filter((t) => t.due_at !== null && Date.parse(t.due_at) < now.getTime()) ?? [],
+            rows: tasks?.filter((t) => t.due_at !== null && Date.parse(t.due_at) < start) ?? [],
           },
           {
             label: "Tänään erääntyvät",
             rows:
-              tasks?.filter(
-                (t) =>
-                  t.due_at !== null &&
-                  Date.parse(t.due_at) >= Math.max(start, now.getTime()) &&
-                  Date.parse(t.due_at) < end,
-              ) ?? [],
+              tasks?.filter((t) => t.due_at !== null && Date.parse(t.due_at) >= start && Date.parse(t.due_at) < end) ??
+              [],
           },
           { label: "Tulevat", rows: tasks?.filter((t) => t.due_at !== null && Date.parse(t.due_at) >= end) ?? [] },
           {
@@ -95,14 +97,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader
         title="Omat tehtävät"
-        description="Sinulle osoitetut myynti- ja seurantatehtävät, Suomen ajan mukaan. Automaattinen seurantatehtävä on tarkistus, ei lupa kontaktointiin."
         action={
-          <Button asChild variant="outline">
-            <Link href="/workspace/crm/revenue">Luo tehtävä yritykselle</Link>
-          </Button>
+          canCreate ? (
+            <Link className="gh-primary-action" href="/workspace/crm/revenue">
+              + Uusi tehtävä
+            </Link>
+          ) : undefined
         }
       />
-      <nav aria-label="Tehtävien tila" className="flex gap-4">
+      <nav aria-label="Tehtävien tila" className="gh-segmented">
         <Link aria-current={state === "open" ? "page" : undefined} href="/workspace/tasks">
           Avoimet
         </Link>
@@ -115,32 +118,56 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
           kind="error"
           title="Tehtäviä ei voitu ladata"
           description="Tämä ei tarkoita, ettei tehtäviä olisi."
+          action={
+            <Link
+              className="gh-text-action"
+              href={state === "done" ? "/workspace/tasks?state=done" : "/workspace/tasks"}
+            >
+              Yritä uudelleen
+            </Link>
+          }
         />
       ) : (
-        <div className="space-y-5">
-          {groups.map((group) => (
-            <section key={group.label} className="space-y-3">
-              <h2 className="font-semibold">
-                {group.label} ({group.rows.length})
-              </h2>
-              {group.rows.length === 0 ? (
-                <p className="text-muted-foreground text-sm">Ei tehtäviä.</p>
+        <div className="space-y-4">
+          <div className="gh-task-summary" aria-label="Tehtävien yhteenveto">
+            {groups.map((group, index) =>
+              group.rows.length ? (
+                <a key={group.label} href={`#task-group-${index}`} className="gh-task-count">
+                  <strong>{group.rows.length}</strong>
+                  <span>{group.label}</span>
+                </a>
               ) : (
-                <ul className="flex flex-col gap-3">
+                <div key={group.label} className="gh-task-count" data-empty="true">
+                  <strong>0</strong>
+                  <span>{group.label}</span>
+                </div>
+              ),
+            )}
+          </div>
+          {state === "open" && (
+            <p className="gh-task-note">Automaattinen seuranta on tarkistus, ei kontaktointilupa. Suomen aika.</p>
+          )}
+          {tasks.length === 0 && (
+            <ViewState kind="empty" title={state === "done" ? "Ei valmiita tehtäviä" : "Ei avoimia tehtäviä"} />
+          )}
+          {groups.map((group, index) =>
+            group.rows.length ? (
+              <section key={group.label} id={`task-group-${index}`} className="gh-task-group">
+                <h2 className="gh-task-group-heading">
+                  {group.label} ({group.rows.length})
+                </h2>
+                <ul className="gh-task-list">
                   {group.rows.map((task) => {
                     const company = companyLinks.get(task.prospect_id);
                     const opp = task.opportunity_id ? oppNames.get(task.opportunity_id) : null;
                     return (
-                      <li key={task.id} className="ghds-panel flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-col gap-1">
-                          <Link
-                            href={`/workspace/crm/revenue?id=${task.prospect_id}`}
-                            className="font-semibold underline"
-                          >
+                      <li key={task.id} className="gh-task-row">
+                        <div className="gh-task-copy">
+                          <Link href={`/workspace/crm/revenue?id=${task.prospect_id}`} className="gh-task-title">
                             {task.title}
                           </Link>
                           <span className="text-muted-foreground text-sm">{dateTime(task.due_at)}</span>
-                          {company ? (
+                          {company && companyNames.has(company) ? (
                             <Link className="text-sm underline" href={`/workspace/crm/company?id=${company}`}>
                               {companyNames.get(company) ?? "Yrityksen nimi ei saatavilla"}
                             </Link>
@@ -168,6 +195,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                             <input type="hidden" name="action" value="task-update" />
                             <input type="hidden" name="prospect_id" value={task.prospect_id} />
                             <input type="hidden" name="task_id" value={task.id} />
+                            <input type="hidden" name="return_to" value="tasks" />
                             <input type="hidden" name="status" value={task.status === "done" ? "open" : "done"} />
                             <Button variant="outline" type="submit">
                               {task.status === "done" ? "Avaa uudelleen" : "Merkitse valmiiksi"}
@@ -178,9 +206,9 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                     );
                   })}
                 </ul>
-              )}
-            </section>
-          ))}
+              </section>
+            ) : null,
+          )}
         </div>
       )}
       {tasks?.length === 100 && <p role="status">Näytetään enintään 100 tehtävää määräaikajärjestyksessä.</p>}

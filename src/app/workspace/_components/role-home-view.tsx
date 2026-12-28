@@ -342,8 +342,28 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           ))}
         </nav>
       )}
-      {role?.id === "management" && <ManagementOverview data={data.management} />}
-      <section aria-label="Päivän tilanne" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {data.salesAllowed && (
+        <section className="gh-crm-start" aria-label="Päivän työ">
+          <div>
+            <p className="gh-eyebrow">Päivän työ</p>
+            <h2>
+              {count(salesTasks ?? [], "today") === null
+                ? "Myyntitehtävät"
+                : `${count(salesTasks ?? [], "today")} myyntitehtävää tänään`}
+            </h2>
+            <p>Avaa omat tehtävät tai varmennettu myyntijono. Seuranta ei itsessään anna kontaktointilupaa.</p>
+          </div>
+          <div className="gh-crm-actions">
+            <Link href="/workspace/tasks" className="gh-primary-action">
+              Omat tehtävät
+            </Link>
+            <Link href="/workspace/crm/queue" className="gh-secondary-action">
+              Myyntijono
+            </Link>
+          </div>
+        </section>
+      )}
+      <section aria-label="Päivän tilanne" className="gh-stat-grid gh-home-metrics">
         <KpiCard label="Omat erääntyneet työtehtävät" value={count(work, "overdue")} />
         <KpiCard label="Omat työtehtävät tänään" value={count(work, "today")} />
         {team && <KpiCard label="Organisaation erääntyneet työtehtävät" value={count(team, "overdue")} />}
@@ -362,6 +382,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         <KpiCard label="Omat työvuorot · 7 pv" value={shifts?.count ?? null} />
         {teamAllowed && <KpiCard label="Organisaation työvuorot · 7 pv" value={teamShifts?.count ?? null} />}
       </section>
+      {role?.id === "management" && <ManagementOverview data={data.management} />}
       <TaskPanel title="Omat työtehtävät" buckets={work} userId={userId} />
       {salesTasks && <TaskPanel title="Omat myyntitehtävät" buckets={salesTasks} userId={userId} sales />}
       <ShiftPanel shifts={shifts} userId={userId} />

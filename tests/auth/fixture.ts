@@ -586,7 +586,10 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                   ? [
                       {
                         ...own,
+                        id: "00000000-0000-0000-0000-000000000123",
                         prospect_id: randomUUID(),
+                        opportunity_id: null,
+                        automation_key: "contact_followup",
                         title: "Fixture: oma myyntitehtävä",
                         status: "open",
                         due_at: date(start + 1000),
@@ -594,6 +597,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                       {
                         ...colleague,
                         prospect_id: randomUUID(),
+                        opportunity_id: null,
+                        automation_key: null,
                         title: "Fixture: kollegan myyntitehtävä",
                         status: "open",
                         due_at: date(end),
@@ -601,6 +606,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                       {
                         ...foreign,
                         prospect_id: randomUUID(),
+                        opportunity_id: null,
+                        automation_key: null,
                         title: "Fixture: vieras organisaatio",
                         status: "open",
                         due_at: date(start),

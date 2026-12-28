@@ -12,7 +12,7 @@ import {
   routeTitle,
   salesNavigation,
 } from "../../src/lib/workspace/navigation";
-import { ownTasks, searchSales } from "../../src/lib/workspace/sales-data";
+import { ownTasks, searchSales, taskId } from "../../src/lib/workspace/sales-data";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
@@ -214,4 +214,10 @@ test("contact-state presentation is Finnish without changing persisted codes or 
   assert.equal(contactStateLabels.ESTO, "Kontaktointi estetty");
   assert.equal(contactStateTones.ESTO, "danger");
   assert.equal(contactStateTones.HOLD, "warning");
+});
+
+test("legacy PostgreSQL task IDs remain valid without accepting malformed input", () => {
+  const legacy = "00000000-0000-0000-0000-000000000123";
+  assert.equal(taskId.parse(legacy), legacy);
+  assert.equal(taskId.safeParse("not-a-task-id").success, false);
 });

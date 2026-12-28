@@ -56,6 +56,14 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
     expect(sales).toContain(`Fixture: ${expected}`);
   }
   expect(sales).toContain("Omat myyntitavoitteet");
+  await control({ permissions: ["sales.read", "sales.update"] });
+  const tasksResponse = await request.get("/workspace/tasks");
+  expect(tasksResponse.status()).toBe(200);
+  const ownTasks = await tasksResponse.text();
+  expect(ownTasks).toContain("Fixture: oma myyntitehtävä");
+  expect(ownTasks).not.toContain("Tehtäviä ei voitu ladata");
+  expect(ownTasks).not.toContain("Fixture: kollegan myyntitehtävä");
+  expect(ownTasks).toContain("00000000-0000-0000-0000-000000000123");
   expect(sales).toContain("Varmennettujen yritysten jono");
   expect(sales).not.toContain("fixture_kollegan_tavoite");
   expect(sales).not.toContain("fixture_organisaatiotavoite");
