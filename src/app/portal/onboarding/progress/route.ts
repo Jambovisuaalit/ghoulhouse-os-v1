@@ -20,22 +20,24 @@ export async function POST(request: NextRequest) {
     if (accessError || access?.length !== 1) return privateResponse(new NextResponse("Pääsy estetty.", { status: 403 }));
     const accessId = access[0].id;
     const { data: current, error } = await client.from("customer_portal_onboarding")
-      .select("current_step, completed_at, updated_at").eq("access_id", accessId).eq("onboarding_version", 1).maybeSingle();
+      .select("current_step, completed_at, skipped_at, updated_at").eq("access_id", accessId).eq("onboarding_version", 1).maybeSingle();
     if (error) throw error;
-    if (current?.completed_at) {
+    if (current?.completed_at || current?.skipped_at) {
       response.headers.set("Location", new URL("/portal", authConfig().origin).toString());
       return response;
     }
     const step = current?.current_step ?? 1;
-    const complete = intent === "skip" || (intent === "next" && step === 5);
-    const next = complete ? 5 : Math.max(1, Math.min(5, step + (intent === "back" ? -1 : 1)));
-    const values = { current_step: next, completed_at: complete ? new Date().toISOString() : null };
+    const skip = intent === "skip";
+    const complete = intent === "next" && step === 5;
+    const next = skip ? step : complete ? 5 : Math.max(1, Math.min(5, step + (intent === "back" ? -1 : 1)));
+    const now = new Date().toISOString();
+    const values = { current_step: next, completed_at: complete ? now : null, skipped_at: skip ? now : null };
     const write = current
       ? await client.from("customer_portal_onboarding").update(values).eq("access_id", accessId)
-          .eq("onboarding_version", 1).eq("updated_at", current.updated_at).is("completed_at", null).select("access_id").single()
+          .eq("onboarding_version", 1).eq("updated_at", current.updated_at).is("completed_at", null).is("skipped_at", null).select("access_id").single()
       : await client.from("customer_portal_onboarding").insert({ access_id: accessId, onboarding_version: 1, ...values }).select("access_id").single();
     if (write.error || !write.data) throw new Error("Progress not saved");
-    if (complete) response.headers.set("Location", new URL("/portal", authConfig().origin).toString());
+    if (complete || skip) response.headers.set("Location", new URL("/portal", authConfig().origin).toString());
     return response;
   } catch {
     return privateResponse(new NextResponse("Etenemistä ei voitu tallentaa. Yritä uudelleen.", { status: 503 }));
