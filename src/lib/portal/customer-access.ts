@@ -1,5 +1,7 @@
 import "server-only";
 
+import { notFound } from "next/navigation";
+import { verifiedPasswordUser } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
 export type CustomerAccess = {
@@ -10,19 +12,30 @@ export type CustomerAccess = {
 };
 
 export async function resolveCustomerAccess(): Promise<CustomerAccess | null> {
-  const client = await createClient();
-  const { data: { user }, error: authError } = await client.auth.getUser();
-  if (authError || !user || user.is_anonymous || !user.email_confirmed_at) return null;
-  const { data, error } = await client
-    .from("customer_portal_access")
-    .select("id, organization_id, company_id, user_id")
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .is("revoked_at", null)
-    .limit(2);
-  // Multiple company memberships require an explicit, authorized company selector.
-  if (error || !data || data.length !== 1) return null;
-  const access = data[0];
-  if (access.user_id !== user.id) return null;
-  return access as CustomerAccess;
+  try {
+    const client = await createClient();
+    const user = await verifiedPasswordUser(client);
+    if (!user || !user.email) return null;
+    const { data, error } = await client
+      .from("customer_portal_access")
+      .select("id, organization_id, company_id, user_id")
+      .eq("user_id", user.id)
+      .eq("invited_email", user.email.trim().toLowerCase())
+      .eq("status", "active")
+      .is("revoked_at", null)
+      .limit(2);
+    if (error || !data || data.length !== 1) return null;
+    const access = data[0];
+    if (access.user_id !== user.id) return null;
+    return access as CustomerAccess;
+  } catch {
+    return null;
+  }
+}
+
+// Call on every protected page and server mutation; layout alone is insufficient.
+export async function requireCustomerAccess(): Promise<CustomerAccess> {
+  const access = await resolveCustomerAccess();
+  if (!access) notFound();
+  return access;
 }
