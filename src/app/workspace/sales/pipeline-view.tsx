@@ -49,8 +49,15 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
   const active = z.array(z.object({ id: z.uuid() })).safeParse(results[3].data);
   if (!active.success) return <ViewState kind="error" title="Hyväksyntärajaa ei voitu varmentaa" />;
   const activeIds = new Set(active.data.map((row) => row.id));
-  // Historical / blocked rows remain readable, but cannot be moved into active work.
-  const visible = opportunities.data.filter((row) => stages.data.some((stage) => stage.id === row.stage_id));
+  // Blocked open opportunities are never shown as active pipeline cards; their
+  // historical facts remain accessible from the company record.
+  const visible = opportunities.data.filter((row) =>
+    stages.data.some((stage) => stage.id === row.stage_id && (stage.outcome !== "open" || activeIds.has(row.id))),
+  );
+  const blockedCount = opportunities.data.filter(
+    (row) =>
+      stages.data.some((stage) => stage.id === row.stage_id && stage.outcome === "open") && !activeIds.has(row.id),
+  ).length;
   const companyIds = [...new Set(visible.map((o) => o.company_id))];
   const companies = companyIds.length
     ? await client.from("crm_companies").select("id,name").eq("organization_id", org).in("id", companyIds)
@@ -82,6 +89,12 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
           </Button>
         }
       />
+      {blockedCount > 0 && (
+        <p role="status">
+          {blockedCount} avointa myyntimahdollisuutta lukittu hyväksyntä- tai estotarkistukseen. Ne eivät näy
+          aktiivisina kortteina.
+        </p>
+      )}
       {!stages.data.length ? (
         <ViewState
           kind="empty"
