@@ -1,7 +1,8 @@
 import Link from "next/link";
 
-import { StatusBadge } from "@/components/ghoulhouse/patterns";
+import { Feedback, StatusBadge, ViewState } from "@/components/ghoulhouse/patterns";
 import type { loadCompanyRegistry, RegistryFilter } from "@/lib/crm/company-registry";
+import { contactStateLabels, contactStateTones } from "@/lib/crm/presentation";
 import { statuses } from "@/lib/crm/production";
 
 const dateFormat = new Intl.DateTimeFormat("fi-FI", {
@@ -10,7 +11,7 @@ const dateFormat = new Intl.DateTimeFormat("fi-FI", {
   timeZone: "Europe/Helsinki",
 });
 const industryLabels = { remodeling: "Remontointi", other: "Muu", unknown: "Vahvistamatta" } as const;
-const tones = { ESTO: "danger", OK: "success", HOLD: "warning", EPÄSELVÄ: "neutral" } as const;
+
 const field = "bg-background block min-h-11 rounded-md border px-3";
 
 export function CompanyRegistry({
@@ -40,7 +41,7 @@ export function CompanyRegistry({
             <option value="">Kaikki</option>
             {statuses.map((status) => (
               <option key={status} value={status}>
-                {status}
+                {contactStateLabels[status]}
               </option>
             ))}
           </select>
@@ -57,12 +58,21 @@ export function CompanyRegistry({
         {data.from + data.companies.length} / {data.count.toLocaleString("fi-FI")}
       </p>
       {!data.ownersAvailable && (
-        <p role="alert" className="rounded-md border p-3 text-sm">
+        <Feedback kind="error">
           Kaikkien vastuuhenkilöiden nimiä ei voitu ladata. Yritysten muut tiedot ovat saatavilla.
-        </p>
+        </Feedback>
       )}
       {data.companies.length === 0 ? (
-        <p>Ei hakuehtoja vastaavia yrityksiä.</p>
+        <ViewState
+          kind="empty"
+          title="Ei hakuehtoja vastaavia yrityksiä."
+          description="Muuta hakusanaa tai tyhjennä suodattimet."
+          action={
+            <Link href="/workspace/crm/companies" className="inline-flex min-h-11 items-center underline">
+              Näytä kaikki yritykset
+            </Link>
+          }
+        />
       ) : (
         <div className="min-w-0 overflow-x-auto rounded-lg border">
           <table className="w-full text-left text-sm" aria-label="Yritysrekisterin taulukko">
@@ -101,10 +111,10 @@ export function CompanyRegistry({
                           ? "success"
                           : company.status === "OK"
                             ? "warning"
-                            : tones[company.status]
+                            : contactStateTones[company.status]
                       }
                     >
-                      {company.status}
+                      {contactStateLabels[company.status]}
                     </StatusBadge>
                     <p className="text-xs">
                       {company.contactReady === true

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { z } from "zod";
 
+import { Feedback, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { loadCompanyOwnerLabels, loadCompanyRegistry } from "@/lib/crm/company-registry";
 import { loadCompanyWork } from "@/lib/crm/company-work";
@@ -320,14 +321,28 @@ export default async function CrmPage({
     }
   } catch {
     content = (
-      <p role="alert" className="rounded-lg border p-4">
-        Tietoja ei voitu ladata. Tarkista käyttöoikeus tai yritä uudelleen myöhemmin.
-      </p>
+      <ViewState
+        kind="error"
+        title="Tietoja ei voitu ladata"
+        description="Tarkista käyttöoikeus tai yritä uudelleen myöhemmin."
+        action={
+          <a
+            href={
+              section === "company" && typeof query.id === "string"
+                ? `/workspace/crm/company?${new URLSearchParams({ id: query.id })}`
+                : `/workspace/crm/${section}`
+            }
+            className="inline-flex min-h-11 items-center underline"
+          >
+            Yritä uudelleen
+          </a>
+        }
+      />
     );
   }
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">{current?.[1] ?? "Asiakaskortti"}</h1>
+      <PageHeader title={current?.[1] ?? "Yrityskortti"} />
       <nav aria-label="CRM" className="flex flex-wrap gap-3">
         {crmSections
           .filter(([id]) => {
@@ -345,7 +360,7 @@ export default async function CrmPage({
             </Link>
           ))}
       </nav>
-      {query.saved === "true" && <p role="status">Tallennus vahvistettu.</p>}
+      {query.saved === "true" && <Feedback kind="success">Tallennus vahvistettu.</Feedback>}
       {query.duplicate === "true" && <p role="alert">Y-tunnus löytyy jo rekisteristä. Avaa olemassa oleva yritys.</p>}
       {content}
     </section>

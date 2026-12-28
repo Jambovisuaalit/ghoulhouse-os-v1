@@ -19,12 +19,82 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(existing.getByRole("cell").last().locator("time")).toHaveAttribute("datetime", /.+/);
   await expect(page.getByRole("navigation", { name: "Yritysrekisterin sivutus" })).toContainText("Sivu 1 / 1");
   await expect(page.getByText("1 hakutulosta", { exact: false })).toBeVisible();
+  await expect(page.locator(".ghds-page-header h1")).toHaveText("Yritysrekisteri");
+  const stateSelect = page.getByRole("combobox", { name: "Kontaktointitila", exact: true });
+  await expect(stateSelect.locator("option")).toHaveText([
+    "Kaikki",
+    "Tarkistettava",
+    "Tarkistettu",
+    "Seurannassa",
+    "Kontaktointi estetty",
+  ]);
+  expect(
+    await stateSelect
+      .locator("option")
+      .evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value)),
+  ).toEqual(["", "EPÄSELVÄ", "OK", "HOLD", "ESTO"]);
+  await expect(existing).toContainText("Tarkistettu");
+  for (const width of [1280, 320])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((value) => {
+        localStorage.setItem("gh-os-theme", value);
+        document.documentElement.dataset.ghTheme = value;
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      await page.reload();
+      await expect(page.locator("html")).toHaveAttribute("data-gh-theme", theme);
+      await expect(stateSelect).toBeVisible();
+      await expect(registry).toBeVisible();
+      const controls = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const hex = (value: string) => value.trim().replace(/^#([a-f0-9])([a-f0-9])([a-f0-9])$/i, "#$1$1$2$2$3$3");
+        const input = document.querySelector('#workspace-content input[name="q"]');
+        const select = document.querySelector('#workspace-content select[name="state"]');
+        const button = document.querySelector('#workspace-content form[method="get"] button[type="submit"]');
+        return {
+          red: hex(root.getPropertyValue("--gh-red")),
+          ink: hex(root.getPropertyValue("--gh-ink")),
+          ghost: hex(root.getPropertyValue("--gh-ghost")),
+          bone: hex(root.getPropertyValue("--gh-bone")),
+          sizes: [input, select, button].map((element) => {
+            if (!element) throw Error("Missing real UI control");
+            const s = getComputedStyle(element);
+            return { height: element.getBoundingClientRect().height, radius: s.borderRadius };
+          }),
+        };
+      });
+      expect(controls.red).toBe("#c9282d");
+      expect(controls.ink).toBe("#111111");
+      expect(controls.ghost).toBe("#f7f4ef");
+      expect(controls.bone).toBe("#e6dfd5");
+      for (const control of controls.sizes) {
+        expect(control.height).toBeGreaterThanOrEqual(44);
+        expect(control.radius).toBe("6px");
+      }
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const issues = await page.evaluate(
+        async () =>
+          (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run())
+            .violations,
+      );
+      expect(issues).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`unified-registry-${width}-${theme}.png`), fullPage: true });
+    }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(() => {
+    localStorage.setItem("gh-os-theme", "light");
+    document.documentElement.dataset.ghTheme = "light";
+    document.documentElement.classList.remove("dark");
+  });
   await page.screenshot({ path: info.outputPath("company-registry-desktop.png"), fullPage: true });
   await page.goto("/workspace/crm/create");
   await page.getByLabel("Virallinen nimi").fill("Uusi pysyvä yritys");
   await page.getByLabel("Y-tunnus").fill("2345678-0");
   await page.getByLabel("Kunta", { exact: true }).fill("Espoo");
   await page.getByRole("button", { name: "Luo yritys" }).click();
+  await expect(page).toHaveURL(/\/workspace\/crm\/company\?.*id=/);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Uusi pysyvä yritys" })).toBeVisible();
   // A contact listing must work with both direct and junction-table company

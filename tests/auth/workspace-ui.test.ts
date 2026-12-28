@@ -1,4 +1,5 @@
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
+import { contactStateLabels, contactStateTones } from "../../src/lib/crm/presentation";
 import { helsinkiDay, permittedRoleHomes } from "../../src/lib/dashboard/role-home";
 import { requestClient } from "../../src/lib/supabase/core";
 import {
@@ -205,4 +206,12 @@ test("Helsinki daily window follows calendar midnight and daylight saving", () =
   const autumn = helsinkiDay(new Date("2026-10-25T12:00:00Z"));
   assert.equal(autumn.start, "2026-10-24T21:00:00.000Z");
   assert.equal(autumn.end, "2026-10-25T22:00:00.000Z");
+});
+
+test("contact-state presentation is Finnish without changing persisted codes or implying contact permission", () => {
+  assert.deepEqual(Object.keys(contactStateLabels).sort(), ["EPÄSELVÄ", "ESTO", "HOLD", "OK"]);
+  assert.equal(contactStateLabels.OK, "Tarkistettu");
+  assert.equal(contactStateLabels.ESTO, "Kontaktointi estetty");
+  assert.equal(contactStateTones.ESTO, "danger");
+  assert.equal(contactStateTones.HOLD, "warning");
 });

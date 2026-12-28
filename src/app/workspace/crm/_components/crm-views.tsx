@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import { contactStateLabels } from "@/lib/crm/presentation";
 import type { CompanyCardDetails, Contact } from "@/lib/crm/production";
 import { statuses } from "@/lib/crm/production";
 
@@ -149,7 +150,7 @@ export function CompanyCard({
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Kontaktointitila</dt>
-            <dd className="font-semibold">{company.status}</dd>
+            <dd className="font-semibold">{contactStateLabels[company.status]}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Vastuuhenkilö</dt>
@@ -340,8 +341,8 @@ export function CompanyCard({
               />
             </label>
             <p className="text-muted-foreground text-sm">
-              Kirjaus asettaa HOLD-tilan. Markkinointikielto asettaa pysyvän ESTO-tilan ja poistaa yrityksen
-              aktiivisesta jonosta.
+              Kirjaus siirtää yrityksen Seurannassa-tilaan (HOLD). Markkinointikielto estää kontaktoinnin (ESTO) ja
+              poistaa yrityksen aktiivisesta jonosta.
             </p>
           </ActionForm>
         )}
@@ -399,7 +400,7 @@ export function CompanyCard({
             <ActionForm company={company.id} action="review" label="Tallenna tarkistus">
               <h3 className="font-semibold">Kontaktointikelpoisuuden tarkistus</h3>
               <p className="text-muted-foreground text-sm">
-                OK edellyttää aiemman asiakkuus-, kontaktointi- ja estohistorian varmistamista.
+                Tarkistettu-tila (OK) edellyttää aiemman asiakkuus-, kontaktointi- ja estohistorian varmistamista.
               </p>
               <label className="block">
                 Tulos
@@ -407,7 +408,9 @@ export function CompanyCard({
                   {statuses
                     .filter((status) => status !== "ESTO")
                     .map((status) => (
-                      <option key={status}>{status}</option>
+                      <option key={status} value={status}>
+                        {contactStateLabels[status]}
+                      </option>
                     ))}
                 </select>
               </label>

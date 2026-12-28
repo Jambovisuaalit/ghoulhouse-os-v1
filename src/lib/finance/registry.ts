@@ -1,5 +1,5 @@
 export const financeSections = [
-  ["overview", "Talousdashboard"],
+  ["overview", "Talouden näkymä"],
   ["invoices", "Laskurekisteri"],
   ["invoice", "Laskukortti"],
   ["payments", "Maksutapahtumat"],

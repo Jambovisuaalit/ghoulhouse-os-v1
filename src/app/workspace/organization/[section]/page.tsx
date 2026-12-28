@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { organizationNavigation } from "@/lib/workspace/navigation";
 import { workspaceContext } from "@/lib/workspace/server";
@@ -133,7 +134,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
   }
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <PageHeader title={title ?? "Organisaatio"} />
       <nav aria-label="Organisaatiohallinta" className="flex flex-wrap gap-3">
         {sections
           .filter(([id]) => organizationNavigation.has(id) && (id === "overview" || (id === "audit" ? audit : members)))

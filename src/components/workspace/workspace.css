@@ -444,7 +444,7 @@
   text-underline-offset: 3px;
 }
 :where(.gh-workspace-content nav:not(.gh-workspace-breadcrumb) a[aria-current="page"]) {
-  color: var(--gh-primary);
+  color: var(--gh-link);
   font-weight: 650;
   text-decoration-thickness: 2px;
 }
@@ -582,4 +582,56 @@
   :where(.gh-workspace-content th, .gh-workspace-content td) {
     padding: 10px;
   }
+}
+
+/* Operational content consistency. Never restyle portal/foundation or the primitive component files. */
+.gh-workspace-content :where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="file"])),
+.gh-workspace-content select,
+.gh-workspace-content textarea {
+  min-height: var(--gh-size-control);
+  border-radius: var(--gh-radius-control);
+  border-width: 1px;
+  padding: 10px 12px;
+  font: inherit;
+}
+.gh-workspace-content textarea {
+  min-height: 96px;
+}
+.gh-workspace-content :where(button:not([data-slot="button"]):not([role="switch"])) {
+  min-height: var(--gh-size-control);
+  border-radius: var(--gh-radius-control);
+  padding-inline: 12px;
+  font-weight: 600;
+}
+.gh-workspace-content :where(table) {
+  font-size: var(--gh-text-table);
+}
+.gh-workspace-content :where(th, td) {
+  line-height: 1.5;
+}
+.gh-workspace-content :where(h1, h2, h3, label, button) {
+  overflow-wrap: anywhere;
+}
+.gh-workspace-content
+  :where(nav[aria-label="CRM"], nav[aria-label="Kaupallinen järjestelmä"], nav[aria-label="Ajanjakso"]) {
+  gap: 8px;
+}
+.gh-workspace-content
+  :where(nav[aria-label="CRM"], nav[aria-label="Kaupallinen järjestelmä"], nav[aria-label="Ajanjakso"])
+  a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--gh-size-control);
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-control);
+  padding: 6px 12px;
+  text-decoration: none;
+  background: var(--gh-surface);
+}
+.gh-workspace-content
+  :where(nav[aria-label="CRM"], nav[aria-label="Kaupallinen järjestelmä"], nav[aria-label="Ajanjakso"])
+  a[aria-current="page"] {
+  border-color: var(--gh-control-border);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

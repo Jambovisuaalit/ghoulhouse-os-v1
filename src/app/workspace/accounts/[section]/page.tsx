@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { loadActiveAccounts } from "@/lib/accounts/active-accounts";
 import { accountMetrics, accountSections, onboardingItems } from "@/lib/accounts/registry";
 import { requirePermission } from "@/lib/auth/authorization.server";
@@ -44,7 +45,7 @@ export default async function AccountsPage({
     );
     return (
       <section className="space-y-5">
-        <h1 className="text-2xl font-bold">Aktiiviset asiakkaat</h1>
+        <PageHeader title="Aktiiviset asiakkaat" />
         <ActiveAccounts data={active} canOpenCrm={canOpenCrm} />
       </section>
     );

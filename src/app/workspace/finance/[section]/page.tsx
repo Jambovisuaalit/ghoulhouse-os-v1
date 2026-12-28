@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { loadFinanceOverview } from "@/lib/finance/overview";
 import { financePeriods, financeSections, invoiceFields } from "@/lib/finance/registry";
@@ -58,7 +59,7 @@ export default async function FinancePage({
               : invoiceFields;
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">{current[1]}</h1>
+      <PageHeader title={current[1]} />
       <nav aria-label="Ajanjakso" className="flex flex-wrap gap-2">
         {financePeriods.map(([id, label]) => (
           <Link
