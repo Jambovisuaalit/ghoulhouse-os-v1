@@ -45,6 +45,10 @@
   border-radius: var(--gh-radius-control);
   padding: 2px var(--gh-space-2);
   font-size: var(--gh-text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  min-height: 26px;
+  white-space: normal;
   color: var(--gh-muted);
   background: var(--gh-surface);
 }

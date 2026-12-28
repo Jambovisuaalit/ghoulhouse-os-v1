@@ -9,8 +9,11 @@
   --gh-muted: #595959;
   --gh-border: var(--gh-bone);
   --gh-control-border: #817a72;
-  --gh-primary: #c9282d;
-  --gh-on-primary: #ffffff;
+  --gh-primary: var(--gh-red);
+  --gh-on-primary: var(--gh-ghost);
+  --gh-link: var(--gh-red);
+  --gh-action: var(--gh-ink);
+  --gh-on-action: var(--gh-ghost);
   --gh-success: #166534;
   --gh-warning: #92400e;
   --gh-danger: #b91c1c;
@@ -40,18 +43,20 @@
 :root[data-gh-theme="dark"] {
   --gh-bg: #111111;
   --gh-surface: #1c1c1c;
-  --gh-text: #fafafa;
+  --gh-text: var(--gh-ghost);
   --gh-muted: #b8b8b8;
   --gh-border: #454545;
   --gh-control-border: #858585;
-  --gh-red: #ff777b;
-  --gh-primary: #ff777b;
-  --gh-on-primary: #111111;
+  --gh-primary: var(--gh-red);
+  --gh-on-primary: var(--gh-ghost);
+  --gh-link: #ff9c9f;
+  --gh-action: var(--gh-bone);
+  --gh-on-action: var(--gh-ink);
   --gh-success: #86efac;
   --gh-warning: #fcd34d;
   --gh-danger: #fca5a5;
   --gh-info: #93c5fd;
-  --gh-focus: #ff777b;
+  --gh-focus: var(--gh-bone);
 }
 @media (prefers-reduced-motion: reduce) {
   :root {
