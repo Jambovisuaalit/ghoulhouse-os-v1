@@ -1,7 +1,6 @@
+import { helsinkiDay } from "../../src/lib/dashboard/role-home";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-
-import { helsinkiDay } from "../../src/lib/dashboard/role-home";
 
 // Protocol fixture only: NOT Supabase/GoTrue, not an application auth bypass.
 // Credentials and signing material exist only in memory and are generated per run.
@@ -309,6 +308,49 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
             typeof body.p_permission === "string" &&
             permissions.includes(body.p_permission),
         );
+        return;
+      }
+      if (url.pathname === "/rest/v1/rpc/gh_active_accounts" && request.method === "POST") {
+        if (
+          noMemberships ||
+          (!permissions.includes("accounts.read") && !permissions.includes("management.read")) ||
+          !((body.p_org === orgA && !suspendedA) || body.p_org === orgB)
+        ) {
+          send(403, { message: "Accounts permission required" });
+          return;
+        }
+        const rows =
+          body.p_org === orgA && body.p_page === 0
+            ? [
+                {
+                  id: "30000000-0000-4000-8000-000000000091",
+                  name: "Synteettinen asiakas",
+                  business_id: "1234567-1",
+                  owner: "Testivastaava",
+                  owner_assigned: true,
+                  crm_next_action: "Synteettinen suunnitelma",
+                  contracts: [
+                    {
+                      id: "70000000-0000-4000-8000-000000000091",
+                      activated_recorded_at: "2026-12-28T07:00:00Z",
+                      services: [
+                        { name: "Synteettinen pilotti", description: "Testipalvelukuvaus", unit: "3 kk", quantity: 1 },
+                      ],
+                    },
+                  ],
+                  task_count: 1,
+                  tasks: [
+                    {
+                      id: "80000000-0000-4000-8000-000000000091",
+                      title: "Synteettinen seurantatehtävä",
+                      due_at: "2026-12-29T10:00:00Z",
+                      owner: "Testivastaava",
+                    },
+                  ],
+                },
+              ]
+            : [];
+        send(200, { count: body.p_org === orgA ? 1 : 0, rows });
         return;
       }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {

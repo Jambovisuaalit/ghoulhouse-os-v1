@@ -3,6 +3,7 @@ create function pg_temp.cl_assert(ok boolean,label text) returns void language p
 begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; raise notice 'PASS: %',label; end $$;
 create function pg_temp.cl_denied(stmt text,label text) returns void language plpgsql as $$
 begin begin execute stmt; exception when insufficient_privilege or check_violation then raise notice 'PASS: %',label; return; end; raise exception 'FAIL: %',label; end $$;
+insert into public.membership_roles(organization_id,profile_id,role_code) values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','accounts'),('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','accounts');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 update public.crm_companies set customer_check='clear',contact_check='clear',marketing_check='clear' where id='30000000-0000-4000-8000-000000000001';
 insert into public.sales_pipeline_stages(id,organization_id,code,label,position) values('50000000-0000-4000-8000-000000000091','20000000-0000-4000-8000-000000000001','lifecycle','Synthetic',1);
@@ -11,6 +12,7 @@ insert into public.prospect_verifications(organization_id,prospect_id,research_i
 insert into public.prospect_reviews(organization_id,prospect_id,decision,reason) select organization_id,id,'OK','Synthetic' from public.prospects where company_id='30000000-0000-4000-8000-000000000001';
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 insert into public.sales_opportunities(id,organization_id,company_id,prospect_id,stage_id,title,next_action) select '70000000-0000-4000-8000-000000000091',organization_id,company_id,id,'50000000-0000-4000-8000-000000000091','Synthetic lifecycle','Prepare quote' from public.prospects where company_id='30000000-0000-4000-8000-000000000001';
+insert into public.sales_tasks(organization_id,prospect_id,opportunity_id,title,due_at) select organization_id,id,'70000000-0000-4000-8000-000000000091','Synthetic customer followup','2026-12-29T10:00:00Z' from public.prospects where company_id='30000000-0000-4000-8000-000000000001';
 set local role authenticated;
 select set_config('request.jwt.claims','{"is_anonymous":false}',true);
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
@@ -21,6 +23,7 @@ select set_config('test.cl.offer',public.gh_commercial_offer('20000000-0000-4000
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select public.gh_commercial_approve('20000000-0000-4000-8000-000000000001',current_setting('test.cl.offer')::uuid,'Synthetic internal approval');
 select set_config('test.cl.contract',public.gh_commercial_contract('20000000-0000-4000-8000-000000000001',current_setting('test.cl.offer')::uuid)::text,true);
+select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=0,'draft is not an active customer');
 select pg_temp.cl_assert((select status='draft' from public.commercial_contract_status where id=current_setting('test.cl.contract')::uuid),'internal offer approval creates a draft only');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'accepted','https://example.invalid/accept','Synthetic',true)$s$,'no skip from draft to accepted');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'sent','https://example.invalid/sent','Synthetic',false)$s$,'unverified evidence denied');
@@ -32,7 +35,25 @@ select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('2000000
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'accepted','https://example.invalid/accept','Synthetic written acceptance reviewed',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'active','https://example.invalid/start','Synthetic activation evidence',true);
+select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=1,'verified active contract counts canonical company once');
+select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,id}'='30000000-0000-4000-8000-000000000001','customer identity is existing CRM company');
+select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,contracts,0,services,0,name}'='Synthetic','service comes from approved immutable snapshot');
+select pg_temp.cl_assert(not (public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>'{rows,0,contracts,0,services,0}') ? 'net_unit_cents','structured commercial prices not exposed');
+select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,tasks,0,title}'='Synthetic customer followup','task linked by canonical company through prospect');
+select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,owner}'='Synthetic test','current CRM owner resolved');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000004',true);
+select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=1,'accounts role without sales permission can read narrow projection');
+select pg_temp.cl_assert((select count(*)=0 from public.commercial_contract_drafts),'accounts role not granted general sales contract table rights');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+select pg_temp.cl_assert(jsonb_array_length(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',1)->'rows')=0,'pagination does not repeat customer');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
+select pg_temp.cl_denied($s$select public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)$s$,'sales alone cannot read accounts');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
+select pg_temp.cl_denied($s$select public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)$s$,'foreign org cannot read accounts');
+select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000002',0)->>'count')::int=0,'management role can access only its own active customer list');
+select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'ended','https://example.invalid/end','Synthetic ending evidence',true);
+select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=0,'ended contract removes customer from active view');
 select pg_temp.cl_assert((select status='ended' from public.commercial_contract_status),'sequential contract lifecycle complete');
 select pg_temp.cl_assert((select count(*)=4 from public.commercial_contract_events),'four immutable status history events');
 select pg_temp.cl_assert((select c.snapshot=o.snapshot from public.commercial_contract_drafts c join public.commercial_offers o on o.id=c.offer_id),'original approved snapshot remains unchanged');
@@ -41,4 +62,5 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003'
 select pg_temp.cl_assert((select count(*)=0 from public.commercial_contract_status),'foreign tenant cannot see statuses');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'active','https://example.invalid/forged','Synthetic',true)$s$,'foreign tenant cannot mutate status');
 reset role;
+select pg_temp.cl_assert(not has_function_privilege('anon','public.gh_active_accounts(uuid,integer)','EXECUTE'),'anonymous execution denied');
 rollback;

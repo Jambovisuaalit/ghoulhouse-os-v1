@@ -1,23 +1,54 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { loadActiveAccounts } from "@/lib/accounts/active-accounts";
 import { accountMetrics, accountSections, onboardingItems } from "@/lib/accounts/registry";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { workspaceContext } from "@/lib/workspace/server";
 
-export default async function AccountsPage({ params }: { params: Promise<{ section: string }> }) {
+import { ActiveAccounts } from "../_components/active-accounts";
+
+export default async function AccountsPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ section: string }>;
+  searchParams: Promise<{ page?: string }>;
+}) {
   const { section } = await params;
   const current = accountSections.find(([id]) => id === section);
   if (!current) redirect("/404");
   const context = await workspaceContext().catch(() => null);
   if (!context?.active) redirect("/403");
   const org = context.active.id;
-  if (
-    !(await requirePermission(context.client, org, "accounts.read").then(
+  const accountsAllowed = await requirePermission(context.client, org, "accounts.read").then(
+    () => true,
+    () => false,
+  );
+  const managementAllowed =
+    section === "customers" || section === "overview"
+      ? await requirePermission(context.client, org, "management.read").then(
+          () => true,
+          () => false,
+        )
+      : false;
+  if (!accountsAllowed && !managementAllowed) redirect("/403");
+  const active =
+    section === "customers" || section === "overview"
+      ? await loadActiveAccounts(context.client, org, Number((await searchParams).page ?? 0)).catch(() => null)
+      : null;
+  if (section === "customers") {
+    const canOpenCrm = await requirePermission(context.client, org, "sales.read").then(
       () => true,
       () => false,
-    ))
-  )
-    redirect("/403");
+    );
+    return (
+      <section className="space-y-5">
+        <h1 className="text-2xl font-bold">Aktiiviset asiakkaat</h1>
+        <ActiveAccounts data={active} canOpenCrm={canOpenCrm} />
+      </section>
+    );
+  }
   const finance = await requirePermission(context.client, org, "finance.read").then(
     () => true,
     () => false,
@@ -47,7 +78,15 @@ export default async function AccountsPage({ params }: { params: Promise<{ secti
             .map((label) => (
               <dl key={label} className="rounded-lg border p-4">
                 <dt>{label}</dt>
-                <dd className="mt-2 font-semibold">Ei saatavilla</dd>
+                <dd className="mt-2 font-semibold">
+                  {label === "Aktiiviset asiakkaat" ? (
+                    <Link className="underline" href="/workspace/accounts/customers">
+                      {active?.count ?? "Ei saatavilla"}
+                    </Link>
+                  ) : (
+                    "Ei saatavilla"
+                  )}
+                </dd>
               </dl>
             ))}
         </div>
@@ -61,33 +100,6 @@ export default async function AccountsPage({ params }: { params: Promise<{ secti
             </section>
           ))}
         </div>
-      )}
-      {section === "customers" && (
-        <>
-          <section className="overflow-x-auto" aria-label="Asiakasrekisteri">
-            <table className="w-full text-sm">
-              <thead>
-                <tr>
-                  {[
-                    "Asiakas",
-                    "Palvelut",
-                    "Sopimustila",
-                    "Vastuuhenkilö",
-                    ...(finance ? ["Kuukausilaskutus", "Laskutustila"] : []),
-                    "Toimitustila",
-                    "Asiakkuusriski",
-                    "Seuraava toimenpide",
-                  ].map((label) => (
-                    <th key={label} scope="col" className="p-3 text-left">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-            </table>
-          </section>
-          {unavailable}
-        </>
       )}
       {section === "onboarding" && (
         <>

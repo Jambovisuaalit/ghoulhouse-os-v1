@@ -13,6 +13,7 @@
 // 20261228072123_gh_os_contact_followup_tasks_v1.sql: ab34a77d22125540cd5eedc8070d465b505c84be0568e6e04fd22d1ee292ec6b
 // 20261228072347_gh_os_active_catalog_read_v1.sql: a37813ff9c102d59b8d9e2b2d890d646d27f8140d1b18cd146b971996c9c0fce
 // 20261228073452_gh_os_contract_lifecycle_v1.sql: 9831dffbb1d34823da007ea71b0cd5c7c1935fc7edd9c8204592ed3884e0e316
+// 20261228074500_gh_os_active_accounts_v1.sql: bc47f9bf5db6b9ab9010693cc52effdd355b54e450a0b4bffc42cdc8aa381950
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1620,6 +1621,7 @@ export type Database = {
       };
     };
     Functions: {
+      gh_active_accounts: { Args: { p_org: string; p_page: number }; Returns: Json };
       gh_commercial_active_catalog_ids: { Args: { p_org: string }; Returns: Json };
       gh_commercial_approve: { Args: { p_org: string; p_offer: string; p_reason: string }; Returns: string };
       gh_commercial_catalog: {
