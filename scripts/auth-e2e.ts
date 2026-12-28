@@ -5,6 +5,8 @@ import { fileURLToPath } from "node:url";
 
 async function main() {
   const root = fileURLToPath(new URL("..", import.meta.url));
+  const httpOnly = process.argv.includes("--navigation-http");
+  const navigationOnly = httpOnly || process.argv.includes("--navigation");
   const fixture = await startAuthFixture();
   const env = {
     ...process.env,
@@ -46,8 +48,21 @@ async function main() {
     throw new Error("Server startup timed out");
   };
   try {
-    await run(["node_modules/next/dist/bin/next", "build"]);
+    await run(["node_modules/next/dist/bin/next", "build", ...(navigationOnly ? ["--webpack"] : [])]);
     await start(true);
+    if (navigationOnly) {
+      const files = httpOnly
+        ? ["navigation-http.spec.ts"]
+        : [
+            "navigation-http.spec.ts",
+            "workspace-shell.spec.ts",
+            "frontend-final.spec.ts",
+            "--grep",
+            "six-menu navigation HTTP|grouped permission nav|mobile drawer|dirty profile|operational navigation excludes|permission isolation|registered subroutes resolve",
+          ];
+      await run(["node_modules/@playwright/test/cli.js", "test", "--config=playwright.auth.config.ts", ...files]);
+      return;
+    }
     await run([
       "node_modules/@playwright/test/cli.js",
       "test",

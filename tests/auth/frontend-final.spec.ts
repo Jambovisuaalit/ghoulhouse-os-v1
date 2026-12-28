@@ -200,10 +200,24 @@ test("operational navigation excludes incomplete views and duplicate sections at
   const hiddenModules =
     /\/workspace\/(accounts|projects|production|assets|finance|hr|reports|admin|dashboard|academy)\//;
   const sidebar = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
-  const sidebarLinks = await sidebar.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(await sidebar.locator(".gh-nav-parent").allTextContents()).toEqual([
+    "Työpöytä",
+    "CRM",
+    "Myynti",
+    "Asiakkuudet",
+    "Talous",
+    "Hallinta",
+  ]);
+  const sidebarLinks = await sidebar
+    .locator("a[href]")
+    .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
   expect(sidebarLinks.filter((href) => href && hiddenModules.test(href))).toEqual([]);
   expect(sidebarLinks).toContain("/workspace/crm/companies");
   expect(sidebarLinks).toContain("/workspace/commercial/offers");
+  await sidebar.getByRole("button", { name: "CRM", exact: true }).click();
+  await expect(sidebar.getByRole("button", { name: "CRM", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveCount(0);
   expect(
     await page.locator("main a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
   ).not.toContain("/workspace/dashboard/management");
@@ -220,12 +234,29 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Avaa navigaatio" }).click();
   const mobile = page.getByRole("dialog", { name: "Navigaatio", exact: true });
+  expect(await mobile.locator(".gh-nav-parent").allTextContents()).toEqual([
+    "Työpöytä",
+    "CRM",
+    "Myynti",
+    "Asiakkuudet",
+    "Talous",
+    "Hallinta",
+  ]);
   expect(
-    (await mobile.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).filter(
+    (await mobile.locator("a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).filter(
       (href) => href && hiddenModules.test(href),
     ),
   ).toEqual([]);
-  await page.keyboard.press("Escape");
+  await mobile.getByRole("button", { name: "Myynti", exact: true }).click();
+  await mobile.getByRole("link", { name: "Tarjoukset", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace\/commercial\/offers$/);
+  await expect(mobile).not.toBeVisible();
+  await expect(page.locator("#workspace-content")).toBeFocused();
+  await page.getByRole("button", { name: "Avaa navigaatio" }).click();
+  await expect(mobile.getByRole("button", { name: "Myynti", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(mobile.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(mobile).not.toBeVisible();
 
   await page.goto("/workspace/commercial/offers");
   const commercial = page.getByRole("navigation", { name: "Kaupallinen järjestelmä" });

@@ -1,9 +1,13 @@
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
 import { requestClient } from "../../src/lib/supabase/core";
 import {
+  activeMenuId,
+  canonicalNavigationPath,
   commercialNavigation,
   organizationNavigation,
+  permittedMenuGroups,
   permittedRoutes,
+  routeTitle,
   salesNavigation,
 } from "../../src/lib/workspace/navigation";
 import { ownTasks, searchSales } from "../../src/lib/workspace/sales-data";
@@ -58,26 +62,66 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     false,
   );
 });
-test("full permissions expose only the audited operational navigation", () => {
+test("full permissions expose six ordered menus and all 25 operational destinations, exactly once", () => {
+  const groups = permittedMenuGroups(PERMISSIONS);
   assert.deepEqual(
-    permittedRoutes(PERMISSIONS).map((r) => r.href),
-    [
-      "/workspace/search",
-      "/workspace",
-      "/workspace/tasks",
-      "/workspace/crm/companies",
-      "/workspace/crm/contacts",
-      "/workspace/crm/queue",
-      "/workspace/sales/kanban",
-      "/workspace/commercial/offers",
-      "/workspace/commercial/contracts",
-      "/workspace/organization/members",
-      "/workspace/settings",
-    ],
+    groups.map((g) => g.title),
+    ["Työpöytä", "CRM", "Myynti", "Asiakkuudet", "Talous", "Hallinta"],
+  );
+  assert.deepEqual(
+    groups.map((g) => g.routes.length),
+    [3, 8, 5, 1, 1, 7],
+  );
+  const paths = groups.flatMap((group) => group.routes.map((route) => route.href));
+  assert.equal(new Set(paths).size, 25);
+  assert.ok(
+    paths.every(
+      (path) =>
+        !/\/workspace\/(accounts|finance|hr|projects|production|reports|admin|dashboard|academy|assets)\//.test(path),
+    ),
   );
   assert.deepEqual([...commercialNavigation], ["catalog", "offers", "generator", "contracts"]);
   assert.deepEqual([...organizationNavigation], ["overview", "members", "roles", "permissions", "audit"]);
   assert.deepEqual([...salesNavigation], ["kanban"]);
+});
+test("creation routes require both sales permissions and audit remains independently restricted", () => {
+  const writePaths = ["/workspace/crm/create", "/workspace/crm/import", "/workspace/commercial/generator"];
+  for (const permissions of [[], ["sales.read"], ["sales.create"]] as const) {
+    assert.ok(permittedRoutes(permissions).every((route) => !writePaths.includes(route.href)));
+  }
+  assert.ok(writePaths.every((path) => permittedRoutes(["sales.read", "sales.create"]).some((r) => r.href === path)));
+  const audit = permittedRoutes(["audit.read"]);
+  assert.ok(audit.some((r) => r.href === "/workspace/organization/audit"));
+  assert.ok(!audit.some((r) => r.href === "/workspace/organization/members"));
+  assert.ok(!permittedRoutes(["organization.members_read"]).some((r) => r.href === "/workspace/organization/audit"));
+});
+test("dedicated roles see honest availability rather than gaining sales or finance data access", () => {
+  for (const [permission, groupId] of [
+    ["accounts.read", "accounts"],
+    ["finance.read", "finance"],
+  ] as const) {
+    const groups = permittedMenuGroups([permission]);
+    const section = groups.find((group) => group.id === groupId);
+    assert.ok(section?.availability);
+    assert.equal(section.routes.length, 0);
+    assert.ok(!groups.some((g) => g.id === "crm" || g.id === "sales"));
+  }
+  const sales = permittedMenuGroups(["sales.read"]);
+  assert.equal(sales.find((g) => g.id === "finance")?.routes[0]?.href, "/workspace/commercial/catalog");
+  assert.equal(sales.find((g) => g.id === "finance")?.availability, undefined);
+  assert.equal(sales.find((g) => g.id === "accounts")?.routes[0]?.href, "/workspace/commercial/contracts");
+});
+test("active menus follow the operational destination on deep links and legacy aliases", () => {
+  assert.equal(activeMenuId("/workspace/crm/company"), "crm");
+  assert.equal(activeMenuId("/workspace/crm/queue"), "sales");
+  assert.equal(activeMenuId("/workspace/crm/revenue"), "sales");
+  assert.equal(activeMenuId("/workspace/commercial/compare"), "sales");
+  assert.equal(activeMenuId("/workspace/commercial/prices"), "finance");
+  assert.equal(activeMenuId("/workspace/commercial/contract"), "accounts");
+  assert.equal(activeMenuId("/workspace/organization/member/123"), "admin");
+  assert.equal(canonicalNavigationPath("/workspace/sales/pipeline"), "/workspace/sales/kanban");
+  assert.equal(routeTitle("/workspace/crm/company"), "Yritysprofiili");
+  assert.equal(routeTitle("/workspace"), "Työpöytä");
 });
 test("search is denied before any data query without sales permission", async () => {
   const { sdk, account } = await client();

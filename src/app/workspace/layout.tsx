@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { type Permission, requirePermission } from "@/lib/auth/authorization.server";
 import { ownProfile } from "@/lib/workspace/context";
-import { permittedRoutes, workspaceRoutes } from "@/lib/workspace/navigation";
+import { navigationPermissions, permittedMenuGroups } from "@/lib/workspace/navigation";
 import { ownTasks } from "@/lib/workspace/sales-data";
 import { workspaceContext } from "@/lib/workspace/server";
 
@@ -15,10 +15,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
   const context = await workspaceContext(false).catch(() => null);
   if (!context?.active) return <WorkspaceFailure />;
   const org = context.active.id;
-  const requested = [
-    ...new Set(workspaceRoutes.flatMap((r) => ("permission" in r ? [r.permission] : []))),
-    "sales.create",
-  ] as Permission[];
+  const requested = navigationPermissions;
   const checked = await Promise.all(
     requested.map(
       async (permission) =>
@@ -35,7 +32,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
     : null;
   return (
     <WorkspaceShell
-      routes={permittedRoutes(permissions)}
+      groups={permittedMenuGroups(permissions)}
       organizations={context.organizations}
       activeOrganization={org}
       notifications={
