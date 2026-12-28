@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { assertInviteOnly } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
@@ -63,10 +64,11 @@ export default async function CustomerSignIn({ searchParams }: { searchParams: P
             Kirjaudu sisään
           </button>
         </form>
-        <p className="text-sm">
-          Ensimmäinen kirjautuminen tai unohtunut salasana? Ota yhteys GhoulHouseen henkilökohtaisen kutsun tai
-          palautusohjeen saamiseksi.
-        </p>
+        <div className="space-y-2 rounded-md border border-[#E6DFD5] p-3 text-sm">
+          <p>Ensimmäinen kirjautuminen tai unohtunut salasana?</p>
+          <Link className="inline-flex min-h-11 items-center font-semibold underline" href="/auth/forgot-password">Aseta tai vaihda oma salasana turvallisesti</Link>
+          <p>Palautusohje lähetetään vain käyttäjätilisi sähköpostiosoitteeseen.</p>
+        </div>
         <a className="text-sm underline" href="mailto:hello@ghoulhouse.fi">
           hello@ghoulhouse.fi
         </a>

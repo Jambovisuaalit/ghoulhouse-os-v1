@@ -29,8 +29,9 @@ export default async function ForgotPasswordPage({ searchParams }: { searchParam
         />
         <AuthSubmit>Lähetä palautusohjeet</AuthSubmit>
       </form>
+      <Link className="block underline" href="/portal/sign-in">Takaisin asiakasportaalin kirjautumiseen</Link>
       <Link className="block underline" href="/login">
-        Takaisin kirjautumiseen
+        Takaisin sisäisen työtilan kirjautumiseen
       </Link>
     </>
   );
