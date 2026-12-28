@@ -21,6 +21,12 @@ export class WorkspaceDenied extends Error {
     this.name = "WorkspaceDenied";
   }
 }
+export class WorkspaceConflict extends Error {
+  constructor() {
+    super("Tietue on muuttunut. Päivitä näkymä ennen uutta tallennusta.");
+    this.name = "WorkspaceConflict";
+  }
+}
 export class WorkspaceUnavailable extends Error {
   constructor() {
     super("Työtilan tietoja ei voitu ladata. Yritä uudelleen.");

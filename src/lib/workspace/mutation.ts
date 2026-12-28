@@ -5,7 +5,13 @@ import { authForm } from "@/lib/auth/forms";
 import { authRedirect, privateResponse, routeClient, sameOriginPost } from "@/lib/auth/http";
 import { authConfig } from "@/lib/supabase/config";
 
-import { ACTIVE_ORGANIZATION, loadWorkspace, WorkspaceDenied, WorkspaceUnavailable } from "./context";
+import {
+  ACTIVE_ORGANIZATION,
+  loadWorkspace,
+  WorkspaceConflict,
+  WorkspaceDenied,
+  WorkspaceUnavailable,
+} from "./context";
 
 export async function workspaceMutation(
   request: NextRequest,
@@ -47,6 +53,8 @@ export async function workspaceMutation(
     await work(context, client, form, response);
     return response;
   } catch (error) {
+    if (error instanceof WorkspaceConflict)
+      return failure("Tietue on muuttunut. Päivitä näkymä ennen uutta tallennusta. Muutostasi ei tallennettu.", 409);
     if (error instanceof WorkspaceDenied) return failure("Käyttöoikeus puuttuu. Kirjaudu tarvittaessa uudelleen.", 403);
     if (error instanceof WorkspaceUnavailable)
       return failure("Tietopalvelu ei ole käytettävissä. Muutosta ei vahvistettu. Yritä uudelleen.", 503);

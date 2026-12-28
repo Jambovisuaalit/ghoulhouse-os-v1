@@ -88,6 +88,7 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await form("review").getByLabel("Perustelu").fill("Valtuutettu testihyväksyntä");
   await form("review").getByRole("button").click();
   await form("opportunity").getByLabel("Nimi", { exact: true }).fill("Testimahdollisuus");
+  await form("opportunity").getByLabel("Arvioitu kuukausiarvo sentteinä (ALV 0 %)").fill("75000");
   await form("opportunity").getByLabel("Seuraava toimenpide").fill("Varmista sovittu yhteydenotto");
   await form("opportunity").getByRole("button").click();
   await expect(page.getByRole("heading", { name: "Testimahdollisuus" })).toBeVisible();
@@ -115,10 +116,24 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   const shift = page
     .locator('form[action="/workspace/crm/revenue/save"]')
     .filter({ has: page.getByRole("button", { name: "Tallenna vaihesiirto", exact: true }) });
+  const card = page.getByRole("article", { name: "Testimahdollisuus", exact: true });
+  await expect(card).toContainText("Tutkimusyritys");
+  await expect(card).toContainText("Fixture seller");
+  await expect(card).toContainText(/750.*€.*kk/);
+  await expect(shift.getByLabel("Seuraava vaihe").locator("option")).toHaveCount(2);
+  const stale = await shift
+    .locator("input[type=hidden]")
+    .evaluateAll((inputs) =>
+      Object.fromEntries(inputs.map((node) => [(node as HTMLInputElement).name, (node as HTMLInputElement).value])),
+    );
   await shift.getByLabel("Seuraava vaihe").selectOption({ label: "Testineuvottelu" });
   await shift.getByLabel("Seuraava toimenpide", { exact: true }).fill("Valmistele neuvottelu");
   await shift.getByRole("button", { name: "Tallenna vaihesiirto", exact: true }).click();
-  await page.goto("/workspace/sales/kanban");
+  await expect(page).toHaveURL(/\/workspace\/sales\/kanban\?saved=true&moved=.+#opportunity-/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Vaihesiirto ja seuraava toimenpide tallennettu" }),
+  ).toBeVisible();
+  await page.reload();
   const column = page
     .getByRole("heading", { name: /Testineuvottelu/ })
     .locator("..")
@@ -126,6 +141,52 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(column.getByRole("link", { name: "Testimahdollisuus", exact: true })).toBeVisible();
   await expect(column.getByText("Seuraavaksi: Valmistele neuvottelu", { exact: true })).toBeVisible();
 
+  const movedCard = column.getByRole("article", { name: "Testimahdollisuus", exact: true });
+  await movedCard.getByText("Vaihehistoria kortilla", { exact: true }).click();
+  const historyEntry = movedCard.getByRole("listitem").filter({ hasText: "Testivaihe → Testineuvottelu" });
+  await expect(historyEntry).toHaveCount(1);
+  await expect(historyEntry.locator("time")).toHaveAttribute("datetime", /.+/);
+  const retry = await page.request.post("/workspace/crm/revenue/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: { ...stale, stage_id: stale.expected_stage_id, next_action: "Stale overwrite" },
+    maxRedirects: 0,
+  });
+  expect(retry.status()).toBe(409);
+  expect(await retry.text()).toContain("Muutostasi ei tallennettu");
+  const forgedMove = await page.request.post("/workspace/crm/revenue/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: {
+      action: "opportunity-update",
+      prospect_id: selected ?? "",
+      opportunity_id: stale.opportunity_id,
+      stage_id: account.orgB,
+      title: "Testimahdollisuus",
+      next_action: "Forged stage",
+    },
+    maxRedirects: 0,
+  });
+  expect(forgedMove.status()).toBe(400);
+  await page.reload();
+  await expect(page.getByRole("article", { name: "Testimahdollisuus", exact: true })).toContainText(
+    "Seuraavaksi: Valmistele neuvottelu",
+  );
+  for (const width of [1280, 320])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const violations = await page.evaluate(
+        async () =>
+          (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run())
+            .violations,
+      );
+      expect(violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`kanban-${width}-${theme}.png`), fullPage: true });
+    }
   await page.screenshot({ path: info.outputPath("sales-kanban-desktop.png"), fullPage: true });
   await page.goto(`/workspace/crm/company?id=${targetId}`);
   await expect(page.getByRole("heading", { name: "Tutkimusyritys", exact: true })).toBeVisible();
