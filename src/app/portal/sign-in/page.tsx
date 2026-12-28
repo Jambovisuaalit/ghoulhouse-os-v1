@@ -16,6 +16,12 @@ export default async function CustomerSignIn({ searchParams }: { searchParams: P
           <h1 className="text-2xl font-bold">Kirjaudu asiakasportaaliin</h1>
           <p className="text-sm">Käytä henkilökohtaisessa kutsussasi ilmoitettua sähköpostiosoitetta.</p>
         </header>
+        {status === "access" && (
+          <p role="status">
+            Nykyisellä tilillä ei ole aktiivista asiakasportaalin käyttöoikeutta. Kirjaudu asiakastilillä tai ota yhteys
+            GhoulHouseen.
+          </p>
+        )}
         {status === "invalid" && (
           <p role="alert">Kirjautuminen ei onnistunut. Tarkista tiedot tai ota yhteys ylläpitoon.</p>
         )}

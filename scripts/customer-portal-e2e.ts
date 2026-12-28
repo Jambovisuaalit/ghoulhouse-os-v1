@@ -210,7 +210,10 @@ async function main() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
         assert.deepEqual(errors, []);
         accessActive = false;
-        assert.equal((await context.request.get(origin + "/portal")).status(), 404);
+        const denied = await context.request.get(origin + "/portal", { maxRedirects: 0 });
+        assert.equal(denied.status(), 303);
+        assert.match(denied.headers().location, /\/portal\/sign-in\?status=access$/);
+        assert.equal((await context.request.get(origin + "/portal/website", { maxRedirects: 0 })).status(), 404);
         await context.close();
         console.log(
           `PASS ${label}: sign-in, Wizard, actual services, direct-route denial, guide reopening, skipped/completed and no overflow`,

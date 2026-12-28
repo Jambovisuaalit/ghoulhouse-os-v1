@@ -65,7 +65,19 @@ export async function proxy(request: NextRequest) {
         .eq("status", "active")
         .is("revoked_at", null)
         .limit(2);
-      if (access.error || access.data?.length !== 1 || access.data[0]?.user_id !== user.id) return statusResponse(404);
+      if (access.error) return statusResponse(404);
+      if (access.data?.length !== 1 || access.data[0]?.user_id !== user.id) {
+        // A staff session or a customer without active access may switch identities
+        // at the public entry point; all protected deep links remain denied.
+        if (request.nextUrl.pathname === "/portal") {
+          const denied = privateResponse(
+            NextResponse.redirect(new URL("/portal/sign-in?status=access", config.origin), 303),
+          );
+          for (const cookie of response.cookies.getAll()) denied.cookies.set(cookie);
+          return denied;
+        }
+        return statusResponse(404);
+      }
       return response;
     }
     if (user) {
