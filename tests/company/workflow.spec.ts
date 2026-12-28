@@ -34,6 +34,17 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(
     page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
   ).toBeVisible();
+  await page.getByLabel("Hae yhteyshenkilön nimellä").fill("Synteettinen");
+  await page.getByRole("button", { name: "Hae kontaktit", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("Hae yhteyshenkilön nimellä").fill("Ei löydy tästä rekisteristä");
+  await page.getByRole("button", { name: "Hae kontaktit", exact: true }).click();
+  await expect(page.getByText("0 yhteyshenkilöä", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
+  ).toHaveCount(0);
   await page.goto("/workspace/crm/contact-import");
   await page.getByLabel("Aineiston nimi", { exact: false }).fill("Synthetic contact import");
   await page

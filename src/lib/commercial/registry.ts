@@ -20,3 +20,9 @@ export function illustrativeTotals(months: number) {
   const vat = Math.round((net * 255) / 1000);
   return { net, vat, total: net + vat };
 }
+
+// Only working persisted workflows are linked from the operational workspace.
+// Legacy/demo URLs remain separately permission-protected, not advertised as ready.
+export const operationalCommercialSections = commercialSections.filter(([id]) =>
+  ["catalog", "offers", "generator", "contracts", "approvals"].includes(id),
+);

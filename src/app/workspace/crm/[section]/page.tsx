@@ -190,13 +190,13 @@ export default async function CrmPage({
         </div>
       );
     } else if (section === "contacts") {
-      const result = await client
+      const contactsQuery = client
         .from("crm_contacts")
         .select(contactFields, { count: "exact" })
-        .eq("organization_id", org)
-        .order("name")
-        .order("id")
-        .range(lower, upper);
+        .eq("organization_id", org);
+      const contactTerm = term.replace(/[%_\\]/g, "");
+      if (contactTerm) contactsQuery.ilike("name", `%${contactTerm}%`);
+      const result = await contactsQuery.order("name").order("id").range(lower, upper);
       if (result.error || result.count === null) throw new Error("Data unavailable");
       // Revenue Engine adds a second relationship through company_contacts. An
       // implicit PostgREST embed returns HTTP 300 on the deployed schema.
@@ -225,6 +225,20 @@ export default async function CrmPage({
       });
       content = (
         <div className="space-y-3">
+          <form method="get" className="flex flex-wrap items-end gap-2">
+            <label>
+              Hae yhteyshenkilön nimellä
+              <input
+                name="q"
+                defaultValue={term}
+                maxLength={100}
+                className="bg-background block min-h-11 rounded-md border px-3"
+              />
+            </label>
+            <button type="submit" className="min-h-11 rounded-md border px-3">
+              Hae kontaktit
+            </button>
+          </form>
           <p>{result.count} yhteyshenkilöä</p>
           {contacts.length === 0 && <p>Ei yhteyshenkilöitä.</p>}
           {contacts.map((contact) => (
@@ -238,7 +252,7 @@ export default async function CrmPage({
               <p>Kontaktointitila: {contact.crm_companies.status}</p>
             </article>
           ))}
-          <Pagination section={section} page={page} count={result.count} term="" />
+          <Pagination section={section} page={page} count={result.count} term={term} />
         </div>
       );
     } else if (section === "overview") {

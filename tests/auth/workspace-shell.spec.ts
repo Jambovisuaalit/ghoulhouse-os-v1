@@ -76,3 +76,45 @@ test("mobile drawer and global search states have no axe violations in both them
     await page.keyboard.press("Escape");
   }
 });
+
+test("all-role sidebar, home shortcuts and commands omit demo-only modules", async ({ page }) => {
+  await fetch(`${url}/_control`, {
+    method: "POST",
+    body: JSON.stringify({
+      permissions: [
+        "sales.read",
+        "sales.create",
+        "management.read",
+        "accounts.read",
+        "production.read",
+        "finance.read",
+        "hr.read",
+        "technical.read",
+        "organization.members_read",
+      ],
+    }),
+  });
+  await page.goto("/workspace");
+  for (const href of [
+    "/workspace/accounts/overview",
+    "/workspace/projects/overview",
+    "/workspace/production/overview",
+    "/workspace/assets/grid",
+    "/workspace/finance/overview",
+    "/workspace/hr/overview",
+    "/workspace/reports/ceo",
+    "/workspace/admin/health",
+    "/workspace/dashboard/sales",
+  ])
+    await expect(page.locator(`a[href="${href}"]`)).toHaveCount(0);
+  await page.getByRole("button", { name: /Haku Ctrl/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Siirry näkymään" });
+  await dialog.getByLabel("Hae näkymää").fill("Talous");
+  await expect(dialog.getByRole("link")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.goto("/workspace/commercial/offers");
+  const nav = page.getByRole("navigation", { name: "Kaupallinen järjestelmä" });
+  await expect(nav.getByRole("link", { name: "Tarjousversioiden vertailu" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "PDF-esikatselu" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Kaupallinen näyttö" })).toBeVisible();
+});

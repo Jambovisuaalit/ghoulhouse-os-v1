@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { commercialSections } from "@/lib/commercial/registry";
+import { commercialSections, operationalCommercialSections } from "@/lib/commercial/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { PersistentCommercial } from "./persistent-view";
@@ -34,7 +34,7 @@ export default async function CommercialPage({
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Kaupallinen järjestelmä" className="flex flex-wrap gap-3">
-        {commercialSections
+        {operationalCommercialSections
           .filter(([id]) => id !== "generator" || create)
           .map(([id, label]) => (
             <Link
@@ -46,6 +46,9 @@ export default async function CommercialPage({
               {label}
             </Link>
           ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/commercial/evidence">
+          Kaupallinen näyttö
+        </Link>
       </nav>
       {saved && <p role="status">Tallennus vahvistettu.</p>}
       <PersistentCommercial

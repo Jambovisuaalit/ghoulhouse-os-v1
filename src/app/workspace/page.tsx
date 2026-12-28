@@ -3,10 +3,9 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { KpiCard, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
-import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { allowedDashboards } from "@/lib/dashboard/access.server";
-import { dateTime, money, opportunityRow, ownTasks } from "@/lib/workspace/sales-data";
+import { permittedRoutes, workspaceRoutes } from "@/lib/workspace/navigation";
+import { dateTime, money, opportunityRow, opportunitySummary, ownTasks } from "@/lib/workspace/sales-data";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { WorkspaceFailure } from "./context-view";
@@ -16,7 +15,7 @@ export default async function WorkspacePage() {
   if (!context?.active) return <WorkspaceFailure />;
   const { client, userId } = context;
   const org = context.active.id;
-  const [sales, management, production, dashboards] = await Promise.all([
+  const [sales, management, production] = await Promise.all([
     requirePermission(client, org, "sales.read").then(
       () => true,
       () => false,
@@ -29,7 +28,6 @@ export default async function WorkspacePage() {
       () => true,
       () => false,
     ),
-    allowedDashboards().catch(() => []),
   ]);
   const tasks = sales ? await ownTasks(client, org, userId).catch(() => null) : null;
   const open = tasks?.filter((task) => task.status === "open");
@@ -54,14 +52,25 @@ export default async function WorkspacePage() {
     if (!result.error && parsed.success) opportunities = parsed.data;
     if (!count.error) companyCount = count.count;
   }
-  const values = opportunities?.filter((o) => o.estimated_monthly_value_cents !== null);
-  const total = values?.reduce((sum, o) => sum + (o.estimated_monthly_value_cents ?? 0), 0);
+  const { totalCents: total, missingValues } = opportunitySummary(opportunities);
+  const permissions = await Promise.all(
+    [...new Set(workspaceRoutes.flatMap((route) => ("permission" in route ? [route.permission] : [])))].map(
+      async (permission) =>
+        requirePermission(client, org, permission).then(
+          () => permission,
+          () => null,
+        ),
+    ),
+  );
+  const shortcuts = permittedRoutes(permissions.filter((p) => p !== null)).filter(
+    (route) => route.href !== "/workspace",
+  );
   let title = "Oma työpöytä";
   if (production) title = "Tuotannon työpöytä";
   if (sales) title = "Myynnin työpöytä";
   if (management) title = "Johdon työpöytä";
   const scope = management ? "Organisaation" : "Omat";
-  const missing = values?.length !== opportunities?.length ? " Osa arvoista puuttuu." : "";
+  const missing = missingValues ? ` ${missingValues} mahdollisuuden arvo puuttuu.` : "";
   return (
     <>
       <p role="status" className="sr-only">
@@ -74,7 +83,7 @@ export default async function WorkspacePage() {
       <section aria-label="Tunnusluvut" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label="Arvioitu kuukausimyynti"
-          value={sales && total !== undefined ? money(total) : null}
+          value={sales && total !== null ? money(total) : null}
           description={
             sales
               ? `${scope} avoimet mahdollisuudet, enintään 200. Ei toteutunutta myyntiä.${missing}`
@@ -163,23 +172,18 @@ export default async function WorkspacePage() {
           kind="empty"
           title="Tuotannon työjono odottaa tietolähdettä"
           description="Projektien, toimitusten ja hyväksyntöjen tilaa ei näytetä esimerkkidatana."
-          action={
-            <Button asChild variant="outline">
-              <Link href="/workspace/projects/overview">Avaa projektit</Link>
-            </Button>
-          }
         />
       )}
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Omat vastuualueet</h2>
+        <h2 className="text-lg font-semibold">Käytettävissä olevat toiminnot</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {dashboards.map((d) => (
-            <Link key={d.id} href={`/workspace/dashboard/${d.id}`} className="ghds-panel font-medium underline">
+          {shortcuts.map((d) => (
+            <Link key={d.href} href={d.href} className="ghds-panel font-medium underline">
               {d.title}
             </Link>
           ))}
         </div>
-        {!dashboards.length && <p>Käyttöoikeuksia vastuualueisiin ei ole myönnetty tai niitä ei voitu varmentaa.</p>}
+        {!shortcuts.length && <p>Käytettävissä ei ole varmennettuja toimintoja.</p>}
       </section>
     </>
   );

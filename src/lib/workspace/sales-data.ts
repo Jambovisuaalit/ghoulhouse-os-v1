@@ -103,3 +103,16 @@ export async function searchSales(client: SupabaseClient, org: string, input: st
     }),
   );
 }
+
+// Unavailable is not zero; partial sums are labelled by their known record count.
+export function opportunitySummary(rows: z.infer<typeof opportunityRow>[] | null) {
+  if (rows === null) return { totalCents: null, missingValues: 0 };
+  const known = rows.filter((row) => row.estimated_monthly_value_cents !== null);
+  return {
+    totalCents:
+      rows.length > 0 && known.length === 0
+        ? null
+        : known.reduce((sum, row) => sum + (row.estimated_monthly_value_cents ?? 0), 0),
+    missingValues: rows.length - known.length,
+  };
+}
