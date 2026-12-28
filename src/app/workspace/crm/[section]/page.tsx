@@ -21,6 +21,7 @@ import { workspaceContext } from "@/lib/workspace/server";
 import { CompanyWork } from "../_components/company-work";
 import { CompanyCard, CompanyTable, CreateCompany } from "../_components/crm-views";
 import { CsvImport } from "../_components/csv-import";
+import { IntakeResearch } from "../_components/intake-research";
 
 const PAGE_SIZE = 50;
 const companyFields =
@@ -32,7 +33,16 @@ export default async function CrmPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ id?: string; page?: string; q?: string; saved?: string; duplicate?: string; state?: string }>;
+  searchParams: Promise<{
+    id?: string;
+    page?: string;
+    q?: string;
+    saved?: string;
+    duplicate?: string;
+    state?: string;
+    bucket?: string;
+    intake?: string;
+  }>;
 }) {
   const { section } = await params;
   const query = await searchParams;
@@ -110,53 +120,18 @@ export default async function CrmPage({
         </>
       );
     } else if (section === "research" || section === "suppression") {
-      const result = await client
-        .from("crm_intake_records")
-        .select("id,name,business_id,domain,review_status,linked_company_id", { count: "exact" })
-        .eq("organization_id", org)
-        .eq("source_kind", section === "research" ? "prospect" : "suppression")
-        .order("name")
-        .order("id")
-        .range(lower, upper);
-      if (result.error || result.count === null) throw new Error("Data unavailable");
-      const records = z
-        .array(
-          z.object({
-            id: idSchema,
-            name: z.string(),
-            business_id: z.string().nullable(),
-            domain: z.string(),
-            review_status: z.enum(["EPÄSELVÄ", "HOLD", "ESTO"]),
-            linked_company_id: idSchema.nullable(),
-          }),
-        )
-        .parse(result.data);
+      const manager = await requirePermission(client, org, "management.write").then(
+        () => true,
+        () => false,
+      );
       content = (
-        <div className="space-y-3">
-          <p>
-            {section === "research"
-              ? "Tuotujen prospektien lähdetiedot. Tutki ja varmista Y-tunnus ennen yrityskortin luomista."
-              : "Operatiiviset estot ja ratkaisemattomat tarkistukset. Ei kontaktointia ennen ylläpidon varmennusta."}
-          </p>
-          <p>{result.count} lähderiviä (ei kontaktointilupaa)</p>
-          {records.map((record) => (
-            <article key={record.id} className="rounded-lg border p-3">
-              <h2 className="font-medium">{record.name}</h2>
-              <p>
-                {record.business_id ?? "Y-tunnus puuttuu"} · {record.domain || "Verkkotunnus puuttuu"} ·{" "}
-                {record.review_status}
-              </p>
-              {record.linked_company_id ? (
-                <Link className="underline" href={`/workspace/crm/company?id=${record.linked_company_id}`}>
-                  Asiakaskortti
-                </Link>
-              ) : (
-                <p className="text-sm">Tunnistus avoinna</p>
-              )}
-            </article>
-          ))}
-          <Pagination section={section} page={page} count={result.count} term="" />
-        </div>
+        <IntakeResearch
+          client={client}
+          org={org}
+          query={query}
+          canVerify={create && manager}
+          suppression={section === "suppression"}
+        />
       );
     } else if (section === "duplicates") {
       const reports = await client

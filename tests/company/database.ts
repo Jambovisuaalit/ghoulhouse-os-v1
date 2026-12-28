@@ -18,6 +18,9 @@ export async function companyDatabase(order: "chronological" | "production-first
   let seeded = false;
   const tables = new Set([
     "crm_companies",
+    "crm_intake_records",
+    "crm_intake_research",
+    "crm_intake_identity_events",
     "crm_contactable_companies",
     "crm_noncontactable_companies",
     "crm_contacts",
@@ -100,6 +103,16 @@ export async function companyDatabase(order: "chronological" | "production-first
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_crm_intake_identity": [
+                "p_org",
+                "p_intake",
+                "p_business_id",
+                "p_official_name",
+                "p_source_ref",
+                "p_note",
+                "p_expected",
+                "p_attested",
+              ],
               "rpc/gh_contact_import_preview": ["p_org", "p_request", "p_source", "p_rows"],
               "rpc/gh_contact_import_commit": ["p_org", "p_import"],
               "rpc/gh_prospect_stage": ["p_org", "p_prospect", "p_stage"],

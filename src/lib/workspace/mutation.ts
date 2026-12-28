@@ -19,6 +19,7 @@ export async function workspaceMutation(
     | "/workspace"
     | "/workspace/profile"
     | "/workspace/crm/overview"
+    | "/workspace/crm/research"
     | "/auth/select-organization"
     | "/workspace/commercial/offers",
 ) {

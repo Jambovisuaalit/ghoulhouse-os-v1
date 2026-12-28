@@ -27,6 +27,23 @@ async function main() {
  values($1,'1234567-1','Tutkimusyritys','remodeling',true,4,true,true,'OK','Synthetic existing research', $2)`,
     [account.orgA, account.userId],
   );
+  await data.db.query(
+    "insert into public.crm_companies(organization_id,business_id,name) values($1,'4567890-7','Linked intake synthetic company')",
+    [account.orgA],
+  );
+  // Synthetic intake sources only in this disposable DB. No imported real rows.
+  for (const [source_row, name, business_id, kind, status, linked] of [
+    [1, "Intake unidentified synthetic", null, "prospect", "EPÄSELVÄ", false],
+    [2, "Intake verify synthetic", "2345678-0", "prospect", "HOLD", false],
+    [3, "Intake linked synthetic", "4567890-7", "prospect", "EPÄSELVÄ", true],
+    [4, "Intake blocked synthetic", null, "suppression", "ESTO", false],
+  ] as const) {
+    await data.db.query(
+      `insert into public.crm_intake_records(organization_id,source_name,source_version,source_row,source_kind,name,business_id,review_status,raw_record,linked_company_id)
+      values($1,'Synthetic intake','v1',$2,$3,$4,$5,$6,'{}',case when $7::boolean then (select id from public.crm_companies where organization_id=$1 and business_id='4567890-7') else null end)`,
+      [account.orgA, source_row, kind, name, business_id, status, linked],
+    );
+  }
   // Synthetic, test-only process configuration, never applied to a remote project.
   await data.db.query(
     "insert into public.sales_pipeline_stages(organization_id,code,label,position) values($1,'fixture_negotiation','Testineuvottelu',2)",
