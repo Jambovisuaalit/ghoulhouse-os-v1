@@ -727,8 +727,8 @@ function Reporting({ posts, month, canWrite }: { posts: ContentPost[]; month: st
     <section className={panel}>
       <h2 className="text-xl font-semibold">Raportointi · {title(month)}</h2>
       <p className="text-sm text-muted-foreground">
-        Vain lähdeviitteellä kirjatut toteumat. Ei automaattista some- tai GA4-synkronointia. Puuttuva mittari ei ole
-        nolla.
+        Vain lähdeviitteellä kirjatut toteumat. Luvut ovat julkaisukohtaisten mittarien summia, eivät deduplikoituja
+        yleisöjä. Ei automaattista some- tai GA4-synkronointia. Puuttuva mittari ei ole nolla.
       </p>
       <KpiCard label="Kirjatut toteutuneet julkaisut" value={published.length} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
@@ -819,7 +819,9 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
   const month = selectedMonth.safeParse(q.month).success
     ? q.month!
     : (next?.scheduled_on?.slice(0, 7) ?? today.slice(0, 7));
-  const week = date.safeParse(q.week).success ? q.week! : month === today.slice(0, 7) ? today : month + "-01";
+  const firstPlannedDay = posts.find((p) => p.scheduled_on?.startsWith(month) && p.stage !== "cancelled")?.scheduled_on;
+  const defaultWeek = month === today.slice(0, 7) ? today : (firstPlannedDay ?? month + "-01");
+  const week = date.safeParse(q.week).success && q.week?.startsWith(month) ? q.week : defaultWeek;
   const view = q.view === "week" ? "week" : "month";
   const monthPosts = posts.filter((p) => p.scheduled_on?.startsWith(month) && p.stage !== "cancelled");
   const main = monthPosts.filter((p) => !p.is_adaptation);
@@ -834,7 +836,7 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
           </Link>
         }
       />
-      <nav aria-label="Sisältötyökalun välilehdet" className="flex flex-wrap gap-2">
+      <nav aria-label="Sisältötyökalun välilehdet" className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         {tabs.map((t) => {
           const Icon = icons[t];
           return (
@@ -842,13 +844,10 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
               key={t}
               href={contentHref(t, company?.id, month, view, week)}
               aria-current={tab === t ? "page" : undefined}
-              className={
-                "inline-flex gap-2 items-center min-h-11 rounded-md border px-3 text-sm font-medium " +
-                (tab === t ? "bg-primary text-primary-foreground" : "bg-card")
-              }
+              className={(tab === t ? "gh-primary-action" : "gh-secondary-action") + " min-w-0 gap-2 text-sm"}
             >
-              <Icon size={16} aria-hidden="true" />
-              {tabLabels[t]}
+              <Icon size={16} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0 break-words">{tabLabels[t]}</span>
             </Link>
           );
         })}
@@ -858,15 +857,14 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
       )}
       {company && (
         <>
-          <form action="/workspace/content" method="get" className="ghds-panel flex flex-wrap items-end gap-3">
+          <form
+            action="/workspace/content"
+            method="get"
+            className="ghds-panel grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] items-end"
+          >
             <input type="hidden" name="tab" value={tab} />
-            <label className="block text-sm font-medium">
-              Kuukausi
-              <input name="month" type="month" className={control} defaultValue={month} />
-            </label>
             <input type="hidden" name="view" value={view} />
-            <input type="hidden" name="week" value={week} />
-            <label className="flex-1 min-w-0 text-sm font-medium">
+            <label className="block min-w-0 text-sm font-medium">
               Suunnittelukohde (CRM:n yhteinen identiteetti)
               <select name="company" className={control} defaultValue={company.id}>
                 {data.companies.map((c) => (
@@ -875,6 +873,10 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
                   </option>
                 ))}
               </select>
+            </label>
+            <label className="block min-w-0 text-sm font-medium">
+              Kuukausi
+              <input name="month" type="month" className={control} defaultValue={month} />
             </label>
             <button className="gh-secondary-action" type="submit">
               Vaihda

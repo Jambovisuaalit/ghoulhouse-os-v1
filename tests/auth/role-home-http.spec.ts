@@ -421,6 +421,9 @@ test("role homes show scoped content planning tabs, draft mutations and authoriz
   await expect(page).toHaveURL(/view=week/);
   await page.setViewportSize({ width: 320, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect((await page.getByRole("combobox", { name: /Suunnittelukohde/ }).boundingBox())?.width).toBeGreaterThan(200);
+  expect((await page.locator('input[name="month"]').boundingBox())?.width).toBeGreaterThan(200);
+  await expect(page.getByText("Fixture: sisältöluonnos", { exact: true }).last()).toBeVisible();
   await page.screenshot({ path: info.outputPath("content-mobile.png"), fullPage: true });
   await page.goto("/workspace/content?tab=assistant");
   await expect(page.getByRole("heading", { name: "AI-sisältöavustaja", exact: true })).toBeVisible();
