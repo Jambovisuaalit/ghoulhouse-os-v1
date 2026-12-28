@@ -282,7 +282,11 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect((await post({ action: "transition", id, status: "open", next: "in_progress" })).status()).toBe(303);
   expect((await post({ action: "transition", id, status: "open", next: "done" })).status()).toBe(409);
   expect((await post({ action: "transition", id, status: "in_progress", next: "done" })).status()).toBe(303);
-  expect(await home()).not.toContain(form.title);
+  const completed = await home();
+  expect(completed).toContain("Valmiit omat työtehtävät");
+  expect(completed).toContain(form.title);
+  expect(completed.slice(completed.indexOf("Valmiit omat työtehtävät"))).toContain(form.title);
+  expect(completed).not.toContain("Fixture: kollegan valmis tehtävä");
   await control({ permissions: ["management.read"] });
   expect(await home()).not.toContain("Lisää oma tehtävä");
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
@@ -314,6 +318,9 @@ test("role homes render a focused management workspace and own schedule on mobil
   await expect(home.getByText(`${expectedHours} h`, { exact: true })).toBeVisible();
   await expect(home.getByRole("region", { name: "Omat työtehtävät" })).toContainText("Fixture: oma tänään");
   await expect(home.getByRole("region", { name: "Omat työtehtävät" })).not.toContainText("Fixture: kollegan tänään");
+  await expect(home.getByRole("region", { name: "Omat työtehtävät" })).not.toContainText("Fixture: oma valmis tehtävä");
+  await home.getByText("Valmiit omat työtehtävät", { exact: false }).first().click();
+  await expect(home.getByText("Fixture: oma valmis tehtävä", { exact: true })).toBeVisible();
   await expect(home.locator("#tyoaikataulu")).toContainText("Fixture: oma vuoro");
   await expect(home.getByText("Fixture: kollegan tänään", { exact: true })).not.toBeVisible();
   await expect(home.getByRole("link", { name: "Myyntijono", exact: true })).toHaveCount(0);
