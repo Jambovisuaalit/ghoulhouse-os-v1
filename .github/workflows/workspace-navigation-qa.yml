@@ -1,7 +1,7 @@
 name: Workspace navigation QA
 on:
   push:
-    branches: [feat/gh-os-six-menu-navigation-v1]
+    branches: [feat/gh-os-six-menu-navigation-v1, feat/gh-os-role-home-v1]
   pull_request:
     paths:
       - "src/lib/workspace/navigation.ts"
@@ -9,6 +9,11 @@ on:
       - "src/components/workspace/workspace-shell.tsx"
       - "src/components/workspace/workspace.css"
       - "src/app/workspace/layout.tsx"
+      - "src/app/workspace/page.tsx"
+      - "src/app/workspace/dashboard/**"
+      - "src/app/workspace/_components/**"
+      - "src/lib/dashboard/role-home*.ts"
+      - "tests/auth/role-home-http.spec.ts"
       - "tests/auth/navigation-http.spec.ts"
       - "tests/auth/workspace-shell.spec.ts"
       - ".github/workflows/workspace-navigation-qa.yml"

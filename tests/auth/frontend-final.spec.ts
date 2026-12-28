@@ -218,9 +218,10 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await expect(sidebar.getByRole("button", { name: "CRM", exact: true })).toHaveAttribute("aria-expanded", "true");
   await expect(sidebar.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveCount(0);
-  expect(
-    await page.locator("main a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
-  ).not.toContain("/workspace/dashboard/management");
+  const roleSwitch = page.getByRole("navigation", { name: "Roolikohtaiset työpöydät" });
+  await expect(roleSwitch.getByRole("link", { name: "Johto", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(roleSwitch.getByRole("link", { name: "Asiakkuudet", exact: true })).toBeVisible();
+  await expect(roleSwitch.getByRole("link", { name: "Myynti", exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: /Haku Ctrl/ }).click();
   const palette = page.getByRole("dialog", { name: "Siirry näkymään" });

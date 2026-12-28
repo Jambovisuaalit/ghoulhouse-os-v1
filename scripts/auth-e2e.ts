@@ -6,7 +6,8 @@ import { fileURLToPath } from "node:url";
 async function main() {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const httpOnly = process.argv.includes("--navigation-http");
-  const navigationOnly = httpOnly || process.argv.includes("--navigation");
+  const roleHomeOnly = process.argv.includes("--role-home");
+  const navigationOnly = httpOnly || roleHomeOnly || process.argv.includes("--navigation");
   const fixture = await startAuthFixture();
   const env = {
     ...process.env,
@@ -53,13 +54,16 @@ async function main() {
     if (navigationOnly) {
       const files = httpOnly
         ? ["navigation-http.spec.ts"]
-        : [
-            "navigation-http.spec.ts",
-            "workspace-shell.spec.ts",
-            "frontend-final.spec.ts",
-            "--grep",
-            "six-menu navigation HTTP|grouped permission nav|mobile drawer|dirty profile|operational navigation excludes|permission isolation|registered subroutes resolve",
-          ];
+        : roleHomeOnly
+          ? ["role-home-http.spec.ts", "--grep", "role homes show scoped"]
+          : [
+              "navigation-http.spec.ts",
+              "role-home-http.spec.ts",
+              "workspace-shell.spec.ts",
+              "frontend-final.spec.ts",
+              "--grep",
+              "role homes show scoped|role homes render|six-menu navigation HTTP|grouped permission nav|mobile drawer|dirty profile|operational navigation excludes|permission isolation|registered subroutes resolve",
+            ];
       await run(["node_modules/@playwright/test/cli.js", "test", "--config=playwright.auth.config.ts", ...files]);
       return;
     }

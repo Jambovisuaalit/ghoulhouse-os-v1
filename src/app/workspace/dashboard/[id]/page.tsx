@@ -3,10 +3,23 @@ import { redirect } from "next/navigation";
 
 import { allowedDashboards } from "@/lib/dashboard/access.server";
 import { dashboards } from "@/lib/dashboard/registry";
+import { roleHomes } from "@/lib/dashboard/role-home";
+import { getRoleHome } from "@/lib/dashboard/role-home.server";
+import { workspaceContext } from "@/lib/workspace/server";
+
+import { RoleHomeView } from "../../_components/role-home-view";
 
 export default async function DashboardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!dashboards.some((dashboard) => dashboard.id === id)) redirect("/404");
+  const role = roleHomes.find((entry) => entry.id === id);
+  if (role) {
+    const context = await workspaceContext().catch(() => null);
+    if (!context?.active) redirect("/403");
+    const data = await getRoleHome(context, role.id);
+    if (!data) redirect("/403");
+    return <RoleHomeView data={data} organization={context.active.name} />;
+  }
   const allowed = await allowedDashboards().catch(() => []);
   const dashboard = allowed.find((entry) => entry.id === id);
   if (!dashboard) redirect("/403");

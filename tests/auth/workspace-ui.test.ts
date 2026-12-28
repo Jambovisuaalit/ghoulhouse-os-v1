@@ -1,3 +1,4 @@
+import { helsinkiDay, permittedRoleHomes } from "../../src/lib/dashboard/role-home";
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
 import { requestClient } from "../../src/lib/supabase/core";
 import {
@@ -163,4 +164,31 @@ test("own tasks require permission and bind caller subject as well as organizati
   assert.equal(calls.length, 1);
   assert.equal(calls[0].searchParams.get("assigned_to"), `eq.${account.userId}`);
   assert.equal(calls[0].searchParams.get("organization_id"), `eq.${account.orgA}`);
+});
+
+test("role home selection respects verified permission and explicit precedence", () => {
+  assert.deepEqual(
+    permittedRoleHomes(["sales.read"]).map((r) => r.id),
+    ["sales"],
+  );
+  assert.deepEqual(
+    permittedRoleHomes(["accounts.read", "sales.read"]).map((r) => r.id),
+    ["accounts", "sales"],
+  );
+  assert.deepEqual(
+    permittedRoleHomes(PERMISSIONS).map((r) => r.id),
+    ["management", "accounts", "sales"],
+  );
+  assert.deepEqual(permittedRoleHomes(["management.write", "sales.create"]), []);
+});
+test("Helsinki daily window follows calendar midnight and daylight saving", () => {
+  const winter = helsinkiDay(new Date("2026-12-27T22:30:00Z"));
+  assert.equal(winter.start, "2026-12-27T22:00:00.000Z");
+  assert.equal(winter.end, "2026-12-28T22:00:00.000Z");
+  const spring = helsinkiDay(new Date("2026-03-29T12:00:00Z"));
+  assert.equal(spring.start, "2026-03-28T22:00:00.000Z");
+  assert.equal(spring.end, "2026-03-29T21:00:00.000Z");
+  const autumn = helsinkiDay(new Date("2026-10-25T12:00:00Z"));
+  assert.equal(autumn.start, "2026-10-24T21:00:00.000Z");
+  assert.equal(autumn.end, "2026-10-25T22:00:00.000Z");
 });

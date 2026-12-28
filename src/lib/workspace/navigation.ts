@@ -115,6 +115,9 @@ export function permittedMenuGroups(permissions: readonly Permission[]): Workspa
 
 // Existing deep links and legacy aliases stay valid; highlight their canonical operational parent.
 const aliases: Readonly<Record<string, string>> = {
+  "/workspace/dashboard/management": "/workspace",
+  "/workspace/dashboard/accounts": "/workspace",
+  "/workspace/dashboard/sales": "/workspace",
   "/workspace/crm/company": "/workspace/crm/companies",
   "/workspace/sales/queue": "/workspace/crm/queue",
   "/workspace/sales/pipeline": "/workspace/sales/kanban",
