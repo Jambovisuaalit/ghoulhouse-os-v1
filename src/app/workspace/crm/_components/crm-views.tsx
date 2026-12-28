@@ -96,6 +96,7 @@ export function CompanyCard({
   contactCount,
   historyCount,
   ownerName,
+  opportunityOptions,
   work,
   userId,
   create,
@@ -109,6 +110,7 @@ export function CompanyCard({
   contactCount: number | null;
   historyCount: number | null;
   ownerName: string | null;
+  opportunityOptions: { id: string; title: string }[];
   work: ReactNode;
   userId: string;
   create: boolean;
@@ -128,6 +130,14 @@ export function CompanyCard({
         <Link className="underline" href={`/workspace/crm/revenue?company=${company.id}`}>
           Avaa tutkimus- ja hyväksyntätyötila
         </Link>
+        {create && (
+          <Link
+            className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
+            href={`/workspace/commercial/generator?company=${company.id}`}
+          >
+            Luo tarjous yritykselle
+          </Link>
+        )}
         <dl className="grid gap-3 sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground text-sm">Y-tunnus</dt>
@@ -306,6 +316,17 @@ export function CompanyCard({
                 <option value="email">Sähköposti</option>
                 <option value="whatsapp">WhatsApp</option>
                 <option value="other">Muu</option>
+              </select>
+            </label>
+            <label className="block">
+              Myyntimahdollisuus (valinnainen)
+              <select name="opportunity_id" className={fieldClass} defaultValue="">
+                <option value="">Yrityksen yleinen tapahtuma</option>
+                {opportunityOptions.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.title}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="block">

@@ -38,18 +38,24 @@ export const dateTime = (date: string | null) =>
     : "Määräaikaa ei ole asetettu";
 
 // Only caller-owned tasks, even for management. Own work is never a global task dump.
-export async function ownTasks(client: SupabaseClient, org: string, user: string) {
+export async function ownTasks(
+  client: SupabaseClient,
+  org: string,
+  user: string,
+  state?: "open" | "done" | "cancelled",
+) {
   await requirePermission(client, org, "sales.read");
-  const result = await client
+  let query = client
     .from("sales_tasks")
-    .select("id,prospect_id,title,status,due_at,assigned_to")
+    .select("id,prospect_id,title,status,due_at,assigned_to,opportunity_id,automation_key")
     .eq("organization_id", org)
-    .eq("assigned_to", user)
-    .order("due_at", { nullsFirst: false })
-    .order("id")
-    .limit(100);
+    .eq("assigned_to", user);
+  if (state) query = query.eq("status", state);
+  const result = await query.order("due_at", { nullsFirst: false }).order("id").limit(100);
   if (result.error) throw new Error("Task data unavailable");
-  const tasks = z.array(taskRow).parse(result.data);
+  const tasks = z
+    .array(taskRow.extend({ opportunity_id: z.uuid().nullable(), automation_key: z.string().nullable() }))
+    .parse(result.data);
   if (tasks.some((task) => task.assigned_to !== user)) throw new Error("Task subject mismatch");
   return tasks;
 }

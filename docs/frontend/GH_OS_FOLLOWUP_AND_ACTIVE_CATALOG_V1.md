@@ -1,0 +1,9 @@
+# Seurantatehtävät, aktiivinen katalogi ja yrityskortin tarjouspolku
+
+Myyntitehtävät ryhmitellään kirjautuneen käyttäjän aktiivisen organisaation ja Helsinki-ajan perusteella. Prospektin yritys ja mahdollinen nimenomaisesti valittu myyntimahdollisuus linkitetään olemassa oleviin tietueisiin. Puuttuva linkki ei ole vahvistettu tieto. Tarjousgeneraattori avautuu yrityskortilta, suodattaa hyväksytyt omat mahdollisuudet kyseiseen yritykseen, esitäyttää yksiselitteisesti tunnistetun asiakkaan ja yhden aktiivisen tuotteen. PDF ja laskenta säilyvät nykyisessä palvelinmoottorissa.
+
+Ensimmäinen automaattinen seurantatarkistus syntyy vain todellisen, hyväksytyn CRM-kontaktin kirjauksesta. Määräaika on kaksi kalenteripäivää myöhemmin Suomen ajassa. Kyseessä on sisäinen luvan ja sovitun seuraavan toimenpiteen tarkistus, ei automaattinen yhteydenotto. Yksi avoin automaattinen tehtävä yritystä kohti; sama lähdekontakti ei luo uutta tehtävää. Vahvistettu esto peruuttaa automaattisen avoimen tehtävän, eikä se ole uudelleen avattavissa. Manuaalisia tehtäviä tai historiaa ei poisteta.
+
+Katalogin aktiivinen versio luetaan tietokannan kanonisesta hyväksyntäosoittimesta `gh_commercial_active_catalog_ids`. Jos osoitinta tai tuotetta ei voida vahvistaa, uuden tarjouksen luonti pysähtyy. Growth Pilotin hyväksytty aktiivinen hinta on 2 250 € + ALV kolmen kuukauden pilotilta (750 €/kk + ALV); laajempi palvelusisältö ja muut ehdot edellyttävät hyväksyttyä katalogiversiota. Ei oletettuja tai korvattuja hintoja. Tietokanta laskee hinnat, ALV:n ja määrän sekä estää vanhentuneet versiot ja hyväksyttyjen tarjousten uudelleenkirjoittamisen.
+
+Aja molemmat migraatiot ennen uutta käyttöliittymää. Testaa automaattisen seurannan idempotenssi, tenant-eristys, katalogin vaihto, PDF, syötteiden oikeellisuus ja yrityskortin tarjouspolku. Tuotannossa ei kirjata keinotekoisia yhteydenottoja tai tarjouksia testausta varten.

@@ -49,7 +49,14 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
   const id = productText?.match(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/)?.[0];
   expect(id).toBeTruthy();
   await page.getByRole("button", { name: "Hyväksy katalogi ja hinnasto" }).click();
-  await page.goto("/workspace/commercial/generator");
+  await page.goto("/workspace/crm/companies");
+  await page
+    .getByRole("table", { name: "Yritysrekisterin taulukko" })
+    .getByRole("link", { name: "Tutkimusyritys", exact: true })
+    .click();
+  await page.getByRole("link", { name: "Luo tarjous yritykselle", exact: true }).click();
+  await expect(page.getByText(/Asiakas: Tutkimusyritys/)).toBeVisible();
+  await expect(page.getByLabel("Tarjouksen nimi")).toHaveValue(/Tutkimusyritys/);
   const offer = page.getByRole("form", { name: "Tallenna tarjousversio" });
   await offer.getByLabel("Oma hyväksytty myyntimahdollisuus").selectOption({ label: "Kaupallinen testimahdollisuus" });
   await offer.getByLabel("Tarjouksen nimi").fill("Synteettinen tarjous");

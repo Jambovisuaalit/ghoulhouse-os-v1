@@ -235,7 +235,7 @@ export default async function RevenuePage({
         <h2 className="font-semibold">Prospektit (enintään 50)</h2>
         {prospects.data.length === 0 && <p>Ei prospekteja.</p>}
         {prospects.data.map((item) => (
-          <a className="block rounded-md border p-3" key={item.id} href={"/workspace/crm/revenue?id=" + item.id}>
+          <a className="block rounded-md border p-3" key={item.id} href={`/workspace/crm/revenue?id=${item.id}`}>
             {companies.data.find((c) => c.id === item.company_id)?.name ?? item.company_id ?? "Tunnistus avoinna"} —{" "}
             {item.next_action || "Ei seuraavaa toimenpidettä"}
           </a>
@@ -254,7 +254,7 @@ export default async function RevenuePage({
           <h3 className="font-semibold">Tutkimus ja lähdehistoria</h3>
           {research.length === 0 && <p>Ei tutkimustietoja.</p>}
           {research.map((item) => (
-            <article key={item.id} className="break-all rounded border p-3">
+            <article key={item.id} className="rounded border p-3 break-all">
               <p>{item.finding}</p>
               <p>{item.source_url}</p>
               <time>{item.created_at}</time>
@@ -416,6 +416,23 @@ export default async function RevenuePage({
               <label className="block">
                 Tehtävä
                 <input className={field} name="title" required maxLength={200} />
+              </label>
+              <label className="block">
+                Määräpäivä (Suomen aika)
+                <input className={field} name="due_date" type="date" />
+              </label>
+              <label className="block">
+                Myyntimahdollisuus (valinnainen)
+                <select className={field} name="opportunity_id" defaultValue="">
+                  <option value="">Yrityksen yleinen tehtävä</option>
+                  {opportunities.data
+                    .filter((item) => item.prospect_id === selected.id)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                </select>
               </label>
               <p>Tehtävä osoitetaan omalle varmennetulle käyttäjällesi.</p>
             </Form>

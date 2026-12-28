@@ -11,6 +11,7 @@ import {
   idSchema,
   parseCompanyCsv,
 } from "@/lib/crm/production";
+import { optionalOpportunityId } from "@/lib/crm/workflow";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
 
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
           .from("crm_contact_history")
           .insert({
             ...historyInput.parse(form),
+            opportunity_id: optionalOpportunityId.parse(form.opportunity_id),
             organization_id: organization,
             company_id: companyId,
           })
