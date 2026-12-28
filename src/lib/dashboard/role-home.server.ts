@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { type Permission, requirePermission } from "@/lib/auth/authorization.server";
+import { ownProfile } from "@/lib/workspace/context";
 import type { workspaceContext } from "@/lib/workspace/server";
 
 import { loadManagementOverview } from "./management-overview";
@@ -273,9 +274,13 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
           )
         : null,
     ]);
-  const management = isManager ? await loadManagementOverview(client, org, userId, now) : null;
+  const [management, profile] = await Promise.all([
+    isManager ? loadManagementOverview(client, org, userId, now) : null,
+    isManager ? ownProfile(client, userId).catch(() => null) : null,
+  ]);
   return {
     management,
+    displayName: profile?.display_name ?? null,
     role,
     roles,
     day,

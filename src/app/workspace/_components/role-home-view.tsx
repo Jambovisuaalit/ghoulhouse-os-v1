@@ -5,6 +5,7 @@ import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.s
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
+import { ManagementHelp, ManagementStart, PersonalTaskActions, PersonalTaskCreate } from "./personal-management";
 
 const periodLabels = {
   overdue: "Erääntyneet",
@@ -31,11 +32,13 @@ function TaskGroup({
   result,
   userId,
   showOwner,
+  personalActions,
 }: {
   title: string;
   result: Loaded<HomeTask>;
   userId: string;
   showOwner?: boolean;
+  personalActions?: boolean;
 }) {
   return (
     <section className="min-w-0">
@@ -70,6 +73,7 @@ function TaskGroup({
                   {"priority" in task && <span>Prioriteetti {task.priority}/5</span>}
                   {showOwner && <span>{ownerLabel(task.assigned_to, userId)}</span>}
                 </div>
+                {personalActions && task.assigned_to === userId && <PersonalTaskActions task={task} />}
               </li>
             ))}
           </ul>
@@ -90,15 +94,19 @@ function TaskPanel({
   userId,
   showOwner,
   sales,
+  personalActions,
+  id,
 }: {
   title: string;
   buckets: RoleHomeData["work"];
   userId: string;
   showOwner?: boolean;
   sales?: boolean;
+  personalActions?: boolean;
+  id?: string;
 }) {
   return (
-    <section className="ghds-panel min-w-0 space-y-4">
+    <section id={id} className="ghds-panel min-w-0 space-y-4 scroll-mt-24">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">{title}</h2>
         {sales && (
@@ -107,9 +115,17 @@ function TaskPanel({
           </Link>
         )}
       </div>
+      {personalActions && <PersonalTaskCreate />}
       <div className="grid gap-5 md:grid-cols-2">
         {buckets.map(({ period, result }) => (
-          <TaskGroup key={period} title={periodLabels[period]} result={result} userId={userId} showOwner={showOwner} />
+          <TaskGroup
+            key={period}
+            title={periodLabels[period]}
+            result={result}
+            userId={userId}
+            showOwner={showOwner}
+            personalActions={personalActions}
+          />
         ))}
       </div>
     </section>
@@ -342,6 +358,16 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           ))}
         </nav>
       )}
+      {role?.id === "management" && <ManagementStart data={data} />}
+      {role?.id === "management" && (
+        <TaskPanel
+          title="Omat työtehtävät"
+          buckets={work}
+          userId={userId}
+          id="omat-tyotehtavat"
+          personalActions={teamAllowed}
+        />
+      )}
       {data.salesAllowed && (
         <section className="gh-crm-start" aria-label="Päivän työ">
           <div>
@@ -383,11 +409,14 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         {teamAllowed && <KpiCard label="Organisaation työvuorot · 7 pv" value={teamShifts?.count ?? null} />}
       </section>
       {role?.id === "management" && <ManagementOverview data={data.management} />}
-      <TaskPanel title="Omat työtehtävät" buckets={work} userId={userId} />
+      {role?.id !== "management" && <TaskPanel title="Omat työtehtävät" buckets={work} userId={userId} />}
+      {role?.id === "management" && <ManagementHelp teamAllowed={teamAllowed} />}
       {salesTasks && <TaskPanel title="Omat myyntitehtävät" buckets={salesTasks} userId={userId} sales />}
       <ShiftPanel shifts={shifts} userId={userId} />
       <TargetsPanel targets={targets} userId={userId} queueCount={data.queue?.count} />
-      {team && <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner />}
+      {team && (
+        <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner id="tiimin-tilanne" />
+      )}
       {teamSalesTasks && (
         <TaskPanel title="Organisaation myyntitehtävät" buckets={teamSalesTasks} userId={userId} showOwner />
       )}

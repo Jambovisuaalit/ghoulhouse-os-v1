@@ -33,6 +33,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let noMemberships = false;
   let dataUnavailable = false;
   let roleHomeData = false;
+  const personalWork = new Map<string, Record<string, unknown>>();
   let roleHomeForeignData = false;
   let roleHomeUnavailable = false;
   let displayName = "Testikäyttäjä";
@@ -178,6 +179,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         noMemberships = false;
         dataUnavailable = false;
         roleHomeData = false;
+        personalWork.clear();
         roleHomeForeignData = false;
         roleHomeUnavailable = false;
         displayName = "Testikäyttäjä";
@@ -464,6 +466,55 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         "crm_active_opportunities",
         "crm_contactable_companies",
       ];
+      if (roleHomeData && table === "work_tasks" && ["POST", "PATCH"].includes(request.method ?? "")) {
+        if (!permissions.includes("management.write") || !permissions.includes("management.read")) {
+          send(403, {});
+          return;
+        }
+        if (request.method === "POST") {
+          if (
+            typeof body.id !== "string" ||
+            body.organization_id !== orgA ||
+            body.assigned_to !== userId ||
+            body.created_by !== userId ||
+            body.status !== "open" ||
+            emptyWrites
+          ) {
+            send(400, {});
+            return;
+          }
+          if (personalWork.has(body.id)) {
+            send(409, { code: "23505" });
+            return;
+          }
+          personalWork.set(body.id, body);
+          send(201, body);
+          return;
+        }
+        const id = url.searchParams.get("id")?.slice(3) ?? "";
+        const task = personalWork.get(id);
+        if (
+          !task ||
+          url.searchParams.get("organization_id") !== `eq.${orgA}` ||
+          url.searchParams.get("assigned_to") !== `eq.${userId}` ||
+          url.searchParams.get("status") !== `eq.${task.status}` ||
+          emptyWrites
+        ) {
+          send(200, []);
+          return;
+        }
+        if (
+          !["in_progress", "done"].includes(String(body.status)) ||
+          Object.keys(body).some((k) => !["status", "completed_at"].includes(k))
+        ) {
+          send(400, {});
+          return;
+        }
+        const updated = { ...task, ...body };
+        personalWork.set(id, updated);
+        send(200, [updated]);
+        return;
+      }
       if (roleHomeData && table && homeTables.includes(table) && request.method === "GET") {
         if (roleHomeUnavailable) {
           send(503, { message: "Synthetic unavailable" });
@@ -639,6 +690,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                           icp_score: 100,
                         },
                       ];
+        if (table === "work_tasks") rows.push(...personalWork.values());
         let filtered = rows.filter((row) => row.organization_id === orgA && (!ownOnly || row.assigned_to === userId));
         const statuses = url.searchParams.get("status");
         if (statuses?.startsWith("in.(")) {

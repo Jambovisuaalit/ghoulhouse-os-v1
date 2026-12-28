@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
 const fixtureURL = process.env.GH_TEST_AUTH_URL;
@@ -229,3 +230,53 @@ test("management overview shows source times, unknown cash, error states and res
   await expect(page.getByRole("heading", { name: "Myynnin työpöytä", exact: true })).toBeVisible();
   await expect(page.locator("[data-metric]")).toHaveCount(0);
 });
+
+test("role homes show scoped personal management help and enforce own-task mutations", async ({ request }) => {
+  await control({ reset: true });
+  await control({ roleHomeData: true, permissions: ["management.read", "management.write"] });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  expect(
+    (
+      await request.post("/auth/sign-in", { headers, form: { email: a.email, password: a.password }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  expect(
+    (
+      await request.post("/workspace/organization", { headers, form: { organization_id: a.orgA }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  const home = async () => await (await request.get("/workspace")).text();
+  const initial = await home();
+  expect(initial).toContain("Hei, Testikäyttäjä!");
+  expect(initial).toContain("Apua päivittäiseen työhön");
+  expect(initial).toContain("Lisää oma tehtävä");
+  const id = randomUUID();
+  const form = {
+    action: "create",
+    id,
+    title: "Fixture: Henkilökohtainen testitehtävä",
+    description: "Testi",
+    priority: "3",
+    due: "",
+    assigned_to: a.foreignOrg,
+    organization_id: a.orgB,
+  };
+  const post = (data: Record<string, string>, origin = originForTest) =>
+    request.post("/workspace/work-task/save", { headers: { Origin: origin }, form: data, maxRedirects: 0 });
+  expect((await post(form, "https://example.invalid")).status()).toBe(403);
+  expect((await post(form)).status()).toBe(303);
+  expect((await post(form)).status()).toBe(409);
+  expect(await home()).toContain(form.title);
+  expect((await post({ action: "transition", id: randomUUID(), status: "open", next: "done" })).status()).toBe(409);
+  expect((await post({ action: "transition", id, status: "open", next: "in_progress" })).status()).toBe(303);
+  expect((await post({ action: "transition", id, status: "open", next: "done" })).status()).toBe(409);
+  expect((await post({ action: "transition", id, status: "in_progress", next: "done" })).status()).toBe(303);
+  expect(await home()).not.toContain(form.title);
+  await control({ permissions: ["management.read"] });
+  expect(await home()).not.toContain("Lisää oma tehtävä");
+  expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
+  await control({ permissions: ["sales.read"] });
+  expect(await home()).not.toContain("Apua päivittäiseen työhön");
+  expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
+});
+const originForTest = origin;
