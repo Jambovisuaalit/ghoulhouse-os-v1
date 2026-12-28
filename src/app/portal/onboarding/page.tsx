@@ -16,9 +16,9 @@ export default async function OnboardingPage() {
   const access = await requireCustomerAccess();
   const client = await createClient();
   const { data, error } = await client.from("customer_portal_onboarding")
-    .select("current_step, completed_at").eq("access_id", access.id).eq("onboarding_version", 1).maybeSingle();
+    .select("current_step, completed_at, skipped_at").eq("access_id", access.id).eq("onboarding_version", 1).maybeSingle();
   if (error) notFound();
-  if (data?.completed_at) redirect("/portal");
+  if (data?.completed_at || data?.skipped_at) redirect("/portal");
   const step = data?.current_step ?? 1;
   const item = steps[step - 1];
   if (!item) notFound();
