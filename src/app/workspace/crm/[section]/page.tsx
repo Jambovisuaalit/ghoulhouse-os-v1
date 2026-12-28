@@ -18,6 +18,7 @@ import {
   statuses,
 } from "@/lib/crm/production";
 import { crmSections } from "@/lib/crm/registry";
+import { ownProfile } from "@/lib/workspace/context";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { CompanyRegistry } from "../_components/company-registry";
@@ -141,7 +142,11 @@ export default async function CrmPage({
     } else if (section === "suppression") {
       content = await SuppressionRegister({ client, org, page, review: query.view === "review" });
     } else if (section === "queue") {
-      content = <PersonalQueue data={await loadPersonalQueue(client, org, userId, page)} />;
+      const [personal, profile] = await Promise.all([
+        loadPersonalQueue(client, org, userId, page),
+        ownProfile(client, userId).catch(() => null),
+      ]);
+      content = <PersonalQueue data={personal} displayName={profile?.display_name ?? null} />;
     } else if (section === "research") {
       const result = await client
         .from("crm_intake_records")

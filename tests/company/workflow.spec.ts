@@ -228,6 +228,34 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(
     page.getByRole("table", { name: "Oma myyntijono" }).getByRole("link", { name: "Tutkimusyritys", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Testikäyttäjä – oma myyntijono", exact: true })).toBeVisible();
+  await expect(page.locator('[data-metric="queue-target"] dd').first()).toHaveText("1 / 100");
+  await expect(page.locator('[data-metric="daily-target"] dd').first()).toHaveText("0 / 20");
+  await expect(page.locator('[data-metric="daily-target"]')).toContainText("Päivätavoitteesta jäljellä 20");
+  await expect(page.getByRole("region", { name: "Henkilökohtainen myyntityö" })).toContainText(
+    "crm_personal_sales_queue",
+  );
+  await expect(page.getByRole("region", { name: "Henkilökohtainen myyntityö" }).locator("time")).toHaveCount(1);
+  // No request parameter may select a different seller's queue.
+  await page.goto(`/workspace/crm/queue?userId=${account.orgB}&assigned_to=${account.orgB}`);
+  await expect(page.getByRole("table", { name: "Oma myyntijono" })).toContainText("Tutkimusyritys");
+  for (const width of [1280, 320])
+    for (const theme of ["light", "dark"]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const violations = await page.evaluate(
+        async () =>
+          (await (window as unknown as { axe: { run: () => Promise<{ violations: unknown[] }> } }).axe.run())
+            .violations,
+      );
+      expect(violations).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`personal-queue-${width}-${theme}.png`), fullPage: true });
+    }
   const companyHref = await page
     .locator("table")
     .first()

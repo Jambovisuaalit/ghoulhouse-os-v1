@@ -174,9 +174,11 @@ export async function companyDatabase() {
               filters.push(`${ident(key)} in (${members.map(bind).join(",")})`);
               continue;
             }
-            const match = /^(eq|neq|is|ilike)\.(.*)$/.exec(val);
+            const match = /^(eq|neq|is|ilike|gte|lte|gt|lt)\.(.*)$/.exec(val);
             if (!match) continue;
-            const op = { eq: "=", neq: "<>", is: "is", ilike: "ilike" }[match[1] as "eq"];
+            const op = { eq: "=", neq: "<>", is: "is", ilike: "ilike", gte: ">=", lte: "<=", gt: ">", lt: "<" }[
+              match[1] as "eq"
+            ];
             filters.push(`${ident(key)} ${op} ${match[1] === "is" ? "null" : bind(match[2])}`);
           }
           const where = filters.length ? ` where ${filters.join(" and ")}` : "";

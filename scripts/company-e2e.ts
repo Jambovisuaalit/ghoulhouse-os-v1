@@ -5,7 +5,45 @@ import { once } from "node:events";
 
 async function main() {
   const data = await companyDatabase();
-  const fixture = await startAuthFixture(data.handler);
+  const fixture = await startAuthFixture(async (request) => {
+    if (request.url.pathname === "/rest/v1/sales_targets") {
+      // Protocol fixture for a source already read by the app, NOT a target table seed or live configuration.
+      if (
+        request.url.searchParams.get("organization_id") !== `eq.${request.orgA}` ||
+        request.url.searchParams.get("assigned_to") !== `eq.${request.userId}`
+      )
+        return { status: 403, data: {} };
+      const today = new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "Europe/Helsinki",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+      return {
+        status: 200,
+        count: 2,
+        data: [
+          {
+            organization_id: request.orgA,
+            assigned_to: request.userId,
+            metric_code: "verified_company_queue",
+            target_value: "100.00",
+            period_start: today,
+            period_end: today,
+          },
+          {
+            organization_id: request.orgA,
+            assigned_to: request.userId,
+            metric_code: "daily_contacted_companies",
+            target_value: "20.00",
+            period_start: today,
+            period_end: today,
+          },
+        ],
+      };
+    }
+    return data.handler(request);
+  });
   const account = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
   // Initialize local synthetic tenant through adapter, then configure test-only owner.
   await data.handler({
