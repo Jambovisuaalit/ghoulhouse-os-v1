@@ -118,3 +118,12 @@ test("all-role sidebar, home shortcuts and commands omit demo-only modules", asy
   await expect(nav.getByRole("link", { name: "PDF-esikatselu" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Kaupallinen näyttö" })).toBeVisible();
 });
+
+test("research source outage is explicit, never a successful empty queue or writable form", async ({ page }) => {
+  await page.goto("/workspace/crm/research");
+  await expect(page.getByRole("heading", { name: "Tutkimusjonoa ei voitu ladata", exact: true })).toBeVisible();
+  await expect(page.getByRole("alert")).toContainText("Tämä ei tarkoita, että jono olisi tyhjä");
+  await expect(page.getByRole("link", { name: "Yritä uudelleen", exact: true })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Varmennettu yritysidentiteetti", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Tässä ryhmässä ei ole hakua vastaavia lähderivejä.", { exact: true })).toHaveCount(0);
+});
