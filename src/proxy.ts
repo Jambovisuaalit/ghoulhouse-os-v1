@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { clearAuthCookies, privateResponse } from "@/lib/auth/http";
 import { verifiedPasswordUser } from "@/lib/auth/session";
 import { statusResponse } from "@/lib/auth/status-response";
+import { PORTAL_PROTECTED_PATHS, PORTAL_PUBLIC_PATHS, portalPreviewEnabled } from "@/lib/portal/release";
 import { authConfig } from "@/lib/supabase/config";
 import { requestClient } from "@/lib/supabase/core";
 import { ACTIVE_ORGANIZATION, loadWorkspace, WorkspaceDenied } from "@/lib/workspace/context";
@@ -26,8 +27,12 @@ const publicPaths = new Set([
 ]);
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/"))
-    return statusResponse(404);
+  const portal = request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/");
+  if (portal) {
+    if (!portalPreviewEnabled()) return statusResponse(404);
+    if (PORTAL_PUBLIC_PATHS.has(request.nextUrl.pathname)) return privateResponse(NextResponse.next());
+    if (!PORTAL_PROTECTED_PATHS.has(request.nextUrl.pathname)) return statusResponse(404);
+  }
   if (request.nextUrl.pathname === "/403") return statusResponse(403);
   if (request.nextUrl.pathname === "/404") return statusResponse(404);
   const membershipPage = ["/auth/pending", "/auth/select-organization"].includes(request.nextUrl.pathname);
@@ -50,6 +55,19 @@ export async function proxy(request: NextRequest) {
       },
     });
     const user = await verifiedPasswordUser(client);
+    if (portal) {
+      if (!user?.email) return privateResponse(NextResponse.redirect(new URL("/portal/sign-in", config.origin), 303));
+      const access = await client
+        .from("customer_portal_access")
+        .select("id,user_id")
+        .eq("user_id", user.id)
+        .eq("invited_email", user.email.trim().toLowerCase())
+        .eq("status", "active")
+        .is("revoked_at", null)
+        .limit(2);
+      if (access.error || access.data?.length !== 1 || access.data[0]?.user_id !== user.id) return statusResponse(404);
+      return response;
+    }
     if (user) {
       try {
         const context = await loadWorkspace(client, request.cookies.get(ACTIVE_ORGANIZATION)?.value);

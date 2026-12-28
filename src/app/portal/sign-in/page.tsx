@@ -4,7 +4,10 @@ export const dynamic = "force-dynamic";
 
 export default async function CustomerSignIn({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { status } = await searchParams;
-  const available = await assertInviteOnly().then(() => true, () => false);
+  const available = await assertInviteOnly().then(
+    () => true,
+    () => false,
+  );
   return (
     <main className="grid min-h-dvh place-items-center bg-[#F7F4EF] p-4 text-[#111111]">
       <section className="w-full max-w-md space-y-6 rounded-xl border border-[#E6DFD5] p-6 sm:p-8">
@@ -13,21 +16,50 @@ export default async function CustomerSignIn({ searchParams }: { searchParams: P
           <h1 className="text-2xl font-bold">Kirjaudu asiakasportaaliin</h1>
           <p className="text-sm">Käytä henkilökohtaisessa kutsussasi ilmoitettua sähköpostiosoitetta.</p>
         </header>
-        {status === "invalid" && <p role="alert">Kirjautuminen ei onnistunut. Tarkista tiedot tai ota yhteys ylläpitoon.</p>}
+        {status === "invalid" && (
+          <p role="alert">Kirjautuminen ei onnistunut. Tarkista tiedot tai ota yhteys ylläpitoon.</p>
+        )}
         {!available && <p role="alert">Kirjautumispalvelu ei ole käytettävissä.</p>}
         <form action="/portal/sign-in/submit" method="post" className="space-y-4">
           <label className="block space-y-2">
             <span>Sähköposti</span>
-            <input name="email" type="email" autoComplete="username" required maxLength={254} disabled={!available} className="min-h-12 w-full rounded-md border border-[#111111] px-3" />
+            <input
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              maxLength={254}
+              disabled={!available}
+              className="min-h-12 w-full rounded-md border border-[#111111] px-3"
+            />
           </label>
           <label className="block space-y-2">
             <span>Salasana</span>
-            <input name="password" type="password" autoComplete="current-password" required maxLength={128} disabled={!available} className="min-h-12 w-full rounded-md border border-[#111111] px-3" />
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              maxLength={128}
+              disabled={!available}
+              className="min-h-12 w-full rounded-md border border-[#111111] px-3"
+            />
           </label>
-          <button type="submit" disabled={!available} className="min-h-12 w-full rounded-md bg-[#C9282D] font-semibold text-white disabled:opacity-50">Kirjaudu sisään</button>
+          <button
+            type="submit"
+            disabled={!available}
+            className="min-h-12 w-full rounded-md bg-[#C9282D] font-semibold text-white disabled:opacity-50"
+          >
+            Kirjaudu sisään
+          </button>
         </form>
-        <p className="text-sm">Ensimmäinen kirjautuminen tai unohtunut salasana? Ota yhteys GhoulHouseen henkilökohtaisen kutsun tai palautusohjeen saamiseksi.</p>
-        <a className="text-sm underline" href="mailto:hello@ghoulhouse.fi">hello@ghoulhouse.fi</a>
+        <p className="text-sm">
+          Ensimmäinen kirjautuminen tai unohtunut salasana? Ota yhteys GhoulHouseen henkilökohtaisen kutsun tai
+          palautusohjeen saamiseksi.
+        </p>
+        <a className="text-sm underline" href="mailto:hello@ghoulhouse.fi">
+          hello@ghoulhouse.fi
+        </a>
       </section>
     </main>
   );
