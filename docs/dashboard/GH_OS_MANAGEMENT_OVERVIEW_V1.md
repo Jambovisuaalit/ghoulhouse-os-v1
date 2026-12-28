@@ -33,3 +33,5 @@ Jokainen kortti näyttää lähteen ja onnistuneen lähdeluvun ajan Suomen ajass
 `tsx scripts/auth-e2e.ts --role-home` sisältää uuden selaintestin: arvot ja lähdeajat, 1280/320 px, vaalea/tumma teema, axe, ylivuoto, päivitys, tietokantavirhe ja oikeuksien muutos. Kaikki fixtuurit ovat synteettisiä ja loopback-rajattuja, eivät Supabase Auth/PostgREST -live-varmennus. Testikuvat eivät ole tuotantodataesityksiä.
 
 Live-käyttö edellyttää kirjautunutta sovelluskäyttäjää ja olemassa olevia kohteen tauluja/RPC:tä. Pelkkä READY Preview tai onnistunut fixture ei varmista live-tietojen täydellisyyttä tai kassasaldoa. Loppuraportti/PR erottelee toteutuneet ajot ja avoimet lähteet.
+
+Kokonaisregressiossa korjattiin lisäksi mainista periytyvä kaupallisen selaintestin vanha varoitusteksti ja testiadapterin puuttuva commercial_contract_signatures-lukulähde. Testi vaatii edelleen todentamattoman allekirjoituksen sekä muuttumattoman PDF:n / ei-maksuvahvistuksen varoituksen. Sovelluksen kaupallista logiikkaa ei muutettu.

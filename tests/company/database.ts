@@ -38,6 +38,7 @@ export async function companyDatabase() {
     "commercial_contract_drafts",
     "commercial_contract_status",
     "commercial_contract_events",
+    "commercial_contract_signatures",
   ]);
   const ident = (value: string) => {
     if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw Error("Bad test identifier");
