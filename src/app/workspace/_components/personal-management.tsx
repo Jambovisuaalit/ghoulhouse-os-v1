@@ -58,8 +58,8 @@ const focusedGuides = [
     title: "Sisältösuunnittelu",
     icon: CalendarDays,
     text: "Suunnittele julkaisut, ajankohdat ja materiaalit. Tarkista oikea asiakasbrändi, kuvaluvat ja palaute. Julkaise vasta hyväksynnän jälkeen.",
-    href: "#omat-tyotehtavat",
-    label: "Katso sisältötehtävät työlistalta",
+    href: "/workspace/content",
+    label: "Avaa sisältösuunnittelu",
   },
   {
     title: "Hallinto",
@@ -241,6 +241,9 @@ export function PersonalOverview({ data }: { data: RoleHomeData }) {
         </Link>
       </section>
       <div className="gh-crm-actions">
+        <Link href="/workspace/content" className="gh-primary-action">
+          Sisältösuunnittelu
+        </Link>
         <Link href="#tyoaikataulu" className="gh-secondary-action">
           Työaikataulu
         </Link>

@@ -19,6 +19,7 @@ export type WorkspaceRoute = {
 // Explicit allowlist of operational destinations. Menu visibility never replaces page/RPC/RLS authorization.
 export const workspaceRoutes = [
   { title: "Yleiskatsaus", href: "/workspace", group: "desk", permissions: [] },
+  { title: "Sisältösuunnittelu", href: "/workspace/content", group: "desk", permissions: ["management.read"] },
   { title: "Haku", href: "/workspace/search", group: "desk", permissions: ["sales.read"] },
   { title: "Omat tehtävät", href: "/workspace/tasks", group: "desk", permissions: ["sales.read"] },
   { title: "CRM-yhteenveto", href: "/workspace/crm/overview", group: "crm", permissions: ["sales.read"] },

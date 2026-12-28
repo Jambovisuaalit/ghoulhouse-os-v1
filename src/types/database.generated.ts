@@ -15,6 +15,7 @@
 // 20261228073452_gh_os_contract_lifecycle_v1.sql: 9831dffbb1d34823da007ea71b0cd5c7c1935fc7edd9c8204592ed3884e0e316
 // 20261228074500_gh_os_active_accounts_v1.sql: 569013b67883f7908454e25ac1c85cd3462117ab096fac3e6f3e88c8d86661e4
 // 20261228080200_gh_os_finance_reconciliation_v1.sql: 57a81c6eaec60c26f8c1ac3dab36033592fae302fbec5830f15fba89ec818f46
+// 20261228203818_gh_os_content_workspace_v1.sql: 84b321ccf22e6b5459443928d4b1092911557e3839a6906614c9f3078aa5794d
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -544,6 +545,235 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "crm_companies";
             referencedColumns: ["organization_id", "id"];
+          },
+        ];
+      };
+      content_posts: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_id: string;
+          created_by: string;
+          updated_by: string;
+          source_key: string | null;
+          title: string;
+          pillar: string;
+          channel: string;
+          format: string;
+          is_adaptation: boolean;
+          scheduled_on: string | null;
+          scheduled_time: string;
+          caption: string;
+          cta: string;
+          requirements: string;
+          source_url: string;
+          canva_url: string;
+          stage: string;
+          review_ref: string;
+          approval_ref: string;
+          rights_status: string;
+          rights_ref: string;
+          published_on: string | null;
+          publication_url: string;
+          reach: number | null;
+          engagement: number | null;
+          clicks: number | null;
+          leads: number | null;
+          metrics_source: string;
+          revision: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          company_id: string;
+          created_by?: string;
+          updated_by?: string;
+          source_key?: string | null;
+          title: string;
+          pillar?: string;
+          channel: string;
+          format: string;
+          is_adaptation?: boolean;
+          scheduled_on?: string | null;
+          scheduled_time?: string;
+          caption?: string;
+          cta?: string;
+          requirements?: string;
+          source_url?: string;
+          canva_url?: string;
+          stage?: string;
+          review_ref?: string;
+          approval_ref?: string;
+          rights_status?: string;
+          rights_ref?: string;
+          published_on?: string | null;
+          publication_url?: string;
+          reach?: number | null;
+          engagement?: number | null;
+          clicks?: number | null;
+          leads?: number | null;
+          metrics_source?: string;
+          revision?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          company_id?: string;
+          created_by?: string;
+          updated_by?: string;
+          source_key?: string | null;
+          title?: string;
+          pillar?: string;
+          channel?: string;
+          format?: string;
+          is_adaptation?: boolean;
+          scheduled_on?: string | null;
+          scheduled_time?: string;
+          caption?: string;
+          cta?: string;
+          requirements?: string;
+          source_url?: string;
+          canva_url?: string;
+          stage?: string;
+          review_ref?: string;
+          approval_ref?: string;
+          rights_status?: string;
+          rights_ref?: string;
+          published_on?: string | null;
+          publication_url?: string;
+          reach?: number | null;
+          engagement?: number | null;
+          clicks?: number | null;
+          leads?: number | null;
+          metrics_source?: string;
+          revision?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "content_posts_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "content_posts_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "content_posts_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "content_posts_organization_id_updated_by_fkey";
+            columns: ["organization_id", "updated_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+        ];
+      };
+      content_strategies: {
+        Row: {
+          id: string;
+          organization_id: string;
+          company_id: string;
+          created_by: string;
+          updated_by: string;
+          objective: string;
+          audience: string;
+          tone: string;
+          pillars: string;
+          monthly_quota: number | null;
+          quota_notes: string;
+          source_url: string;
+          brand_url: string;
+          material_url: string;
+          notes: string;
+          revision: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          company_id: string;
+          created_by?: string;
+          updated_by?: string;
+          objective?: string;
+          audience?: string;
+          tone?: string;
+          pillars?: string;
+          monthly_quota?: number | null;
+          quota_notes?: string;
+          source_url?: string;
+          brand_url?: string;
+          material_url?: string;
+          notes?: string;
+          revision?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          organization_id?: string;
+          company_id?: string;
+          created_by?: string;
+          updated_by?: string;
+          objective?: string;
+          audience?: string;
+          tone?: string;
+          pillars?: string;
+          monthly_quota?: number | null;
+          quota_notes?: string;
+          source_url?: string;
+          brand_url?: string;
+          material_url?: string;
+          notes?: string;
+          revision?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "content_strategies_organization_id_company_id_fkey";
+            columns: ["organization_id", "company_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_companies";
+            referencedColumns: ["organization_id", "id"];
+          },
+          {
+            foreignKeyName: "content_strategies_organization_id_created_by_fkey";
+            columns: ["organization_id", "created_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
+          },
+          {
+            foreignKeyName: "content_strategies_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "content_strategies_organization_id_updated_by_fkey";
+            columns: ["organization_id", "updated_by"];
+            isOneToOne: false;
+            referencedRelation: "memberships";
+            referencedColumns: ["organization_id", "profile_id"];
           },
         ];
       };
