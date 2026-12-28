@@ -1,5 +1,5 @@
-import { helsinkiDay, permittedRoleHomes } from "../../src/lib/dashboard/role-home";
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
+import { helsinkiDay, permittedRoleHomes } from "../../src/lib/dashboard/role-home";
 import { requestClient } from "../../src/lib/supabase/core";
 import {
   activeMenuId,
@@ -63,7 +63,7 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     false,
   );
 });
-test("full permissions expose six ordered menus and all 25 operational destinations, exactly once", () => {
+test("full permissions expose six ordered menus and all 26 operational destinations, exactly once", () => {
   const groups = permittedMenuGroups(PERMISSIONS);
   assert.deepEqual(
     groups.map((g) => g.title),
@@ -71,13 +71,14 @@ test("full permissions expose six ordered menus and all 25 operational destinati
   );
   assert.deepEqual(
     groups.map((g) => g.routes.length),
-    [3, 8, 5, 1, 1, 7],
+    [3, 8, 5, 2, 1, 7],
   );
   const paths = groups.flatMap((group) => group.routes.map((route) => route.href));
-  assert.equal(new Set(paths).size, 25);
+  assert.equal(new Set(paths).size, 26);
   assert.ok(
     paths.every(
       (path) =>
+        path === "/workspace/accounts/customers" ||
         !/\/workspace\/(accounts|finance|hr|projects|production|reports|admin|dashboard|academy|assets)\//.test(path),
     ),
   );
@@ -103,10 +104,20 @@ test("dedicated roles see honest availability rather than gaining sales or finan
   ] as const) {
     const groups = permittedMenuGroups([permission]);
     const section = groups.find((group) => group.id === groupId);
-    assert.ok(section?.availability);
-    assert.equal(section.routes.length, 0);
+    assert.ok(section);
+    if (permission === "accounts.read") {
+      assert.deepEqual(
+        section.routes.map((route) => route.href),
+        ["/workspace/accounts/customers"],
+      );
+      assert.equal(section.availability, undefined);
+    } else {
+      assert.ok(section.availability);
+      assert.equal(section.routes.length, 0);
+    }
     assert.ok(!groups.some((g) => g.id === "crm" || g.id === "sales"));
   }
+  assert.ok(permittedRoutes(["management.read"]).some((route) => route.href === "/workspace/accounts/customers"));
   const sales = permittedMenuGroups(["sales.read"]);
   assert.equal(sales.find((g) => g.id === "finance")?.routes[0]?.href, "/workspace/commercial/catalog");
   assert.equal(sales.find((g) => g.id === "finance")?.availability, undefined);

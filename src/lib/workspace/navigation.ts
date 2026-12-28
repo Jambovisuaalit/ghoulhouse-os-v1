@@ -40,6 +40,12 @@ export const workspaceRoutes = [
     permissions: ["sales.read", "sales.create"],
   },
   {
+    title: "Aktiiviset asiakkaat",
+    href: "/workspace/accounts/customers",
+    group: "accounts",
+    permissions: ["accounts.read"],
+  },
+  {
     title: "Sopimusluonnokset",
     href: "/workspace/commercial/contracts",
     group: "accounts",
@@ -83,12 +89,17 @@ export const navigationPermissions: readonly Permission[] = [
   ...new Set<Permission>([
     ...workspaceRoutes.flatMap((route) => [...route.permissions]),
     "accounts.read",
+    "management.read",
     "finance.read",
   ]),
 ];
 
 export function permittedRoutes(permissions: readonly Permission[]): WorkspaceRoute[] {
-  return workspaceRoutes.filter((route) => route.permissions.every((permission) => permissions.includes(permission)));
+  return workspaceRoutes.filter(
+    (route) =>
+      route.permissions.every((permission) => permissions.includes(permission)) ||
+      (route.href === "/workspace/accounts/customers" && permissions.includes("management.read")),
+  );
 }
 
 export type WorkspaceMenuGroup = {
@@ -104,11 +115,9 @@ export function permittedMenuGroups(permissions: readonly Permission[]): Workspa
     const children = routes.filter((route) => route.group === definition.id);
     // A user with a dedicated role can see its section status, but never a link to a stub or a new permission.
     const availability =
-      definition.id === "accounts" && permissions.includes("accounts.read")
-        ? "Asiakasrekisteri ei vielä käytössä."
-        : definition.id === "finance" && permissions.includes("finance.read")
-          ? "Laskutus- ja maksutiedot eivät vielä ole käytössä."
-          : undefined;
+      definition.id === "finance" && permissions.includes("finance.read")
+        ? "Laskutus- ja maksutiedot eivät vielä ole käytössä."
+        : undefined;
     return children.length || availability ? [{ ...definition, routes: children, availability }] : [];
   });
 }

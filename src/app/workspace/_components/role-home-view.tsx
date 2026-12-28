@@ -258,7 +258,10 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
       {data.salesAllowed && <OpportunityPanel data={data} />}
       {role?.id === "accounts" && (
         <p role="status" className="text-muted-foreground text-sm">
-          Asiakas- ja toimitusrekisteriä ei ole kytketty. Näytämme vain sinulle osoitetut työtehtävät ja vuorot.
+          <Link href="/workspace/accounts/customers" className="underline">
+            Avaa aktiiviset asiakkaat
+          </Link>
+          . Toimitusrekisteriä ei ole vielä kytketty.
         </p>
       )}
     </div>

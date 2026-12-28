@@ -186,7 +186,7 @@ test("permission isolation and immediate revocation on the same session", async 
 
 test("operational navigation excludes incomplete views and duplicate sections at full permissions", async ({
   page,
-}) => {
+}, info) => {
   await control({ reset: true });
   await control({ permissions: PERMISSIONS });
   const account = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
@@ -198,7 +198,7 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
 
   const hiddenModules =
-    /\/workspace\/(accounts|projects|production|assets|finance|hr|reports|admin|dashboard|academy)\//;
+    /\/workspace\/(?:accounts\/(?!customers$)|(?:projects|production|assets|finance|hr|reports|admin|dashboard|academy)\/)/;
   const sidebar = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
   expect(await sidebar.locator(".gh-nav-parent").allTextContents()).toEqual([
     "Työpöytä",
@@ -213,6 +213,7 @@ test("operational navigation excludes incomplete views and duplicate sections at
     .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
   expect(sidebarLinks.filter((href) => href && hiddenModules.test(href))).toEqual([]);
   expect(sidebarLinks).toContain("/workspace/crm/companies");
+  expect(sidebarLinks).toContain("/workspace/accounts/customers");
   expect(sidebarLinks).toContain("/workspace/commercial/offers");
   await sidebar.getByRole("button", { name: "CRM", exact: true }).click();
   await expect(sidebar.getByRole("button", { name: "CRM", exact: true })).toHaveAttribute("aria-expanded", "true");
@@ -258,6 +259,15 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await expect(mobile.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(mobile).not.toBeVisible();
+
+  await page.goto("/workspace/accounts/customers");
+  await expect(page.getByRole("heading", { name: "Synteettinen asiakas", exact: true })).toBeVisible();
+  await expect(page.getByText("Synteettinen pilotti", { exact: false })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("active-accounts-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("active-accounts-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/workspace/commercial/offers");
   const commercial = page.getByRole("navigation", { name: "Kaupallinen järjestelmä" });

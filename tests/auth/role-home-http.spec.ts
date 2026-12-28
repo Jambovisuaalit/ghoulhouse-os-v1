@@ -58,7 +58,8 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
   const accounts = await home();
   expect(accounts).toContain("Asiakkuuksien työpöytä");
   expect(accounts).toContain("Fixture: oma tänään");
-  expect(accounts).toContain("Asiakas- ja toimitusrekisteriä ei ole kytketty");
+  expect(accounts).toContain("Avaa aktiiviset asiakkaat");
+  expect(accounts).toContain("Toimitusrekisteriä ei ole vielä kytketty");
   expect(accounts).not.toContain("Fixture: oma myyntitehtävä");
   expect(accounts).not.toContain("Fixture: kollegan tänään");
   const forbidden = await request.get("/workspace/dashboard/sales");

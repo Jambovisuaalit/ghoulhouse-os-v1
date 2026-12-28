@@ -100,7 +100,22 @@ test("six-menu navigation HTTP rendering and permission matrix", async ({ reques
     expect(nav.flatMap((entry) => entry.links)).not.toContain(path);
   }
 
+  await control(["accounts.read"]);
+  const accountPage = await request.get("/workspace/accounts/customers");
+  expect(accountPage.status()).toBe(200);
+  const accountBody = await accountPage.text();
+  expect(accountBody).toContain("Synteettinen asiakas");
+  expect(accountBody).toContain("Synteettinen pilotti");
+  expect(accountBody).toContain("Synteettinen seurantatehtävä");
+  expect(accountBody).toContain("Testivastaava");
+  expect(accountBody).not.toContain('href="/workspace/crm/company?id=30000000-0000-4000-8000-000000000091"');
   await control(["sales.read"]);
+  const accountDenied = await request.get("/workspace/accounts/customers");
+  if (accountDenied.status() === 200) {
+    expect(await accountDenied.text()).toMatch(/<meta[^>]*http-equiv="refresh"[^>]*content="[^"]*url=\/403"/);
+  } else {
+    expect(accountDenied.status()).toBe(403);
+  }
   const denied = await request.get("/workspace/commercial/generator");
   // Next can stream a guarded redirect as HTTP 200; verify the exact redirect and actual 403 target.
   if (denied.status() === 200) {
