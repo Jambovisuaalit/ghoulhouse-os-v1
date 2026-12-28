@@ -100,8 +100,31 @@ export const workspaceRoutes = [
   { title: "Asetukset", href: "/workspace/settings", group: "Yrityksen hallinta", icon: "settings" },
 ] as const satisfies readonly { title: string; href: string; group: string; icon: string; permission?: Permission }[];
 export type WorkspaceRoute = (typeof workspaceRoutes)[number];
+
+// Navigation readiness is independent of permission checks. Routes and server-side guards remain intact.
+const primaryNavigation = new Set<string>([
+  "/workspace/search",
+  "/workspace",
+  "/workspace/tasks",
+  "/workspace/crm/companies",
+  "/workspace/crm/contacts",
+  "/workspace/crm/queue",
+  "/workspace/sales/kanban",
+  "/workspace/commercial/offers",
+  "/workspace/commercial/contracts",
+  "/workspace/organization/members",
+  "/workspace/settings",
+]);
+
+export const commercialNavigation = new Set<string>(["catalog", "offers", "generator", "contracts"]);
+export const organizationNavigation = new Set<string>(["overview", "members", "roles", "permissions", "audit"]);
+export const salesNavigation = new Set<string>(["kanban"]);
+
 export function permittedRoutes(permissions: readonly Permission[]) {
-  return workspaceRoutes.filter((route) => !("permission" in route) || permissions.includes(route.permission));
+  return workspaceRoutes.filter(
+    (route) =>
+      primaryNavigation.has(route.href) && (!("permission" in route) || permissions.includes(route.permission)),
+  );
 }
 export function routeTitle(pathname: string) {
   if (pathname === "/workspace/profile") return "Oma profiili";

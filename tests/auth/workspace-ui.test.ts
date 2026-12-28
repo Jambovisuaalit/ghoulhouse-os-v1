@@ -1,5 +1,11 @@
+import { PERMISSIONS } from "../../src/lib/auth/authorization";
 import { requestClient } from "../../src/lib/supabase/core";
-import { permittedRoutes } from "../../src/lib/workspace/navigation";
+import {
+  commercialNavigation,
+  organizationNavigation,
+  permittedRoutes,
+  salesNavigation,
+} from "../../src/lib/workspace/navigation";
 import { ownTasks, searchSales } from "../../src/lib/workspace/sales-data";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
@@ -32,9 +38,12 @@ async function client() {
   assert.equal((await sdk.auth.signInWithPassword({ email: account.email, password: account.password })).error, null);
   return { sdk, account };
 }
-test("technical-only sidebar contains no HR, finance, CRM or customer modules", () => {
+test("technical-only sidebar does not expose unconnected health or business modules", () => {
   const routes = permittedRoutes(["technical.read"]);
-  assert.ok(routes.some((r) => r.href === "/workspace/admin/health"));
+  assert.equal(
+    routes.some((r) => r.href === "/workspace/admin/health"),
+    false,
+  );
   assert.equal(
     routes.some((r) => /\/(crm|commercial|finance|hr|accounts)\//.test(r.href)),
     false,
@@ -48,6 +57,27 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     routes.some((r) => /\/(finance|hr|admin)\//.test(r.href)),
     false,
   );
+});
+test("full permissions expose only the audited operational navigation", () => {
+  assert.deepEqual(
+    permittedRoutes(PERMISSIONS).map((r) => r.href),
+    [
+      "/workspace/search",
+      "/workspace",
+      "/workspace/tasks",
+      "/workspace/crm/companies",
+      "/workspace/crm/contacts",
+      "/workspace/crm/queue",
+      "/workspace/sales/kanban",
+      "/workspace/commercial/offers",
+      "/workspace/commercial/contracts",
+      "/workspace/organization/members",
+      "/workspace/settings",
+    ],
+  );
+  assert.deepEqual([...commercialNavigation], ["catalog", "offers", "generator", "contracts"]);
+  assert.deepEqual([...organizationNavigation], ["overview", "members", "roles", "permissions", "audit"]);
+  assert.deepEqual([...salesNavigation], ["kanban"]);
 });
 test("search is denied before any data query without sales permission", async () => {
   const { sdk, account } = await client();

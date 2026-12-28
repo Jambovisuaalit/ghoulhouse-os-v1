@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
@@ -34,18 +33,6 @@ export default async function AdminPage({ params }: { params: Promise<{ section:
   return (
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
-      <nav aria-label="Järjestelmänhallinta" className="flex flex-wrap gap-3">
-        {adminSections.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={section === id ? "page" : undefined}
-            className="inline-flex min-h-11 items-center underline"
-            href={`/workspace/admin/${id}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
       <p role="status">Varmennettua teknistä telemetriaa ei ole kytketty.</p>
       {section === "integrations" ? (
         <div className="grid gap-3 sm:grid-cols-2">

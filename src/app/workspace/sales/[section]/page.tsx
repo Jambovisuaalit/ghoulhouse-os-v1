@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { contactOutcomes, proposedStages, salesSections } from "@/lib/sales/registry";
+import { salesNavigation } from "@/lib/workspace/navigation";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { PipelineView } from "../pipeline-view";
@@ -39,7 +40,7 @@ export default async function SalesPage({ params }: { params: Promise<{ section:
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Myynti" className="flex flex-wrap gap-3">
         {salesSections
-          .filter(([id]) => write || !isWrite(id))
+          .filter(([id]) => salesNavigation.has(id) && (write || !isWrite(id)))
           .map(([id, label]) => (
             <Link
               key={id}
