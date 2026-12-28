@@ -13,7 +13,7 @@ export function ActiveAccounts({ data, canOpenCrm }: { data: ActiveAccountPage |
   return (
     <div className="space-y-4">
       <div className="rounded-lg border p-4">
-        <p className="text-muted-foreground text-sm">Aktiivisia asiakkaita</p>
+        <p className="text-muted-foreground text-sm">Aktiivisen sopimuksen asiakkaat</p>
         <p className="text-3xl font-semibold tabular-nums">{data.count.toLocaleString("fi-FI")}</p>
         <p className="text-sm">Yritys lasketaan kerran, kun sillä on vähintään yksi todennetusti aktiivinen sopimus.</p>
       </div>

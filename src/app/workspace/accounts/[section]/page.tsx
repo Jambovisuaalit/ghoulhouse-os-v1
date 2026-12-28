@@ -3,18 +3,20 @@ import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { loadActiveAccounts } from "@/lib/accounts/active-accounts";
+import { loadOperationalAccounts } from "@/lib/accounts/operational-accounts";
 import { accountMetrics, accountSections, onboardingItems } from "@/lib/accounts/registry";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { ActiveAccounts } from "../_components/active-accounts";
+import { OperationalAccounts } from "../_components/operational-accounts";
 
 export default async function AccountsPage({
   params,
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; operationalPage?: string }>;
 }) {
   const { section } = await params;
   const current = accountSections.find(([id]) => id === section);
@@ -38,6 +40,12 @@ export default async function AccountsPage({
     section === "customers" || section === "overview"
       ? await loadActiveAccounts(context.client, org, Number((await searchParams).page ?? 0)).catch(() => null)
       : null;
+  const operational =
+    section === "customers" || section === "overview"
+      ? await loadOperationalAccounts(context.client, org, Number((await searchParams).operationalPage ?? 0)).catch(
+          () => null,
+        )
+      : null;
   if (section === "customers") {
     const canOpenCrm = await requirePermission(context.client, org, "sales.read").then(
       () => true,
@@ -46,6 +54,7 @@ export default async function AccountsPage({
     return (
       <section className="space-y-5">
         <PageHeader title="Aktiiviset asiakkaat" />
+        <OperationalAccounts data={operational} canOpenCrm={canOpenCrm} />
         <ActiveAccounts data={active} canOpenCrm={canOpenCrm} />
       </section>
     );
@@ -82,7 +91,7 @@ export default async function AccountsPage({
                 <dd className="mt-2 font-semibold">
                   {label === "Aktiiviset asiakkaat" ? (
                     <Link className="underline" href="/workspace/accounts/customers">
-                      {active?.count ?? "Ei saatavilla"}
+                      {active && operational ? active.count + operational.count : "Ei saatavilla"}
                     </Link>
                   ) : (
                     "Ei saatavilla"

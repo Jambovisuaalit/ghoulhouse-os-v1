@@ -354,6 +354,38 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         });
         return;
       }
+      if (url.pathname === "/rest/v1/rpc/gh_operational_accounts" && request.method === "POST") {
+        if (
+          noMemberships ||
+          (!permissions.includes("accounts.read") && !permissions.includes("management.read")) ||
+          !((body.p_org === orgA && !suspendedA) || body.p_org === orgB)
+        ) {
+          send(403, { message: "Accounts permission required" });
+          return;
+        }
+        const rows =
+          body.p_org === orgA && body.p_page === 0
+            ? [
+                {
+                  id: "30000000-0000-4000-8000-000000000092",
+                  name: "Synteettinen palveluasiakas",
+                  business_id: "1234567-2",
+                  owner: null,
+                  next_action: "Täsmäytä sopimus",
+                  projects: [
+                    {
+                      id: "70000000-0000-4000-8000-000000000092",
+                      service_code: "digital_launch",
+                      title: "Synteettinen julkaistu projekti",
+                      published_at: "2026-12-28T07:00:00Z",
+                    },
+                  ],
+                },
+              ]
+            : [];
+        send(200, { count: body.p_org === orgA ? 1 : 0, rows });
+        return;
+      }
       if (url.pathname === "/rest/v1/rpc/gh_active_accounts" && request.method === "POST") {
         if (
           noMemberships ||

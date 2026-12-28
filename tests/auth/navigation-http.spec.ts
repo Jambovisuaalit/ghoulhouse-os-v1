@@ -105,6 +105,9 @@ test("six-menu navigation HTTP rendering and permission matrix", async ({ reques
   expect(accountPage.status()).toBe(200);
   const accountBody = await accountPage.text();
   expect(accountBody).toContain("Synteettinen asiakas");
+  expect(accountBody).toContain("Synteettinen palveluasiakas");
+  expect(accountBody).toContain("Synteettinen julkaistu projekti");
+  expect(accountBody).toContain("sopimustila täsmäytettävä");
   expect(accountBody).toContain("Synteettinen pilotti");
   expect(accountBody).toContain("Synteettinen seurantatehtävä");
   expect(accountBody).toContain("Testivastaava");
