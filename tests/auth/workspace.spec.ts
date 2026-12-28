@@ -44,6 +44,7 @@ test("choose own organization, switch, edit own profile and sign out", async ({ 
   await page.reload();
   await expect(page.getByLabel("Näyttönimi", { exact: true })).toHaveValue(name);
   await expect(page.getByRole("navigation", { name: "Murupolku" })).toContainText("Oma profiili");
+  await page.getByText("Käyttäjä", { exact: true }).click();
   await page.getByRole("button", { name: "Kirjaudu ulos" }).click();
   expect(
     (await context.cookies()).filter((cookie) => cookie.name.startsWith("gh-os-") && cookie.name !== "gh-os-theme"),

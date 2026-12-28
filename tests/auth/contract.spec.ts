@@ -85,7 +85,13 @@ test("member-less user stays pending across every workspace route and POST", asy
   await page.getByLabel("Salasana", { exact: true }).fill(data.password);
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
   await expect(page).toHaveURL(/\/auth\/pending$/);
-  for (const route of ["/workspace", "/workspace/profile", "/workspace/settings", "/auth/select-organization"]) {
+  for (const route of [
+    "/workspace",
+    "/workspace/profile",
+    "/workspace/settings",
+    "/workspace/organization/members",
+    "/auth/select-organization",
+  ]) {
     await page.goto(route);
     await expect(page).toHaveURL(/\/auth\/pending$/);
     await expect(page.getByRole("heading", { name: "Jäsenyys odottaa hyväksyntää" })).toBeVisible();

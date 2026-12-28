@@ -18,6 +18,11 @@ export async function startAuthFixture() {
   const orgA = randomUUID();
   const orgB = randomUUID();
   const foreignOrg = randomUUID();
+  let role = "sales";
+  let permissionUnavailable = false;
+  let malformedPermission = false;
+  let wrongMemberOrg = false;
+  let memberReads = 0;
   let suspendedA = false;
   let noMemberships = false;
   let dataUnavailable = false;
@@ -109,10 +114,15 @@ export async function startAuthFixture() {
         foreignOrg,
         userId,
         displayName,
+        memberReads,
       });
       return;
     }
     if (url.pathname === "/_control") {
+      if (["management", "sales", "technical"].includes(String(body.role))) role = String(body.role);
+      if (typeof body.permissionUnavailable === "boolean") permissionUnavailable = body.permissionUnavailable;
+      if (typeof body.malformedPermission === "boolean") malformedPermission = body.malformedPermission;
+      if (typeof body.wrongMemberOrg === "boolean") wrongMemberOrg = body.wrongMemberOrg;
       if (typeof body.wrongSubject === "boolean") wrongSubject = body.wrongSubject;
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
@@ -124,6 +134,11 @@ export async function startAuthFixture() {
       if (typeof body.unavailable === "boolean") unavailable = body.unavailable;
       if (typeof body.revoked === "boolean") revoked = body.revoked;
       if (body.reset === true) {
+        role = "sales";
+        permissionUnavailable = false;
+        malformedPermission = false;
+        wrongMemberOrg = false;
+        memberReads = 0;
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
@@ -227,7 +242,43 @@ export async function startAuthFixture() {
         send(503, { message: "Unavailable" });
         return;
       }
+      if (url.pathname === "/rest/v1/rpc/gh_has_permission") {
+        if (permissionUnavailable) {
+          send(503, {});
+          return;
+        }
+        const allowed =
+          body.p_org === orgA &&
+          !suspendedA &&
+          !noMemberships &&
+          role === "management" &&
+          body.p_permission === "organization.members_read";
+        send(200, malformedPermission ? "true" : allowed);
+        return;
+      }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {
+        if (url.searchParams.has("organization_id")) {
+          memberReads++;
+          if (
+            url.searchParams.get("organization_id") !== `eq.${orgA}` ||
+            role !== "management" ||
+            suspendedA ||
+            noMemberships
+          ) {
+            send(403, {});
+            return;
+          }
+          send(200, [
+            {
+              organization_id: wrongMemberOrg ? foreignOrg : orgA,
+              profile_id: userId,
+              status: "active",
+              created_at: new Date().toISOString(),
+            },
+          ]);
+          return;
+        }
+
         if (
           url.searchParams.get("profile_id") !== `eq.${userId}` ||
           url.searchParams.get("status") !== "eq.active" ||

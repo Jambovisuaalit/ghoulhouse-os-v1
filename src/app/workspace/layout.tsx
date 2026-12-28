@@ -1,33 +1,48 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+
+import { AuthenticatedShell } from "@/components/ghoulhouse/authenticated-shell";
+import { WorkspaceControls } from "@/components/ghoulhouse/workspace-controls";
+import { visibleRoutes } from "@/lib/navigation/server";
+import { ownProfile } from "@/lib/workspace/context";
 import { workspaceContext } from "@/lib/workspace/server";
+
 import { WorkspaceFailure } from "./context-view";
+import "@/components/ghoulhouse/tokens.css";
+import "@/components/ghoulhouse/app-shell.css";
 
 export const dynamic = "force-dynamic";
-
 export default async function WorkspaceLayout({ children }: { children: ReactNode }) {
-  const context = await workspaceContext(false).catch(() => null);
-  if (!context) return <WorkspaceFailure />;
-  return (
-    <div className="bg-background text-foreground min-h-dvh md:grid md:h-dvh md:grid-cols-[72px_minmax(0,1fr)] lg:grid-cols-[256px_minmax(0,1fr)] md:grid-rows-[64px_minmax(0,1fr)]">
-      <a href="#workspace-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3">Siirry sisältöön</a>
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 md:col-start-2">
-        <Link href="/workspace" className="font-semibold">GhoulHouse OS · Työtila</Link>
-        <Link href="/auth/select-organization" className="inline-flex min-h-11 items-center underline">{context.active?.name ?? "Valitse organisaatio"}</Link>
-      </header>
-      <aside className="border-b p-3 md:row-start-1 md:row-span-2 md:col-start-1 md:overflow-y-auto md:border-r">
-        <nav aria-label="Käyttäjävalikko" className="flex flex-wrap gap-2 md:flex-col">
-          <Link className="inline-flex min-h-11 items-center underline" href="/workspace">Työtila</Link>
-          <Link className="inline-flex min-h-11 items-center underline" href="/workspace/profile">Oma profiili</Link>
-          <Link className="inline-flex min-h-11 items-center underline" href="/workspace/settings">Asetukset</Link>
-          <form action="/auth/logout" method="post">
-            <button className="min-h-11 rounded-md border px-3" type="submit">Kirjaudu ulos</button>
-          </form>
-        </nav>
-      </aside>
-      <main id="workspace-content" tabIndex={-1} className="min-w-0 space-y-6 p-4 sm:p-8 md:col-start-2 md:row-start-2 md:overflow-y-auto">
-        {children}
+  const state = await (async () => {
+    try {
+      const context = await workspaceContext();
+      if (!context.active) return null;
+      const [profile, routes] = await Promise.all([
+        ownProfile(context.client, context.userId),
+        visibleRoutes(context.client, context.active.id),
+      ]);
+      return { context, profile, routes };
+    } catch {
+      return null;
+    }
+  })();
+  if (!state?.context.active)
+    return (
+      <main className="p-6">
+        <WorkspaceFailure />
       </main>
-    </div>
+    );
+  return (
+    <AuthenticatedShell
+      routes={state.routes}
+      controls={
+        <WorkspaceControls
+          organizations={state.context.organizations}
+          activeId={state.context.active.id}
+          displayName={state.profile?.display_name ?? "Profiili puuttuu"}
+        />
+      }
+    >
+      {children}
+    </AuthenticatedShell>
   );
 }
