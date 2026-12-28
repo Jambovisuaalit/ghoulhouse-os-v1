@@ -6,8 +6,11 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { loadCompanyOwnerLabels, loadCompanyRegistry } from "@/lib/crm/company-registry";
+import { loadCompanyWork } from "@/lib/crm/company-work";
 import {
   businessIdSchema,
+  companyCardSchema,
   companySchema,
   contactSchema,
   historySchema,
@@ -18,6 +21,7 @@ import {
 import { crmSections } from "@/lib/crm/registry";
 import { workspaceContext } from "@/lib/workspace/server";
 
+import { CompanyRegistry } from "../_components/company-registry";
 import { CompanyWork } from "../_components/company-work";
 import { CompanyCard, CompanyTable, CreateCompany } from "../_components/crm-views";
 import { CsvImport } from "../_components/csv-import";
@@ -72,42 +76,57 @@ export default async function CrmPage({
     } else if (section === "company") {
       const companyId = idSchema.parse(query.id);
       const [company, contacts, history] = await Promise.all([
-        client.from("crm_companies").select(companyFields).eq("organization_id", org).eq("id", companyId).single(),
+        client
+          .from("crm_companies")
+          .select(`${companyFields},updated_at,customer_check,contact_check,marketing_check`)
+          .eq("organization_id", org)
+          .eq("id", companyId)
+          .single(),
         client
           .from("crm_contacts")
-          .select(contactFields)
+          .select(contactFields, { count: "exact" })
           .eq("organization_id", org)
           .eq("company_id", companyId)
           .order("name")
+          .order("id")
           .limit(100),
         client
           .from("crm_contact_history")
-          .select("id,kind,channel,note,occurred_at")
+          .select("id,kind,channel,note,occurred_at", { count: "exact" })
           .eq("organization_id", org)
           .eq("company_id", companyId)
           .order("occurred_at", { ascending: false })
+          .order("id")
           .limit(50),
       ]);
-      if (company.error || contacts.error || history.error) throw new Error("Data unavailable");
-      const ready = await client.rpc("gh_crm_ready", { p_org: org, p_company: companyId });
-      const reviewAllowed = await requirePermission(client, org, "management.write").then(
-        () => true,
-        () => false,
-      );
+      if (company.error) throw new Error("Data unavailable");
+      const details = companyCardSchema.parse(company.data);
+      const [ready, reviewAllowed, owner, work] = await Promise.all([
+        client.rpc("gh_crm_ready", { p_org: org, p_company: companyId }),
+        requirePermission(client, org, "management.write").then(
+          () => true,
+          () => false,
+        ),
+        loadCompanyOwnerLabels(client, org, details.assigned_to ? [companyId] : []),
+        loadCompanyWork(client, org, companyId),
+      ]);
+      const contactRows = z.array(contactSchema).safeParse(contacts.data);
+      const historyRows = z.array(historySchema).safeParse(history.data);
       content = (
-        <>
-          <CompanyWork client={client} organization={org} company={companyId} />
-          <CompanyCard
-            company={companySchema.parse(company.data)}
-            contacts={z.array(contactSchema).parse(contacts.data)}
-            history={z.array(historySchema).parse(history.data)}
-            userId={userId}
-            create={create}
-            update={update}
-            contactReady={!ready.error && ready.data === true}
-            canReview={reviewAllowed}
-          />
-        </>
+        <CompanyCard
+          company={details}
+          ownerName={owner.names.get(companyId) ?? null}
+          contacts={!contacts.error && contactRows.success ? contactRows.data : null}
+          contactCount={contacts.count}
+          history={!history.error && historyRows.success ? historyRows.data : null}
+          historyCount={history.count}
+          userId={userId}
+          create={create}
+          update={update}
+          contactReady={ready.error || typeof ready.data !== "boolean" ? null : ready.data}
+          canReview={reviewAllowed}
+          work={<CompanyWork data={work} />}
+        />
       );
     } else if (section === "research" || section === "suppression") {
       const result = await client
@@ -241,6 +260,9 @@ export default async function CrmPage({
           <Pagination section={section} page={page} count={result.count} term="" />
         </div>
       );
+    } else if (section === "companies") {
+      const filter = { page, term, state: state.success ? state.data : undefined };
+      content = <CompanyRegistry data={await loadCompanyRegistry(client, org, filter)} filter={filter} />;
     } else if (section === "overview") {
       const base = () =>
         client.from("crm_companies").select("id", { count: "exact", head: true }).eq("organization_id", org);

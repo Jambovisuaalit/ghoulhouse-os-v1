@@ -83,6 +83,14 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   await page.goto("/workspace/commercial/contracts");
   await expect(page.getByRole("link", { name: "Lataa sopimusluonnos-PDF" })).toHaveCount(1);
   await pdfDownload(page, "Lataa sopimusluonnos-PDF", info.outputPath("contract-draft.pdf"));
+  await page.goto("/workspace/crm/companies");
+  await page.getByRole("table", { name: "Yritysrekisterin taulukko" }).getByRole("link").first().click();
+  await expect(page.getByRole("link", { name: "Synteettinen tarjous · v1", exact: true })).toBeVisible();
+  await expect(page.getByText(/Sisäisesti hyväksytty/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sopimusluonnos (PDF)", exact: true })).toBeVisible();
+  await expect(page.getByText(/Allekirjoituksen, sopimuksen voimassaolon tai maksun tilaa ei/)).toBeVisible();
+  await page.goto("/workspace/commercial/contracts");
+
   for (const [width, height] of [
     [1280, 800],
     [320, 568],

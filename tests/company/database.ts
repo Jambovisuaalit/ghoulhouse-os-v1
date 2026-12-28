@@ -80,6 +80,13 @@ export async function companyDatabase() {
               ]);
               return { status: 200, data: r.rows[0].value };
             }
+            if (resource === "rpc/gh_crm_company_owner_labels") {
+              const result = await q.query<{ value: unknown }>(
+                "select public.gh_crm_company_owner_labels($1,$2::uuid[]) as value",
+                [body.p_org, body.p_company_ids],
+              );
+              return { status: 200, data: result.rows[0].value };
+            }
             if (resource === "rpc/gh_crm_ready") {
               const r = await q.query<{ value: boolean }>("select public.gh_crm_ready($1,$2) as value", [
                 body.p_org,
@@ -166,13 +173,24 @@ export async function companyDatabase() {
             sql += ` limit ${Math.max(0, limit)} offset ${Math.max(0, offset)}`;
           }
           const result = await q.query(sql, values);
+          const count =
+            method === "GET" || method === "HEAD"
+              ? Number(
+                  (
+                    await q.query<{ n: number }>(
+                      `select count(*)::int as n from public.${ident(resource)}${where}`,
+                      values,
+                    )
+                  ).rows[0].n,
+                )
+              : result.rows.length;
           if (accept.includes("vnd.pgrst.object"))
             return result.rows.length === 1
               ? { status: 200, data: result.rows[0] }
               : result.rows.length === 0
                 ? { status: 200, data: null }
                 : { status: 406, data: { code: "PGRST116" } };
-          return { status: 200, data: result.rows, count: result.rows.length };
+          return { status: 200, data: result.rows, count };
         })();
       } catch (error) {
         await tx.exec("rollback to savepoint rest_call");

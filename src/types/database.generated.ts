@@ -8,6 +8,7 @@
 // 20261226083000_company_master_crm_v1.sql: eed7a795141bfcae0b2b3321f01e46aa17036eab0c4c110eaa91f739f58a3991
 // 20261226111500_commercial_engine_v1.sql: 35a147c2a7e0410403510734233803d4921ec8c2b2aa6fe6d3b45f06852518c2
 // 20261226191113_gh_master_data_database_enforcement_v1.sql: 34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb
+// 20261228065141_gh_os_company_registry_owner_labels_v1.sql: 9dd19622a14b4e062fbb46accea15908f04995dc901b8534c71764328c2dde78
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1539,6 +1540,7 @@ export type Database = {
         Returns: string;
       };
       gh_commercial_release: { Args: { p_org: string; p_catalog: string }; Returns: string };
+      gh_crm_company_owner_labels: { Args: { p_org: string; p_company_ids: string[] }; Returns: Json };
       gh_crm_import: { Args: { p_org: string; p_rows: Json }; Returns: string };
       gh_crm_ready: { Args: { p_org: string; p_company: string }; Returns: boolean };
       gh_has_permission: { Args: { p_org: string; p_permission: string }; Returns: boolean };

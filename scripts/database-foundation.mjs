@@ -74,6 +74,9 @@ try {
       notices,
     );
     assert.equal(assertions - masterDataBefore, 32, "Master data enforcement acceptance missing");
+    const registryBefore = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/revenue/company-registry-test.sql", root), "utf8"), notices);
+    assert.equal(assertions - registryBefore, 8, "Company registry owner isolation coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);
@@ -153,7 +156,14 @@ try {
     }
     output += "    };\n    Functions: {\n";
     const rpcType = (type) => {
-      const types = { uuid: "string", text: "string", boolean: "boolean", jsonb: "Json", integer: "number" };
+      const types = {
+        uuid: "string",
+        "uuid[]": "string[]",
+        text: "string",
+        boolean: "boolean",
+        jsonb: "Json",
+        integer: "number",
+      };
       assert.ok(Object.hasOwn(types, type), `Unsupported RPC type: ${type}`);
       return types[type];
     };

@@ -32,6 +32,10 @@
     {
       "file": "20261226191113_gh_master_data_database_enforcement_v1.sql",
       "sha256": "34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb"
+    },
+    {
+      "file": "20261228065141_gh_os_company_registry_owner_labels_v1.sql",
+      "sha256": "9dd19622a14b4e062fbb46accea15908f04995dc901b8534c71764328c2dde78"
     }
   ]
 }

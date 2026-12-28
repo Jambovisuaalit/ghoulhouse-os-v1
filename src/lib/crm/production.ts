@@ -53,6 +53,15 @@ export const companySchema = z.object({
   next_action: z.string(),
 });
 export type Company = z.infer<typeof companySchema>;
+export const companyCardSchema = companySchema.extend({
+  icp_score: z.number().nullable(),
+  updated_at: z.string().refine((value) => Number.isFinite(Date.parse(value))),
+  customer_check: z.enum(["unknown", "clear", "blocked"]),
+  contact_check: z.enum(["unknown", "clear", "blocked"]),
+  marketing_check: z.enum(["unknown", "clear", "blocked"]),
+});
+export type CompanyCardDetails = z.infer<typeof companyCardSchema>;
+
 export const contactInput = z.object({
   name: z.string().trim().min(1).max(200),
   title: shortText,

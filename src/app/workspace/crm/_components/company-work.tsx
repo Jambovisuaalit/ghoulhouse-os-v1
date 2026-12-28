@@ -1,118 +1,164 @@
+import type { ReactNode } from "react";
+
 import Link from "next/link";
 
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { z } from "zod";
-
 import { money } from "@/lib/commercial/persistence";
-import { dateTime, taskRow } from "@/lib/workspace/sales-data";
+import type { loadCompanyWork } from "@/lib/crm/company-work";
+import { dateTime } from "@/lib/workspace/sales-data";
 
-// Uses the already-authorized, request-scoped sales client. Every query binds tenant + company.
-export async function CompanyWork({
-  client,
-  organization,
-  company,
+const taskStatus = { open: "Avoin", done: "Valmis", cancelled: "Peruttu" } as const;
+
+function Panel({
+  title,
+  count,
+  shown,
+  children,
 }: {
-  client: SupabaseClient;
-  organization: string;
-  company: string;
+  title: string;
+  count: number | null;
+  shown: number;
+  children: ReactNode;
 }) {
-  const [offers, contracts, prospects] = await Promise.all([
-    client
-      .from("commercial_offers")
-      .select("id,title,version,total_cents")
-      .eq("organization_id", organization)
-      .eq("company_id", company)
-      .order("created_at", { ascending: false })
-      .limit(20),
-    client
-      .from("commercial_contract_drafts")
-      .select("id,offer_id")
-      .eq("organization_id", organization)
-      .eq("company_id", company)
-      .order("created_at", { ascending: false })
-      .limit(20),
-    client.from("prospects").select("id").eq("organization_id", organization).eq("company_id", company).limit(2),
-  ]);
-  const offerRows = z
-    .array(z.object({ id: z.uuid(), title: z.string(), version: z.number(), total_cents: z.number() }))
-    .safeParse(offers.data);
-  const contractRows = z.array(z.object({ id: z.uuid(), offer_id: z.uuid() })).safeParse(contracts.data);
-  const prospectRows = z.array(z.object({ id: z.uuid() })).safeParse(prospects.data);
-  const prospect = !prospects.error && prospectRows.success ? prospectRows.data[0]?.id : null;
-  const tasks = prospect
-    ? await client
-        .from("sales_tasks")
-        .select("id,prospect_id,title,status,due_at,assigned_to")
-        .eq("organization_id", organization)
-        .eq("prospect_id", prospect)
-        .eq("status", "open")
-        .order("due_at")
-        .limit(20)
-    : null;
-  const taskRows = z.array(taskRow).safeParse(tasks?.data ?? []);
   return (
-    <section aria-label="Yrityksen yhteinen työ" className="grid items-start gap-4 lg:grid-cols-3">
-      <section className="ghds-panel flex flex-col gap-3">
-        <h3 className="font-semibold">Tarjoukset</h3>
-        {offers.error || !offerRows.success ? (
-          <p role="status">Tarjoustietoja ei voitu ladata.</p>
-        ) : !offerRows.data.length ? (
-          <p>Ei tallennettuja tarjouksia.</p>
-        ) : (
-          <ul className="divide-y">
-            {offerRows.data.map((o) => (
-              <li key={o.id} className="py-2">
-                <Link className="underline" href={`/workspace/commercial/offers#offer-${o.id}`}>
-                  {o.title} · v{o.version}
+    <section className="space-y-3 rounded-lg border p-4">
+      <h3 className="font-semibold">
+        {title}
+        {count !== null ? ` (${count})` : ""}
+      </h3>
+      {count === null ? (
+        <p role="status">Tietoja ei voitu ladata. Tilaa ei ole vahvistettu.</p>
+      ) : count === 0 ? (
+        <p>Ei tallennettuja tietueita.</p>
+      ) : (
+        <>
+          {children}
+          {count > shown && (
+            <p className="text-muted-foreground text-xs">
+              Näytetään {shown} / {count} viimeisimmästä tai lähimmästä tietueesta.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+export function CompanyWork({ data }: { data: Awaited<ReturnType<typeof loadCompanyWork>> }) {
+  const { offers, contracts, opportunities, events, approvals, stages, tasks } = data;
+  return (
+    <section id="company-work" aria-label="Yrityksen myynti ja kaupallinen aineisto" className="space-y-4">
+      <h2 className="text-lg font-semibold">Myynti ja kaupallinen aineisto</h2>
+      <Panel title="Myyntimahdollisuudet" count={opportunities?.count ?? null} shown={opportunities?.rows.length ?? 0}>
+        <ul className="divide-y">
+          {opportunities?.rows.map((row) => {
+            const stage = stages.get(row.stage_id);
+            return (
+              <li key={row.id} className="space-y-1 py-3">
+                <Link className="font-medium underline" href={`/workspace/crm/revenue?id=${row.prospect_id}`}>
+                  {row.title}
                 </Link>
-                <p className="text-xs">{money(o.total_cents)} sis. ALV</p>
+                <p>
+                  CRM-vaihe: {stage?.label ?? "Vaihetta ei voitu vahvistaa"}
+                  {stage?.outcome === "won" ? " (voitettu CRM:ssä, ei sopimus- tai maksuvahvistus)" : ""}
+                </p>
+                <p>
+                  Arvioitu kuukausiarvo:{" "}
+                  {row.estimated_monthly_value_cents === null
+                    ? "Ei tiedossa"
+                    : money(row.estimated_monthly_value_cents)}
+                </p>
+                <p>Seuraava toimi: {row.next_action || "Ei kirjattu"}</p>
+                <p className="text-muted-foreground text-xs">Päivitetty {dateTime(row.updated_at)}</p>
               </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      <section className="ghds-panel flex flex-col gap-3">
-        <h3 className="font-semibold">Sopimukset</h3>
-        {contracts.error || !contractRows.success ? (
-          <p role="status">Sopimustietoja ei voitu ladata.</p>
-        ) : !contractRows.data.length ? (
-          <p>Ei sopimusluonnoksia.</p>
-        ) : (
-          <ul>
-            {contractRows.data.map((c) => (
-              <li key={c.id}>
-                <a
-                  className="inline-flex min-h-11 items-center underline"
-                  href={`/workspace/commercial/pdf?kind=contract&id=${c.id}`}
-                >
-                  Sopimusluonnos (PDF)
-                </a>
+            );
+          })}
+        </ul>
+      </Panel>
+      <Panel title="Myyntihistorian muutokset" count={events?.count ?? null} shown={events?.rows.length ?? 0}>
+        <ul className="divide-y">
+          {events?.rows.map((event) => {
+            const before =
+              typeof event.old_state?.stage_id === "string" ? stages.get(event.old_state.stage_id)?.label : undefined;
+            const after =
+              typeof event.new_state.stage_id === "string" ? stages.get(event.new_state.stage_id)?.label : undefined;
+            return (
+              <li key={event.id} className="py-2">
+                <p>
+                  {event.operation === "INSERT"
+                    ? "Myyntimahdollisuus kirjattu"
+                    : before && after && before !== after
+                      ? `CRM-vaihe: ${before} → ${after}`
+                      : "Myyntimahdollisuutta päivitetty"}
+                </p>
+                <p className="text-muted-foreground text-xs">{dateTime(event.occurred_at)} · Järjestelmän muutosloki</p>
               </li>
-            ))}
-          </ul>
-        )}
-        <p className="text-muted-foreground text-xs">Luonnos ei osoita allekirjoitusta tai aktiivista asiakkuutta.</p>
-      </section>
-      <section className="ghds-panel flex flex-col gap-3">
-        <h3 className="font-semibold">Avoimet myyntitehtävät</h3>
-        {prospects.error || tasks?.error || !taskRows.success ? (
-          <p role="status">Tehtäviä ei voitu ladata.</p>
-        ) : !taskRows.data.length ? (
-          <p>Ei avoimia myyntitehtäviä.</p>
-        ) : (
+            );
+          })}
+        </ul>
+      </Panel>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Panel title="Myyntitehtävät" count={tasks?.count ?? null} shown={tasks?.rows.length ?? 0}>
           <ul className="divide-y">
-            {taskRows.data.map((task) => (
+            {tasks?.rows.map((task) => (
               <li key={task.id} className="py-2">
                 <Link className="underline" href={`/workspace/crm/revenue?id=${task.prospect_id}`}>
                   {task.title}
                 </Link>
-                <p className="text-xs">{dateTime(task.due_at)}</p>
+                <p>
+                  {taskStatus[task.status]} · Määräaika: {task.due_at ? dateTime(task.due_at) : "Ei määritetty"}
+                </p>
               </li>
             ))}
           </ul>
-        )}
-        <p className="text-muted-foreground text-xs">Enintään 20 tietuetta kustakin lähteestä.</p>
-      </section>
+        </Panel>
+        <Panel title="Tarjoukset" count={offers?.count ?? null} shown={offers?.rows.length ?? 0}>
+          <ul className="divide-y">
+            {offers?.rows.map((offer) => (
+              <li key={offer.id} className="py-2">
+                <Link className="font-medium underline" href={`/workspace/commercial/offers#offer-${offer.id}`}>
+                  {offer.title} · v{offer.version}
+                </Link>
+                <p>
+                  {money(offer.total_cents)} sis. ALV · {dateTime(offer.created_at)}
+                </p>
+                <p>
+                  {approvals === null
+                    ? "Sisäistä hyväksyntää ei voitu tarkistaa"
+                    : approvals.has(offer.id)
+                      ? `Sisäisesti hyväksytty ${dateTime(approvals.get(offer.id) ?? null)}`
+                      : "Sisäistä hyväksyntää ei kirjattu"}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <p className="text-muted-foreground text-xs">
+            Sisäinen hyväksyntä ei osoita tarjouksen lähettämistä tai asiakkaan hyväksyntää.
+          </p>
+        </Panel>
+      </div>
+      <Panel
+        title="Sopimukset – tallennetut luonnokset"
+        count={contracts?.count ?? null}
+        shown={contracts?.rows.length ?? 0}
+      >
+        <ul className="divide-y">
+          {contracts?.rows.map((draft) => (
+            <li key={draft.id} className="py-2">
+              <a
+                className="inline-flex min-h-11 items-center underline"
+                href={`/workspace/commercial/pdf?kind=contract&id=${draft.id}`}
+              >
+                Sopimusluonnos (PDF)
+              </a>
+              <p>Luotu {dateTime(draft.created_at)}</p>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <p className="text-muted-foreground text-xs">
+        Nykyinen tietomalli tallentaa sopimusluonnoksia. Allekirjoituksen, sopimuksen voimassaolon tai maksun tilaa ei
+        ole varmennettu tässä rekisterissä.
+      </p>
     </section>
   );
 }

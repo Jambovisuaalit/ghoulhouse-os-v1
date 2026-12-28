@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
-import type { Company, Contact } from "@/lib/crm/production";
+import type { CompanyCardDetails, Contact } from "@/lib/crm/production";
 import { statuses } from "@/lib/crm/production";
 
 const fieldClass = "block min-h-11 w-full rounded-md border bg-background px-3";
@@ -93,6 +93,10 @@ export function ContactFields({ contact }: { contact?: Contact }) {
 export function CompanyCard({
   company,
   contacts,
+  contactCount,
+  historyCount,
+  ownerName,
+  work,
   userId,
   create,
   update,
@@ -100,17 +104,23 @@ export function CompanyCard({
   contactReady,
   canReview,
 }: {
-  company: Company;
-  contacts: Contact[];
+  company: CompanyCardDetails;
+  contacts: Contact[] | null;
+  contactCount: number | null;
+  historyCount: number | null;
+  ownerName: string | null;
+  work: ReactNode;
   userId: string;
   create: boolean;
   update: boolean;
-  contactReady: boolean;
+  contactReady: boolean | null;
   canReview: boolean;
-  history: { id: string; kind: string; channel: string; note: string; occurred_at: string }[];
+  history: { id: string; kind: string; channel: string; note: string; occurred_at: string }[] | null;
 }) {
   const mine = company.assigned_to === userId;
-  const eligible = contactReady;
+  const eligible = contactReady === true;
+  const checks = { unknown: "Vahvistamatta", clear: "Tarkistuksessa ei estettä", blocked: "Este havaittu" } as const;
+  const industry = { remodeling: "Remontointi", other: "Muu", unknown: "Vahvistamatta" } as const;
   return (
     <div className="space-y-5">
       <div className={panelClass}>
@@ -125,20 +135,202 @@ export function CompanyCard({
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">ICP</dt>
-            <dd>{company.icp_score}/100</dd>
+            <dd>{company.icp_score === null ? "Ei laskettu" : `${company.icp_score}/100 (kirjattu arvio)`}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Kontaktointitila</dt>
             <dd className="font-semibold">{company.status}</dd>
           </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Vastuuhenkilö</dt>
+            <dd>{company.assigned_to ? ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Paikkakunta (kirjattu)</dt>
+            <dd>{company.municipality || "Ei tiedossa"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Verkkotunnus (kirjattu)</dt>
+            <dd>{company.website_domain || "Ei tiedossa"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Toimiala (kirjattu)</dt>
+            <dd>{industry[company.industry]}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Henkilöstö (kirjattu)</dt>
+            <dd>{company.employees ?? "Ei tiedossa"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Viimeisin päivitys</dt>
+            <dd>
+              <time dateTime={company.updated_at}>
+                {new Date(company.updated_at).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })}
+              </time>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Asiakkuushistoria</dt>
+            <dd>{checks[company.customer_check]}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Kontaktointihistoria</dt>
+            <dd>{checks[company.contact_check]}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Markkinointikiellot</dt>
+            <dd>{checks[company.marketing_check]}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Päättäjä</dt>
+            <dd>{company.decision_maker_verified ? "Vahvistettu CRM:ssä" : "Vahvistamatta"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Uusimaa</dt>
+            <dd>{company.uusimaa ? "Vahvistettu CRM:ssä" : "Vahvistamatta"}</dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground text-sm">Projektit yli 3 000 €</dt>
+            <dd>{company.projects_over_3000 ? "Vahvistettu CRM:ssä" : "Vahvistamatta"}</dd>
+          </div>
         </dl>
         <p>{company.status_evidence || "Kontaktointihistoria ja estolistat tarkistamatta."}</p>
         <p>
-          {eligible ? "Tarkista ajantasainen hyväksyntä tutkimustyötilasta." : "Ei kontaktointikelpoinen."}{" "}
+          {contactReady === null
+            ? "Kontaktointikelpoisuutta ei voitu tarkistaa. Ei kontaktointia."
+            : eligible
+              ? "Ajantasainen kontaktointikelpoisuus varmennettu järjestelmästä. Tarkista toimivaltasi ennen yhteydenottoa."
+              : "Ei kontaktointikelpoinen."}{" "}
           {mine ? "Omassa jonossasi." : ""}
         </p>
+        <p className="text-muted-foreground text-xs">
+          Rekisteriin kirjattuja perustietoja ei esitetä viranomaisen vahvistamina. Tarkistusstatus ja lähdeperuste ovat
+          erillisiä.
+        </p>
         <p>Seuraava toimenpide: {company.next_action || "Ei määritetty"}</p>
+        <nav aria-label="Yrityskortin osiot" className="flex flex-wrap gap-3">
+          <a className="underline" href="#company-contacts">
+            Yhteyshenkilöt
+          </a>
+          <a className="underline" href="#company-history">
+            Kontaktointihistoria
+          </a>
+          <a className="underline" href="#company-work">
+            Myynti, tehtävät, tarjoukset ja sopimukset
+          </a>
+          {update && (
+            <a className="underline" href="#company-edit">
+              Muokkaa tietoja
+            </a>
+          )}
+        </nav>
       </div>
+      <section id="company-contacts" className="space-y-3">
+        <h3 className="font-semibold">Yhteyshenkilöt {contacts && contactCount !== null ? `(${contactCount})` : ""}</h3>
+        <p className="text-muted-foreground text-sm">
+          Tallennetut yhteystiedot; ajantasaisuus ei ole erikseen vahvistettu.
+        </p>
+        {contacts === null ? (
+          <p role="status">Yhteystietoja ei voitu ladata.</p>
+        ) : (
+          contacts.length === 0 && <p>Ei tallennettuja yhteyshenkilöitä.</p>
+        )}
+        {contacts?.map((contact) =>
+          update ? (
+            <ActionForm key={contact.id} company={company.id} action="edit-contact" label="Tallenna yhteystieto">
+              <input type="hidden" name="contact_id" value={contact.id} />
+              <ContactFields contact={contact} />
+            </ActionForm>
+          ) : (
+            <p key={contact.id}>
+              {contact.name} – {contact.title} – {contact.email} – {contact.phone}
+            </p>
+          ),
+        )}
+        {contacts && contactCount !== null && contactCount > contacts.length && (
+          <p>
+            Näytetään {contacts.length} / {contactCount} yhteyshenkilöä.
+          </p>
+        )}
+        {create && (
+          <ActionForm company={company.id} action="contact" label="Lisää yhteyshenkilö">
+            <ContactFields />
+          </ActionForm>
+        )}
+      </section>
+      <section id="company-history" className="space-y-3">
+        <h3 className="font-semibold">
+          Kontaktointihistoria {history && historyCount !== null ? `(${historyCount})` : ""}
+        </h3>
+        <p className="text-muted-foreground text-sm">
+          CRM:ään kirjatut tapahtumat ja muistiinpanot. Kirjaus ei itsessään vahvista ulkopuolista viestintää.
+        </p>
+        {history === null ? (
+          <p role="status">Kontaktointihistoriaa ei voitu ladata.</p>
+        ) : (
+          history.length === 0 && <p>Ei kirjattuja tapahtumia.</p>
+        )}
+        {history?.map((event) => (
+          <article key={event.id} className="rounded-lg border p-3">
+            <p className="font-medium">
+              {new Date(event.occurred_at).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })} · {event.kind} ·{" "}
+              {event.channel}
+            </p>
+            <p className="whitespace-pre-wrap">{event.note}</p>
+          </article>
+        ))}
+        {history && historyCount !== null && historyCount > history.length && (
+          <p>
+            Näytetään {history.length} / {historyCount} viimeisintä tapahtumaa.
+          </p>
+        )}
+        {update && (
+          <ActionForm company={company.id} action="history" label="Kirjaa tapahtuma">
+            <label className="block">
+              Tapahtuma
+              <select className={fieldClass} name="kind">
+                {mine && eligible && (
+                  <>
+                    <option value="contact">Yhteydenotto</option>
+                    <option value="followup">Seurantayhteydenotto</option>
+                  </>
+                )}
+                <option value="history">Aiempi historia / avoin keskustelu</option>
+                <option value="opt_out">Markkinointikielto (ESTO)</option>
+              </select>
+            </label>
+            <label className="block">
+              Kanava
+              <select name="channel" className={fieldClass}>
+                <option value="phone">Puhelu</option>
+                <option value="email">Sähköposti</option>
+                <option value="whatsapp">WhatsApp</option>
+                <option value="other">Muu</option>
+              </select>
+            </label>
+            <label className="block">
+              Muistiinpano
+              <textarea
+                name="note"
+                required
+                maxLength={1000}
+                rows={3}
+                className="bg-background block w-full rounded-md border p-3"
+              />
+            </label>
+            <p className="text-muted-foreground text-sm">
+              Kirjaus asettaa HOLD-tilan. Markkinointikielto asettaa pysyvän ESTO-tilan ja poistaa yrityksen
+              aktiivisesta jonosta.
+            </p>
+          </ActionForm>
+        )}
+      </section>
+      {work}
+      {update && (
+        <section id="company-edit">
+          <h2 className="text-lg font-semibold">Muokkaa yritystietoja</h2>
+        </section>
+      )}
       {update && (
         <>
           {(!company.assigned_to || mine) && (
@@ -213,80 +405,6 @@ export function CompanyCard({
           )}
         </>
       )}
-      <section className="space-y-3">
-        <h3 className="font-semibold">Yhteyshenkilöt</h3>
-        {contacts.length === 0 && <p>Ei yhteyshenkilöitä.</p>}
-        {contacts.map((contact) =>
-          update ? (
-            <ActionForm key={contact.id} company={company.id} action="edit-contact" label="Tallenna yhteystieto">
-              <input type="hidden" name="contact_id" value={contact.id} />
-              <ContactFields contact={contact} />
-            </ActionForm>
-          ) : (
-            <p key={contact.id}>
-              {contact.name} – {contact.title} – {contact.email} – {contact.phone}
-            </p>
-          ),
-        )}
-        {create && (
-          <ActionForm company={company.id} action="contact" label="Lisää yhteyshenkilö">
-            <ContactFields />
-          </ActionForm>
-        )}
-      </section>
-      <section className="space-y-3">
-        <h3 className="font-semibold">Kontaktointihistoria</h3>
-        {history.length === 0 && <p>Ei kirjattuja tapahtumia.</p>}
-        {history.map((event) => (
-          <article key={event.id} className="rounded-lg border p-3">
-            <p className="font-medium">
-              {new Date(event.occurred_at).toLocaleString("fi-FI", { timeZone: "Europe/Helsinki" })} · {event.kind} ·{" "}
-              {event.channel}
-            </p>
-            <p className="whitespace-pre-wrap">{event.note}</p>
-          </article>
-        ))}
-        {update && (
-          <ActionForm company={company.id} action="history" label="Kirjaa tapahtuma">
-            <label className="block">
-              Tapahtuma
-              <select className={fieldClass} name="kind">
-                {mine && eligible && (
-                  <>
-                    <option value="contact">Yhteydenotto</option>
-                    <option value="followup">Seurantayhteydenotto</option>
-                  </>
-                )}
-                <option value="history">Aiempi historia / avoin keskustelu</option>
-                <option value="opt_out">Markkinointikielto (ESTO)</option>
-              </select>
-            </label>
-            <label className="block">
-              Kanava
-              <select name="channel" className={fieldClass}>
-                <option value="phone">Puhelu</option>
-                <option value="email">Sähköposti</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="other">Muu</option>
-              </select>
-            </label>
-            <label className="block">
-              Muistiinpano
-              <textarea
-                name="note"
-                required
-                maxLength={1000}
-                rows={3}
-                className="bg-background block w-full rounded-md border p-3"
-              />
-            </label>
-            <p className="text-muted-foreground text-sm">
-              Kirjaus asettaa HOLD-tilan. Markkinointikielto asettaa pysyvän ESTO-tilan ja poistaa yrityksen
-              aktiivisesta jonosta.
-            </p>
-          </ActionForm>
-        )}
-      </section>
     </div>
   );
 }

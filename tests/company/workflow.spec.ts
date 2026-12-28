@@ -12,6 +12,14 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+  await page.goto("/workspace/crm/companies");
+  const registry = page.getByRole("table", { name: "Yritysrekisterin taulukko" });
+  const existing = registry.getByRole("row").filter({ hasText: "Tutkimusyritys" });
+  await expect(existing).toContainText("Fixture seller");
+  await expect(existing.getByRole("cell").last().locator("time")).toHaveAttribute("datetime", /.+/);
+  await expect(page.getByRole("navigation", { name: "Yritysrekisterin sivutus" })).toContainText("Sivu 1 / 1");
+  await expect(page.getByText("1 hakutulosta", { exact: false })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("company-registry-desktop.png"), fullPage: true });
   await page.goto("/workspace/crm/create");
   await page.getByLabel("Virallinen nimi").fill("Uusi pysyvä yritys");
   await page.getByLabel("Y-tunnus").fill("2345678-0");
@@ -34,7 +42,7 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(
     page.getByRole("link", { name: "Synteettinen yhteyshenkilö · Uusi pysyvä yritys", exact: true }),
   ).toBeVisible();
-  await page.goto("/workspace/crm/companies?q=23456780&state=" + encodeURIComponent("EPÄSELVÄ"));
+  await page.goto(`/workspace/crm/companies?q=23456780&state=${encodeURIComponent("EPÄSELVÄ")}`);
   await expect(page.getByRole("link", { name: "Uusi pysyvä yritys", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
   await page.goto("/workspace/crm/revenue");
@@ -119,7 +127,16 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(column.getByText("Seuraavaksi: Valmistele neuvottelu", { exact: true })).toBeVisible();
 
   await page.screenshot({ path: info.outputPath("sales-kanban-desktop.png"), fullPage: true });
-  await page.goto("/workspace/crm/revenue?id=" + selected);
+  await page.goto(`/workspace/crm/company?id=${targetId}`);
+  await expect(page.getByRole("heading", { name: "Tutkimusyritys", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Myyntimahdollisuudet/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Testimahdollisuus", exact: true })).toBeVisible();
+  await expect(page.getByText("CRM-vaihe: Testineuvottelu", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Testitehtävä", exact: true })).toBeVisible();
+  await expect(page.getByText("CRM-vaihe: Testivaihe → Testineuvottelu", { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("company-card-desktop.png"), fullPage: true });
+
+  await page.goto(`/workspace/crm/revenue?id=${selected}`);
 
   // Tampering with the immutable company/tenant through a form never becomes approval.
   const forged = await page.request.post("/workspace/crm/revenue/save", {
