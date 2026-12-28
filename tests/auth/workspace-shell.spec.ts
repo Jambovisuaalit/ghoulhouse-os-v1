@@ -20,13 +20,14 @@ test.beforeEach(async ({ page }) => {
 });
 test("grouped permission nav and command palette close with Escape and restore trigger focus", async ({ page }) => {
   const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  await nav.getByRole("button", { name: "CRM", exact: true }).click();
   await expect(nav.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: "Talous", exact: true })).toHaveCount(0);
+  await expect(nav.locator('a[href^="/workspace/finance/"]')).toHaveCount(0);
   await page.getByRole("button", { name: /Haku Ctrl/ }).click();
   const command = page.getByRole("dialog", { name: "Siirry näkymään" });
   await expect(command).toBeVisible();
   await command.getByLabel("Hae näkymää").fill("sopim");
-  await expect(command.getByRole("link", { name: "Sopimukset", exact: true })).toBeVisible();
+  await expect(command.getByRole("link", { name: "Sopimusluonnokset", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(command).not.toBeVisible();
   await expect(page.getByRole("button", { name: /Haku Ctrl/ })).toBeFocused();
@@ -50,10 +51,9 @@ test("dirty profile is protected on in-app navigation; cancelling preserves ente
   await page.goto("/workspace/profile");
   await page.getByLabel("Näyttönimi", { exact: true }).fill("Tallentamaton nimi");
   page.once("dialog", (dialog) => dialog.dismiss());
-  await page
-    .getByRole("navigation", { name: "Käyttäjävalikko", exact: true })
-    .getByRole("link", { name: "Työpöytä", exact: true })
-    .click();
+  const nav = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  await nav.getByRole("button", { name: "Työpöytä", exact: true }).click();
+  await nav.getByRole("link", { name: "Yleiskatsaus", exact: true }).click();
   await expect(page).toHaveURL(/\/workspace\/profile$/);
   await expect(page.getByLabel("Näyttönimi", { exact: true })).toHaveValue("Tallentamaton nimi");
 });

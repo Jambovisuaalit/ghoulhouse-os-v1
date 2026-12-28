@@ -3,9 +3,7 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { KpiCard, PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
-import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { allowedDashboards } from "@/lib/dashboard/access.server";
 import { dateTime, money, opportunityRow, ownTasks } from "@/lib/workspace/sales-data";
 import { workspaceContext } from "@/lib/workspace/server";
 
@@ -16,7 +14,7 @@ export default async function WorkspacePage() {
   if (!context?.active) return <WorkspaceFailure />;
   const { client, userId } = context;
   const org = context.active.id;
-  const [sales, management, production, dashboards] = await Promise.all([
+  const [sales, management, production] = await Promise.all([
     requirePermission(client, org, "sales.read").then(
       () => true,
       () => false,
@@ -29,7 +27,6 @@ export default async function WorkspacePage() {
       () => true,
       () => false,
     ),
-    allowedDashboards().catch(() => []),
   ]);
   const tasks = sales ? await ownTasks(client, org, userId).catch(() => null) : null;
   const open = tasks?.filter((task) => task.status === "open");
@@ -163,24 +160,8 @@ export default async function WorkspacePage() {
           kind="empty"
           title="Tuotannon työjono odottaa tietolähdettä"
           description="Projektien, toimitusten ja hyväksyntöjen tilaa ei näytetä esimerkkidatana."
-          action={
-            <Button asChild variant="outline">
-              <Link href="/workspace/projects/overview">Avaa projektit</Link>
-            </Button>
-          }
         />
       )}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Omat vastuualueet</h2>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {dashboards.map((d) => (
-            <Link key={d.id} href={`/workspace/dashboard/${d.id}`} className="ghds-panel font-medium underline">
-              {d.title}
-            </Link>
-          ))}
-        </div>
-        {!dashboards.length && <p>Käyttöoikeuksia vastuualueisiin ei ole myönnetty tai niitä ei voitu varmentaa.</p>}
-      </section>
     </>
   );
 }

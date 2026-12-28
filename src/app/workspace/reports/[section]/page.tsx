@@ -33,21 +33,6 @@ export default async function ReportPage({
   return (
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
-      <nav aria-label="Raportointi" className="flex flex-wrap gap-3">
-        {allowed.map(
-          (r) =>
-            r && (
-              <Link
-                key={r[0]}
-                aria-current={section === r[0] ? "page" : undefined}
-                className="inline-flex min-h-11 items-center underline"
-                href={`/workspace/reports/${r[0]}?period=${period}`}
-              >
-                {r[1]}
-              </Link>
-            ),
-        )}
-      </nav>
       <nav aria-label="Ajanjakso" className="flex flex-wrap gap-2">
         {periods.map(([id, label]) => (
           <Link

@@ -126,22 +126,12 @@
 :where(.gh-workspace-nav) {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 6px;
 }
 :where(.gh-workspace-nav section) {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  min-width: 0;
 }
-:where(.gh-workspace-nav h2) {
-  font-size: 0.65rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.09em;
-  color: var(--gh-bone);
-  margin: 4px 10px 6px;
-}
-:where(.gh-workspace-nav a, .gh-workspace-nav form button) {
+:where(.gh-workspace-nav a, .gh-workspace-nav button) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -153,17 +143,55 @@
   text-align: left;
   width: 100%;
 }
+:where(.gh-workspace-nav .gh-nav-parent) {
+  font-weight: 650;
+}
+:where(.gh-nav-parent span) {
+  flex: 1;
+  min-width: 0;
+}
 :where(.gh-workspace-nav svg) {
   height: 17px;
   width: 17px;
   flex-shrink: 0;
 }
-:where(.gh-workspace-nav a:hover, .gh-workspace-nav button:hover) {
+:where(.gh-nav-chevron) {
+  transition: transform 120ms ease;
+}
+:where(.gh-nav-parent[aria-expanded="true"] .gh-nav-chevron) {
+  transform: rotate(180deg);
+}
+:where(.gh-nav-children) {
+  display: flex;
+  flex-direction: column;
+  margin: 3px 0 4px 18px;
+  padding-left: 9px;
+  border-left: 1px solid currentColor;
+  gap: 2px;
+}
+:where(.gh-nav-children[hidden]) {
+  display: none;
+}
+:where(.gh-nav-children a) {
+  font-size: 0.79rem;
+  overflow-wrap: anywhere;
+}
+:where(.gh-nav-unavailable) {
+  font-size: 0.75rem;
+  padding: 8px 10px;
+  line-height: 1.5;
+}
+:where(.gh-workspace-nav a:hover, .gh-workspace-nav button:hover, .gh-nav-parent[data-active="true"]) {
   background: color-mix(in srgb, var(--gh-ink), var(--gh-ghost) 12%);
 }
-:where(.gh-workspace-nav a[aria-current="page"]) {
+:where(.gh-workspace-nav a[aria-current="page"], .gh-workspace-nav a[aria-current="location"]) {
   background: var(--gh-red);
   color: var(--gh-on-primary);
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.gh-nav-chevron) {
+    transition: none;
+  }
 }
 :where(
   .gh-workspace-sidebar a:focus-visible,
@@ -441,11 +469,19 @@
 :where(.gh-workspace-dialog .gh-workspace-nav h2) {
   color: var(--gh-muted);
 }
-:where(.gh-workspace-dialog .gh-workspace-nav a:hover) {
+:where(
+  .gh-workspace-dialog .gh-workspace-nav a:hover,
+  .gh-workspace-dialog .gh-workspace-nav button:hover,
+  .gh-workspace-dialog .gh-nav-parent[data-active="true"]
+) {
   background: var(--muted);
 }
-:where(.gh-workspace-dialog .gh-workspace-nav a[aria-current="page"]) {
+:where(
+  .gh-workspace-dialog .gh-workspace-nav a[aria-current="page"],
+  .gh-workspace-dialog .gh-workspace-nav a[aria-current="location"]
+) {
   background: var(--gh-primary);
+  color: var(--gh-on-primary);
 }
 :where(.gh-workspace .ghds-panel) {
   padding: 20px;
@@ -494,7 +530,7 @@
     padding-inline: 20px;
   }
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   :where(.gh-workspace) {
     display: block;
   }

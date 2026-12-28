@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { organizationNavigation } from "@/lib/workspace/navigation";
 import { workspaceContext } from "@/lib/workspace/server";
 
 const sections = [
@@ -135,7 +136,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
       <h1 className="text-2xl font-bold">{title}</h1>
       <nav aria-label="Organisaatiohallinta" className="flex flex-wrap gap-3">
         {sections
-          .filter(([id]) => id === "overview" || (id === "audit" ? audit : members))
+          .filter(([id]) => organizationNavigation.has(id) && (id === "overview" || (id === "audit" ? audit : members)))
           .map(([id, label]) => (
             <Link
               key={id}

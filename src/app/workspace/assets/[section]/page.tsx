@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { assetFields, assetSections } from "@/lib/assets/registry";
@@ -41,20 +40,6 @@ export default async function AssetsPage({ params }: { params: Promise<{ section
   return (
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
-      <nav aria-label="Materiaalikirjasto" className="flex flex-wrap gap-3">
-        {assetSections
-          .filter(([id]) => id !== "upload" || create)
-          .map(([id, label]) => (
-            <Link
-              key={id}
-              aria-current={section === id ? "page" : undefined}
-              className="inline-flex min-h-11 items-center underline"
-              href={`/workspace/assets/${id}`}
-            >
-              {label}
-            </Link>
-          ))}
-      </nav>
       {section === "upload" ? (
         <UploadStaging />
       ) : section === "preview" ? (

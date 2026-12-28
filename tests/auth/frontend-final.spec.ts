@@ -135,8 +135,16 @@ test("registered subroutes resolve for authorized fixture", async ({ page }) => 
   for (const path of new Set(subroutes)) {
     await page.goto("about:blank");
     const response = await page.goto(path);
-    expect.soft(response?.status(), path).toBe(200);
-    expect.soft(new URL(page.url()).pathname, path).toBe(path);
+    // Existing legacy alias and academy release gate remain unchanged.
+    const expectedPath =
+      path === "/workspace/sales/queue"
+        ? "/workspace/crm/queue"
+        : path === "/workspace/academy/trainer"
+          ? "/403"
+          : path;
+    if (expectedPath === path) expect.soft(response?.status(), path).toBe(200);
+    await expect.soft(page, path).toHaveURL(new RegExp(`${expectedPath}$`));
+    if (expectedPath === "/403") expect.soft((await page.request.get("/403")).status()).toBe(403);
   }
 });
 
@@ -161,7 +169,8 @@ test("permission isolation and immediate revocation on the same session", async 
       await page.goto(path);
       if (path === allowedPath) {
         await expect(page).toHaveURL(new RegExp(`${path}$`));
-        await expect(page.getByRole("navigation", { name: navigation, exact: true })).toBeVisible();
+        // Authorized legacy direct URL still works; its incomplete module navigation stays hidden.
+        await expect(page.getByRole("navigation", { name: navigation, exact: true })).toHaveCount(0);
       } else {
         await expect(page).toHaveURL(/\/403$/);
         await expect(page.getByRole("heading", { name: "Käyttöoikeus puuttuu" })).toBeVisible();
@@ -173,4 +182,109 @@ test("permission isolation and immediate revocation on the same session", async 
     await expect(page).toHaveURL(/\/403$/);
     await expect(page.getByRole("heading", { name: "Käyttöoikeus puuttuu" })).toBeVisible();
   }
+});
+
+test("operational navigation excludes incomplete views and duplicate sections at full permissions", async ({
+  page,
+}) => {
+  await control({ reset: true });
+  await control({ permissions: PERMISSIONS });
+  const account = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(account.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(account.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+
+  const hiddenModules =
+    /\/workspace\/(accounts|projects|production|assets|finance|hr|reports|admin|dashboard|academy)\//;
+  const sidebar = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
+  expect(await sidebar.locator(".gh-nav-parent").allTextContents()).toEqual([
+    "Työpöytä",
+    "CRM",
+    "Myynti",
+    "Asiakkuudet",
+    "Talous",
+    "Hallinta",
+  ]);
+  const sidebarLinks = await sidebar
+    .locator("a[href]")
+    .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+  expect(sidebarLinks.filter((href) => href && hiddenModules.test(href))).toEqual([]);
+  expect(sidebarLinks).toContain("/workspace/crm/companies");
+  expect(sidebarLinks).toContain("/workspace/commercial/offers");
+  await sidebar.getByRole("button", { name: "CRM", exact: true }).click();
+  await expect(sidebar.getByRole("button", { name: "CRM", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(sidebar.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveCount(0);
+  expect(
+    await page.locator("main a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+  ).not.toContain("/workspace/dashboard/management");
+
+  await page.getByRole("button", { name: /Haku Ctrl/ }).click();
+  const palette = page.getByRole("dialog", { name: "Siirry näkymään" });
+  expect(
+    (await palette.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).filter(
+      (href) => href && hiddenModules.test(href),
+    ),
+  ).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Avaa navigaatio" }).click();
+  const mobile = page.getByRole("dialog", { name: "Navigaatio", exact: true });
+  expect(await mobile.locator(".gh-nav-parent").allTextContents()).toEqual([
+    "Työpöytä",
+    "CRM",
+    "Myynti",
+    "Asiakkuudet",
+    "Talous",
+    "Hallinta",
+  ]);
+  expect(
+    (await mobile.locator("a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).filter(
+      (href) => href && hiddenModules.test(href),
+    ),
+  ).toEqual([]);
+  await mobile.getByRole("button", { name: "Myynti", exact: true }).click();
+  await mobile.getByRole("link", { name: "Tarjoukset", exact: true }).click();
+  await expect(page).toHaveURL(/\/workspace\/commercial\/offers$/);
+  await expect(mobile).not.toBeVisible();
+  await expect(page.locator("#workspace-content")).toBeFocused();
+  await page.getByRole("button", { name: "Avaa navigaatio" }).click();
+  await expect(mobile.getByRole("button", { name: "Myynti", exact: true })).toHaveAttribute("aria-expanded", "true");
+  await expect(mobile.getByRole("link", { name: "Tarjoukset", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(mobile).not.toBeVisible();
+
+  await page.goto("/workspace/commercial/offers");
+  const commercial = page.getByRole("navigation", { name: "Kaupallinen järjestelmä" });
+  expect(await commercial.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual([
+    "/workspace/commercial/catalog",
+    "/workspace/commercial/offers",
+    "/workspace/commercial/generator",
+    "/workspace/commercial/contracts",
+  ]);
+  await page.goto("/workspace/organization/members");
+  const organization = page.getByRole("navigation", { name: "Organisaatiohallinta" });
+  expect(await organization.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(
+    [
+      "/workspace/organization/overview",
+      "/workspace/organization/members",
+      "/workspace/organization/roles",
+      "/workspace/organization/permissions",
+      "/workspace/organization/audit",
+    ],
+  );
+
+  const previous = await page.goto("/workspace/commercial/compare");
+  expect(previous?.status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe("/workspace/commercial/compare");
+  const legacy = await page.goto("/workspace/hr/shifts");
+  expect(legacy?.status()).toBe(200);
+  await expect(page.getByRole("navigation", { name: "Henkilöstö", exact: true })).toHaveCount(0);
+  await control({ permissions: [] });
+  await page.goto("/workspace/hr/shifts");
+  await expect(page).toHaveURL(/\/403$/);
 });

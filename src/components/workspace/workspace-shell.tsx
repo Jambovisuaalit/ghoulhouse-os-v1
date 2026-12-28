@@ -6,28 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import {
-  Bell,
-  BriefcaseBusiness,
-  Building2,
-  ChartNoAxesCombined,
-  ChevronDown,
-  CircleUserRound,
-  ClipboardList,
-  FileSignature,
-  FileText,
-  FolderKanban,
-  House,
-  Image,
-  ListTodo,
-  Menu,
-  PanelLeftClose,
-  Search,
-  Settings,
-  Users,
-  Wallet,
-  X,
-} from "lucide-react";
+import { Bell, Building2, ChevronDown, CircleUserRound, Menu, Search, X } from "lucide-react";
 
 import { ThemeToggle } from "@/app/foundation/theme-toggle";
 import { CommandMenu } from "@/components/ghoulhouse/command-menu";
@@ -41,31 +20,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { WorkspaceOrganization } from "@/lib/workspace/context";
-import { routeTitle, type WorkspaceRoute } from "@/lib/workspace/navigation";
+import {
+  activeMenuId,
+  routeTitle,
+  type WorkspaceMenuGroup,
+  workspaceMenuDefinitions,
+} from "@/lib/workspace/navigation";
 
-const icons = {
-  search: Search,
-  home: House,
-  tasks: ListTodo,
-  companies: Building2,
-  contacts: Users,
-  queue: ClipboardList,
-  pipeline: ChartNoAxesCombined,
-  offers: FileText,
-  contracts: FileSignature,
-  accounts: BriefcaseBusiness,
-  projects: FolderKanban,
-  production: ClipboardList,
-  assets: Image,
-  finance: Wallet,
-  hr: Users,
-  reports: ChartNoAxesCombined,
-  members: Users,
-  settings: Settings,
-};
+import { WorkspaceNavigation } from "./workspace-navigation";
 
 export function WorkspaceShell({
-  routes,
+  groups,
   organizations,
   activeOrganization,
   displayName,
@@ -74,7 +39,7 @@ export function WorkspaceShell({
   notifications,
   children,
 }: {
-  routes: readonly WorkspaceRoute[];
+  groups: readonly WorkspaceMenuGroup[];
   organizations: WorkspaceOrganization[];
   activeOrganization: string;
   displayName: string;
@@ -90,7 +55,10 @@ export function WorkspaceShell({
   const dirtyRef = useRef(new Set<HTMLElement>());
   const previousPath = useRef(pathname);
   const focusAfterNavigation = useRef(false);
+  const suppressMobileFocusRestore = useRef(false);
   const title = routeTitle(pathname);
+  const currentGroup = workspaceMenuDefinitions.find((group) => group.id === activeMenuId(pathname));
+  const routes = groups.flatMap((group) => group.routes);
   const org = organizations.find((o) => o.id === activeOrganization);
 
   useEffect(() => {
@@ -163,46 +131,28 @@ export function WorkspaceShell({
     }
     previousPath.current = pathname;
   }, [pathname]);
+  // A mobile dialog should never remain open after crossing onto the desktop sidebar.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+    };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   const nav = (mobile = false) => (
-    <nav aria-label="Käyttäjävalikko" className="gh-workspace-nav">
-      {[...new Set(routes.map((r) => r.group))].map((group) => (
-        <section key={group}>
-          <h2>{group}</h2>
-          {routes
-            .filter((r) => r.group === group)
-            .map((route) => {
-              const Icon = icons[route.icon];
-              const current = route.href === pathname;
-              return (
-                <Link
-                  key={route.href}
-                  href={route.href}
-                  aria-current={current ? "page" : undefined}
-                  onClick={() => {
-                    if (mobile) {
-                      focusAfterNavigation.current = route.href !== pathname;
-                      setOpen(false);
-                    }
-                  }}
-                >
-                  <Icon aria-hidden="true" />
-                  <span>{route.title}</span>
-                </Link>
-              );
-            })}
-        </section>
-      ))}
-      <Link href="/workspace/profile" onClick={() => setOpen(false)}>
-        <CircleUserRound aria-hidden="true" />
-        Oma profiili
-      </Link>
-      <form action="/auth/logout" method="post">
-        <button type="submit">
-          <PanelLeftClose aria-hidden="true" />
-          Kirjaudu ulos
-        </button>
-      </form>
-    </nav>
+    <WorkspaceNavigation
+      key={pathname}
+      groups={groups}
+      pathname={pathname}
+      onNavigate={(href) => {
+        focusAfterNavigation.current = href !== pathname;
+        if (mobile) {
+          suppressMobileFocusRestore.current = href !== pathname;
+          setOpen(false);
+        }
+      }}
+    />
   );
   return (
     <div className="gh-workspace">
@@ -247,7 +197,14 @@ export function WorkspaceShell({
               className="gh-workspace-dialog"
               showCloseButton={false}
               onCloseAutoFocus={(event) => {
-                if (focusAfterNavigation.current) event.preventDefault();
+                if (suppressMobileFocusRestore.current) {
+                  suppressMobileFocusRestore.current = false;
+                  event.preventDefault();
+                  if (!focusAfterNavigation.current) main.current?.focus();
+                } else if (window.matchMedia("(min-width: 1024px)").matches) {
+                  event.preventDefault();
+                  main.current?.focus();
+                }
               }}
             >
               <div className="flex items-center justify-between gap-3">
@@ -341,6 +298,12 @@ export function WorkspaceShell({
             {pathname !== "/workspace" && (
               <>
                 <span aria-hidden="true">/</span>
+                {currentGroup && currentGroup.id !== "desk" && (
+                  <>
+                    <span>{currentGroup.title}</span>
+                    <span aria-hidden="true">/</span>
+                  </>
+                )}
                 <span aria-current="page">{title}</span>
               </>
             )}
