@@ -33,19 +33,25 @@ function TaskGroup({
   userId,
   showOwner,
   personalActions,
+  compact,
+  hideHeading,
 }: {
   title: string;
   result: Loaded<HomeTask>;
   userId: string;
   showOwner?: boolean;
   personalActions?: boolean;
+  compact?: boolean;
+  hideHeading?: boolean;
 }) {
   return (
     <section className="min-w-0">
-      <h3 className="font-semibold">
-        {title}
-        {result !== null && <span className="text-muted-foreground"> ({result.count})</span>}
-      </h3>
+      {!hideHeading && (
+        <h3 className="font-semibold">
+          {title}
+          {result !== null && <span className="text-muted-foreground"> ({result.count})</span>}
+        </h3>
+      )}
       {result === null ? (
         <ReloadNotice>Tehtäviä ei voitu ladata.</ReloadNotice>
       ) : result.rows.length === 0 ? (
@@ -62,15 +68,24 @@ function TaskGroup({
                 ) : (
                   <p className="font-medium">{task.title}</p>
                 )}
-                {"description" in task && task.description && (
-                  <p className="text-sm whitespace-pre-wrap">{task.description}</p>
-                )}
+                {"description" in task &&
+                  task.description &&
+                  (compact ? (
+                    <details className="text-sm">
+                      <summary className="cursor-pointer min-h-11 flex items-center font-medium underline">
+                        Tehtävän ohje
+                      </summary>
+                      <p className="whitespace-pre-wrap pb-1">{task.description}</p>
+                    </details>
+                  ) : (
+                    <p className="text-sm whitespace-pre-wrap">{task.description}</p>
+                  ))}
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="text-muted-foreground">{dateTime(task.due_at)}</span>
                   <StatusBadge tone={task.status === "in_progress" ? "info" : "neutral"}>
                     {task.status === "in_progress" ? "Työn alla" : "Avoin"}
                   </StatusBadge>
-                  {"priority" in task && <span>Prioriteetti {task.priority}/5</span>}
+                  {!compact && "priority" in task && <span>Prioriteetti {task.priority}/5</span>}
                   {showOwner && <span>{ownerLabel(task.assigned_to, userId)}</span>}
                 </div>
                 {personalActions && task.assigned_to === userId && <PersonalTaskActions task={task} />}
@@ -128,6 +143,73 @@ function TaskPanel({
           />
         ))}
       </div>
+    </section>
+  );
+}
+
+const workDayLabel = new Intl.DateTimeFormat("fi-FI", {
+  weekday: "long",
+  day: "numeric",
+  month: "numeric",
+  year: "numeric",
+  timeZone: "Europe/Helsinki",
+});
+
+// Personal work list, not a second registry. The original verified request-scoped buckets remain the source.
+function FocusTaskPanel({ work, userId }: { work: RoleHomeData["work"]; userId: string }) {
+  const upcoming = work.find((bucket) => bucket.period === "upcoming")?.result ?? null;
+  const immediate = work.filter(
+    (bucket) => bucket.period !== "upcoming" && (bucket.result === null || bucket.result.count > 0),
+  );
+  const dayGroups = new Map<string, HomeTask[]>();
+  for (const task of upcoming?.rows ?? []) {
+    const day = task.due_at ? workDayLabel.format(new Date(task.due_at)) : "Ilman määräaikaa";
+    const group = dayGroups.get(day) ?? [];
+    group.push(task);
+    dayGroups.set(day, group);
+  }
+  const hasImmediate = immediate.some(
+    (bucket) => bucket.period !== "undated" && (bucket.result === null || bucket.result.count > 0),
+  );
+  return (
+    <section id="omat-tyotehtavat" className="ghds-panel min-w-0 space-y-3 scroll-mt-24" aria-label="Omat työtehtävät">
+      <h2 className="text-lg font-semibold">Omat työtehtävät</h2>
+      <p className="text-muted-foreground text-sm">
+        Avaa työpäivä ja tehtävän ohje. Merkitse tehtävä valmiiksi vasta, kun se on hoidettu.
+      </p>
+      <PersonalTaskCreate />
+      {immediate.map(({ period, result }) => (
+        <TaskGroup key={period} title={periodLabels[period]} result={result} userId={userId} personalActions compact />
+      ))}
+      {upcoming === null ? (
+        <ReloadNotice>Tehtäviä ei voitu ladata.</ReloadNotice>
+      ) : (
+        <>
+          {[...dayGroups.entries()].map(([day, rows], index) => (
+            <details key={day} open={index === 0 && !hasImmediate} className="rounded-lg border p-3">
+              <summary className="min-h-11 cursor-pointer font-semibold flex items-center">
+                {day} · {rows.length} tehtävää
+              </summary>
+              <TaskGroup
+                title={day}
+                result={{ rows, count: rows.length }}
+                userId={userId}
+                personalActions
+                compact
+                hideHeading
+              />
+            </details>
+          ))}
+          {upcoming.count > upcoming.rows.length && (
+            <p className="text-muted-foreground text-sm">
+              Näytetään {upcoming.rows.length}/{upcoming.count} tulevaa tehtävää.
+            </p>
+          )}
+        </>
+      )}
+      {immediate.length === 0 && upcoming?.count === 0 && (
+        <p className="text-muted-foreground text-sm">Ei avoimia tehtäviä.</p>
+      )}
     </section>
   );
 }
@@ -337,6 +419,36 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
   } = data;
   const count = (buckets: typeof work, period: (typeof work)[number]["period"]) =>
     buckets.find((bucket) => bucket.period === period)?.result?.count ?? null;
+
+  const focusedManagement = role?.id === "management" && teamAllowed && !data.salesAllowed && roles.length === 1;
+  if (focusedManagement) {
+    return (
+      <div className="space-y-4" data-workspace="personal-operations">
+        <p role="status" className="sr-only">
+          Nykyinen organisaatio: {organization}
+        </p>
+        <PageHeader title="Oma työpöytä" description={day.label} />
+        <ManagementStart data={data} focused />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
+          <FocusTaskPanel work={work} userId={userId} />
+          <div id="tyoaikataulu" className="min-w-0 scroll-mt-24">
+            <ShiftPanel shifts={shifts} userId={userId} />
+          </div>
+        </div>
+        <ManagementHelp teamAllowed={teamAllowed} focused />
+        <details className="ghds-panel min-w-0 space-y-3">
+          <summary className="min-h-11 flex items-center cursor-pointer font-semibold">
+            Organisaation tilanne · avaa tarvittaessa
+          </summary>
+          <ManagementOverview data={data.management} />
+          {team && <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner />}
+          <ShiftPanel shifts={teamShifts} userId={userId} team />
+          <TargetsPanel targets={teamTargets} userId={userId} team />
+          <TargetsPanel targets={targets} userId={userId} />
+        </details>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">

@@ -37,7 +37,38 @@ const guides = [
   },
 ] as const;
 
-export function ManagementStart({ data }: { data: RoleHomeData }) {
+const focusedGuides = [
+  {
+    title: "Asiakaspalvelu",
+    icon: Users,
+    text: "Tarkista saapuneet asiakasviestit, kiireelliset kysymykset ja seuraava vastaus. Noudata sovittuja palveluehtoja; poikkeamat Jamille.",
+    href: "/workspace/accounts/customers",
+    label: "Avaa aktiiviset asiakkaat",
+  },
+  {
+    title: "Sisältösuunnittelu",
+    icon: CalendarDays,
+    text: "Suunnittele julkaisut, ajankohdat ja materiaalit. Tarkista oikea asiakasbrändi, kuvaluvat ja palaute. Julkaise vasta hyväksynnän jälkeen.",
+    href: "#omat-tyotehtavat",
+    label: "Katso sisältötehtävät työlistalta",
+  },
+  {
+    title: "Hallinto",
+    icon: CreditCard,
+    text: "Tarkista laskut, maksut ja avoimet saatavat tositteista. Kirjaa seuraava toimenpide ja puuttuvat tiedot; älä oleta maksua vahvistetuksi.",
+    href: "/workspace/finance/overview",
+    label: "Avaa talous",
+  },
+  {
+    title: "Myynnin tuki",
+    icon: ClipboardList,
+    text: "Auta Villeä vastausten ja lähdeaineistojen tarkistuksessa. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
+    href: "#omat-tyotehtavat",
+    label: "Katso myynnin tukitehtävät työlistalta",
+  },
+] as const;
+
+export function ManagementStart({ data, focused = false }: { data: RoleHomeData; focused?: boolean }) {
   const count = (period: "overdue" | "today") => data.work.find((x) => x.period === period)?.result?.count ?? null;
   const overdue = count("overdue"),
     today = count("today");
@@ -47,6 +78,7 @@ export function ManagementStart({ data }: { data: RoleHomeData }) {
       <div>
         <p className="gh-eyebrow">Oma työpöytä · {data.day.label}</p>
         <h2>{name ? `Hei, ${name}!` : "Hei!"}</h2>
+        {focused && <p className="font-medium">Asiakaspalvelu · Sisältösuunnittelu · Hallinto · Myynnin tuki</p>}
         <p>
           {overdue === null || today === null
             ? "Tehtävien tilaa ei voitu varmentaa."
@@ -61,6 +93,11 @@ export function ManagementStart({ data }: { data: RoleHomeData }) {
         <Link href="#omat-tyotehtavat" className="gh-primary-action">
           Omat tehtävät
         </Link>
+        {focused && (
+          <Link href="#tyoaikataulu" className="gh-secondary-action">
+            Työaikataulu
+          </Link>
+        )}
         <Link href="#tyon-ohjeet" className="gh-secondary-action">
           Tarvitsen apua
         </Link>
@@ -132,7 +169,7 @@ export function PersonalTaskCreate() {
   );
 }
 
-export function ManagementHelp({ teamAllowed }: { teamAllowed: boolean }) {
+export function ManagementHelp({ teamAllowed, focused = false }: { teamAllowed: boolean; focused?: boolean }) {
   return (
     <section id="tyon-ohjeet" className="ghds-panel min-w-0 space-y-4 scroll-mt-24">
       <div className="flex items-center gap-2">
@@ -143,7 +180,7 @@ export function ManagementHelp({ teamAllowed }: { teamAllowed: boolean }) {
         Valitse työvaihe. Nämä ovat käytännön ohjeita, eivät automaattisesti luotuja tehtäviä tai hyväksyntöjä.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {guides
+        {(focused ? focusedGuides : guides)
           .filter((g) => teamAllowed || g.href !== "#tiimin-tilanne")
           .map(({ title, icon: Icon, text, href, label }) => (
             <div className="rounded-lg border p-4 min-w-0 space-y-2" key={title}>
