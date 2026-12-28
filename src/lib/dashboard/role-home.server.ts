@@ -32,6 +32,11 @@ const workRow = scope.extend({
   due_at: timestamp.nullable(),
   priority: z.number().int().min(1).max(5),
 });
+const completedWorkRow = scope.extend({
+  title: z.string(),
+  status: z.literal("done"),
+  completed_at: timestamp.nullable(),
+});
 const salesRow = scope.extend({
   id: z.guid(),
   prospect_id: z.uuid(),
@@ -282,16 +287,32 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
         : null,
     ]);
   const weeklyWindow = isFocusedOperations(permissions) && isManager ? helsinkiWeekWindow(now) : null;
-  const [management, profile, weeklyShifts] = await Promise.all([
+  const [management, profile, weeklyShifts, completedWork] = await Promise.all([
     isManager ? loadManagementOverview(client, org, userId, now) : null,
     isManager ? ownProfile(client, userId).catch(() => null) : null,
     weeklyWindow ? loadShifts(client, org, weeklyWindow, userId) : null,
+    scopedList(
+      client
+        .from("work_tasks")
+        .select("id,organization_id,assigned_to,title,status,completed_at", { count: "exact" })
+        .eq("organization_id", org)
+        .eq("assigned_to", userId)
+        .eq("status", "done")
+        .order("completed_at", { ascending: false, nullsFirst: false })
+        .order("id")
+        .limit(20),
+      completedWorkRow,
+      org,
+      userId,
+      20,
+    ),
   ]);
   return {
     management,
     displayName: profile?.display_name ?? null,
     weeklyWindow,
     weeklyShifts,
+    completedWork,
     role,
     roles,
     day,

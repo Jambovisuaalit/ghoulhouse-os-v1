@@ -689,10 +689,20 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                   id: randomUUID(),
                   ...work,
                   status: "done",
-                  title: "Fixture: valmis ei näy",
+                  title: "Fixture: oma valmis tehtävä",
                   due_at: date(start),
+                  completed_at: date(start + 3000),
                 },
                 { ...colleague, ...work, title: "Fixture: kollegan tänään", due_at: date(start + 7200000) },
+                {
+                  ...colleague,
+                  id: randomUUID(),
+                  ...work,
+                  status: "done",
+                  title: "Fixture: kollegan valmis tehtävä",
+                  due_at: date(start),
+                  completed_at: date(start + 4000),
+                },
                 { ...foreign, ...work, title: "Fixture: vieras organisaatio", due_at: date(start) },
               ]
             : table === "work_shifts"

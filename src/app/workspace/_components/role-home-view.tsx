@@ -153,6 +153,40 @@ function TaskPanel({
   );
 }
 
+function CompletedWork({ data }: { data: RoleHomeData["completedWork"] }) {
+  return (
+    <details className="ghds-panel min-w-0 space-y-3" aria-label="Valmiit omat työtehtävät">
+      <summary className="min-h-11 flex items-center cursor-pointer font-semibold">
+        Valmiit omat työtehtävät{data !== null ? ` (${data.count})` : ""}
+      </summary>
+      {data === null ? (
+        <ReloadNotice>Valmiita tehtäviä ei voitu ladata.</ReloadNotice>
+      ) : data.rows.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Ei valmiita työtehtäviä.</p>
+      ) : (
+        <ul className="divide-y">
+          {data.rows.map((task) => (
+            <li key={task.id} className="py-3 space-y-1 break-words">
+              <p className="font-medium">{task.title}</p>
+              <div className="flex flex-wrap gap-2 items-center text-xs">
+                <StatusBadge tone="success">Valmis</StatusBadge>
+                <span className="text-muted-foreground">
+                  {task.completed_at ? dateTime(task.completed_at) : "Valmistumisaikaa ei ole kirjattu"}
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {data && data.count > data.rows.length && (
+        <p className="text-muted-foreground text-xs">
+          Näytetään {data.rows.length}/{data.count} viimeisintä valmista tehtävää.
+        </p>
+      )}
+    </details>
+  );
+}
+
 const workDayLabel = new Intl.DateTimeFormat("fi-FI", {
   weekday: "long",
   day: "numeric",
@@ -439,7 +473,10 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         </p>
         <PersonalOverview data={data} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
-          <FocusTaskPanel work={work} userId={userId} />
+          <div className="space-y-4 min-w-0">
+            <FocusTaskPanel work={work} userId={userId} />
+            <CompletedWork data={data.completedWork} />
+          </div>
           <div id="tyoaikataulu" className="min-w-0 scroll-mt-24">
             <ShiftPanel shifts={data.weeklyShifts} userId={userId} currentWeek />
           </div>
@@ -531,6 +568,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
       </section>
       {role?.id === "management" && <ManagementOverview data={data.management} />}
       {role?.id !== "management" && <TaskPanel title="Omat työtehtävät" buckets={work} userId={userId} />}
+      <CompletedWork data={data.completedWork} />
       {role?.id === "management" && <ManagementHelp teamAllowed={teamAllowed} />}
       {salesTasks && <TaskPanel title="Omat myyntitehtävät" buckets={salesTasks} userId={userId} sales />}
       <ShiftPanel shifts={shifts} userId={userId} />
