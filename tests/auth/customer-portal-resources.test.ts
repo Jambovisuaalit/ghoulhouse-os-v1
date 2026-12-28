@@ -21,3 +21,22 @@ test("portal links: only explicit public or independently protected resources be
   ])
     assert.equal(portalResourceHref(source, url), null);
 });
+
+test("review documents are rendered only for a native ID and explicit review type", () => {
+  const id = "1234567890abcdefghijklmnopqrstuvwxyz_ABCD";
+  assert.equal(portalResourceHref("google_drive_review", id), `https://docs.google.com/document/d/${id}/edit`);
+  assert.equal(portalResourceHref("google_drive", id), null);
+  for (const invalid of [
+    "",
+    "short",
+    "../a",
+    `https://docs.google.com/document/d/${id}`,
+    `${id}/edit`,
+    `${id}?token=x`,
+    `${id}#x`,
+    ` ${id}`,
+    `${id}%2Fedit`,
+  ]) {
+    assert.equal(portalResourceHref("google_drive_review", invalid), null);
+  }
+});
