@@ -167,7 +167,7 @@ test("permission isolation and immediate revocation on the same session", async 
     expect((await control({ permissions: [permission] })).ok).toBe(true);
     for (const [, path, navigation] of cases) {
       await page.goto(path);
-      if (path === allowedPath) {
+      if (path === allowedPath || (permission === "management.read" && path === "/workspace/finance/overview")) {
         await expect(page).toHaveURL(new RegExp(`${path}$`));
         // Authorized legacy direct URL still works; its incomplete module navigation stays hidden.
         await expect(page.getByRole("navigation", { name: navigation, exact: true })).toHaveCount(0);
@@ -198,7 +198,7 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
 
   const hiddenModules =
-    /\/workspace\/(?:accounts\/(?!customers$)|(?:projects|production|assets|finance|hr|reports|admin|dashboard|academy)\/)/;
+    /\/workspace\/(?:accounts\/(?!customers$)|finance\/(?!overview$)|(?:projects|production|assets|hr|reports|admin|dashboard|academy)\/)/;
   const sidebar = page.getByRole("navigation", { name: "Käyttäjävalikko", exact: true });
   expect(await sidebar.locator(".gh-nav-parent").allTextContents()).toEqual([
     "Työpöytä",
@@ -214,6 +214,7 @@ test("operational navigation excludes incomplete views and duplicate sections at
   expect(sidebarLinks.filter((href) => href && hiddenModules.test(href))).toEqual([]);
   expect(sidebarLinks).toContain("/workspace/crm/companies");
   expect(sidebarLinks).toContain("/workspace/accounts/customers");
+  expect(sidebarLinks).toContain("/workspace/finance/overview");
   expect(sidebarLinks).toContain("/workspace/commercial/offers");
   await sidebar.getByRole("button", { name: "CRM", exact: true }).click();
   await expect(sidebar.getByRole("button", { name: "CRM", exact: true })).toHaveAttribute("aria-expanded", "true");
@@ -267,6 +268,18 @@ test("operational navigation excludes incomplete views and duplicate sections at
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("active-accounts-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  await page.goto("/workspace/finance/overview");
+  await expect(page.getByText("Tarjouskanta", { exact: true })).toBeVisible();
+  await expect(page.getByText("Maksetut laskut", { exact: true })).toBeVisible();
+  await expect(page.getByText("Avoimet saatavat", { exact: true })).toBeVisible();
+  await expect(page.getByText("Laskutettu myynti", { exact: true })).toBeVisible();
+  await expect(page.getByText("Allekirjoitettu sopimuskanta", { exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("finance-overview-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("finance-overview-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/workspace/commercial/offers");

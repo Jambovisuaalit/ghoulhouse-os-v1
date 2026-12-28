@@ -4,6 +4,11 @@ begin if ok is distinct from true then raise exception 'FAIL: %',label; end if; 
 create function pg_temp.cl_denied(stmt text,label text) returns void language plpgsql as $$
 begin begin execute stmt; exception when insufficient_privilege or check_violation then raise notice 'PASS: %',label; return; end; raise exception 'FAIL: %',label; end $$;
 insert into public.membership_roles(organization_id,profile_id,role_code) values('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000002','accounts'),('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000004','accounts');
+insert into gh_private.finance_stripe_invoice_snapshots(organization_id,source_account,captured_at,invoices) values('20000000-0000-4000-8000-000000000001','acct_synthetic',now(),jsonb_build_array(
+ jsonb_build_object('invoice_id','in_test1','currency','eur','status','open','finalized_at',now(),'paid_at',null,'net_cents',8000,'total_cents',10000,'paid_cents',0,'remaining_cents',10000),
+ jsonb_build_object('invoice_id','in_test2','currency','eur','status','paid','finalized_at',now(),'paid_at',now(),'net_cents',16000,'total_cents',20000,'paid_cents',20000,'remaining_cents',0),
+ jsonb_build_object('invoice_id','in_test3','currency','eur','status','draft','finalized_at',null,'paid_at',null,'net_cents',50000,'total_cents',50000,'paid_cents',0,'remaining_cents',50000),
+ jsonb_build_object('invoice_id','in_test4','currency','usd','status','open','finalized_at',now(),'paid_at',null,'net_cents',90000,'total_cents',90000,'paid_cents',0,'remaining_cents',90000)));
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 update public.crm_companies set customer_check='clear',contact_check='clear',marketing_check='clear' where id='30000000-0000-4000-8000-000000000001';
 insert into public.sales_pipeline_stages(id,organization_id,code,label,position) values('50000000-0000-4000-8000-000000000091','20000000-0000-4000-8000-000000000001','lifecycle','Synthetic',1);
@@ -24,6 +29,13 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 select public.gh_commercial_approve('20000000-0000-4000-8000-000000000001',current_setting('test.cl.offer')::uuid,'Synthetic internal approval');
 select set_config('test.cl.contract',public.gh_commercial_contract('20000000-0000-4000-8000-000000000001',current_setting('test.cl.offer')::uuid)::text,true);
 select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=0,'draft is not an active customer');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{offers,count}'='1','latest open offer counted as potential only');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{stripe,billed_gross_cents}'='30000','invoice total excludes draft foreign currency and offers');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{stripe,billed_net_cents}'='24000','invoice net derived only from source');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{stripe,paid_cents}'='20000','paid invoices separate from open amounts');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{stripe,open_cents}'='10000','open invoice amount excludes paid draft and other currency');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{stripe,excluded_currency_count}'='1','non-euro explicitly excluded');
+select pg_temp.cl_denied($s$select public.gh_record_contract_signature('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,now(),'https://example.invalid/signed',true)$s$,'draft cannot be attested signed');
 select pg_temp.cl_assert((select status='draft' from public.commercial_contract_status where id=current_setting('test.cl.contract')::uuid),'internal offer approval creates a draft only');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'accepted','https://example.invalid/accept','Synthetic',true)$s$,'no skip from draft to accepted');
 select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'sent','https://example.invalid/sent','Synthetic',false)$s$,'unverified evidence denied');
@@ -35,6 +47,13 @@ select pg_temp.cl_denied($s$select public.gh_commercial_contract_status('2000000
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'accepted','https://example.invalid/accept','Synthetic written acceptance reviewed',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'active','https://example.invalid/start','Synthetic activation evidence',true);
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{contracts,signed_count}'='0','accepted and active do not imply signature');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{offers,count}'='0','accepted contract no longer in offer book');
+select pg_temp.cl_denied($s$select public.gh_record_contract_signature('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,now(),'https://example.invalid/signed',false)$s$,'unverified signature evidence denied');
+select public.gh_record_contract_signature('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,now(),'https://example.invalid/signed',true);
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{contracts,signed_count}'='1','explicit signed evidence enters contract book');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{contracts,signed_net_cents}'='303','signed net uses immutable offer value, not invoice total');
+select pg_temp.cl_denied($s$delete from public.commercial_contract_signatures$s$,'signature history immutable');
 select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=1,'verified active contract counts canonical company once');
 select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,id}'='30000000-0000-4000-8000-000000000001','customer identity is existing CRM company');
 select pg_temp.cl_assert(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)#>>'{rows,0,contracts,0,services,0,name}'='Synthetic','service comes from approved immutable snapshot');
@@ -48,12 +67,16 @@ select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002'
 select pg_temp.cl_assert(jsonb_array_length(public.gh_active_accounts('20000000-0000-4000-8000-000000000001',1)->'rows')=0,'pagination does not repeat customer');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
 select pg_temp.cl_denied($s$select public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)$s$,'sales alone cannot read accounts');
+select pg_temp.cl_denied($s$select public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')$s$,'sales role cannot read finance aggregate');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
 select pg_temp.cl_denied($s$select public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)$s$,'foreign org cannot read accounts');
+select pg_temp.cl_denied($s$select public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')$s$,'foreign manager cannot read finance aggregate');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000002','year')->'stripe'='null'::jsonb,'missing invoice source remains null');
 select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000002',0)->>'count')::int=0,'management role can access only its own active customer list');
 select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
 select public.gh_commercial_contract_status('20000000-0000-4000-8000-000000000001',current_setting('test.cl.contract')::uuid,'ended','https://example.invalid/end','Synthetic ending evidence',true);
 select pg_temp.cl_assert((public.gh_active_accounts('20000000-0000-4000-8000-000000000001',0)->>'count')::int=0,'ended contract removes customer from active view');
+select pg_temp.cl_assert(public.gh_finance_overview('20000000-0000-4000-8000-000000000001','year')#>>'{contracts,signed_count}'='0','ended signature excluded from current contract book');
 select pg_temp.cl_assert((select status='ended' from public.commercial_contract_status),'sequential contract lifecycle complete');
 select pg_temp.cl_assert((select count(*)=4 from public.commercial_contract_events),'four immutable status history events');
 select pg_temp.cl_assert((select c.snapshot=o.snapshot from public.commercial_contract_drafts c join public.commercial_offers o on o.id=c.offer_id),'original approved snapshot remains unchanged');

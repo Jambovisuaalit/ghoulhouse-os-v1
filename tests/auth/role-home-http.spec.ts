@@ -149,7 +149,7 @@ test("role homes render desktop and narrow mobile without horizontal overflow", 
   }
 });
 
-test("seven-day shift window follows the Helsinki calendar over daylight-saving changes", () => {
+test("role homes show scoped seven-day shift window over Helsinki daylight-saving changes", () => {
   expect(helsinkiWorkWindow(new Date("2026-03-29T12:00:00Z"))).toEqual({
     start: "2026-03-28T22:00:00.000Z",
     end: "2026-04-04T21:00:00.000Z",

@@ -310,6 +310,36 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         );
         return;
       }
+      if (url.pathname === "/rest/v1/rpc/gh_finance_overview" && request.method === "POST") {
+        if (
+          noMemberships ||
+          (!permissions.includes("finance.read") && !permissions.includes("management.read")) ||
+          !((body.p_org === orgA && !suspendedA) || body.p_org === orgB)
+        ) {
+          send(403, { message: "Finance summary permission required" });
+          return;
+        }
+        send(200, {
+          period_start: "2026-12-01T00:00:00Z",
+          period_end: "2027-01-01T00:00:00Z",
+          offers: { count: 1, net_cents: 225000, approved_count: 1 },
+          contracts: { signed_count: 0, signed_net_cents: 0, accepted_unsigned_count: 1 },
+          stripe: {
+            captured_at: "2026-12-28T07:00:00Z",
+            excluded_currency_count: 0,
+            billed_count: 1,
+            billed_gross_cents: 94125,
+            billed_net_cents: 75000,
+            paid_count: 0,
+            paid_cents: 0,
+            open_count: 1,
+            open_cents: 94125,
+            uncollectible_count: 0,
+            uncollectible_cents: 0,
+          },
+        });
+        return;
+      }
       if (url.pathname === "/rest/v1/rpc/gh_active_accounts" && request.method === "POST") {
         if (
           noMemberships ||
