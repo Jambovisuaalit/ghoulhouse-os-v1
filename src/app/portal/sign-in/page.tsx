@@ -22,6 +22,10 @@ export default async function CustomerSignIn({ searchParams }: { searchParams: P
             GhoulHouseen.
           </p>
         )}
+        {status === "signedout" && <p role="status">Olet kirjautunut ulos.</p>}
+        {status === "logout_unconfirmed" && (
+          <p role="status">Paikallinen istunto poistettiin, mutta uloskirjautumista ei voitu varmentaa.</p>
+        )}
         {status === "invalid" && (
           <p role="alert">Kirjautuminen ei onnistunut. Tarkista tiedot tai ota yhteys ylläpitoon.</p>
         )}
