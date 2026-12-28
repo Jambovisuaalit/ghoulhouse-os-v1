@@ -45,6 +45,8 @@ Kohdennetut SQL-testit: kuusi tulosta, idempotenssi, payloadin muuttamisen esto,
 
 SQL-taustainen selainpolku: tel-href (ei oikeaa soittoa), kuusi valintaa, mobiilin axe/ylivuoto/kuva, tulos+toimenpide+lisätieto, uudelleenlatauksen jälkeinen seuranta/soittolinkin poistuminen, kielto ja poistuminen jonosta. Vanhan yritystestifixtuurin yhden hakutuloksen alku oletus rajataan nimihakuun, koska erillinen uusi synteettinen puheluyritys on tarkoituksella lisätty; vanhoja työnkulkuassertioita ei poisteta.
 
-Nykyinen main sisälsi yhden Biome-estävän importtiryhmittelyvirheen tests/auth/role-home-http.spec.ts-tiedostossa. Korjattu vain yksi tyhjä rivi, ei säännön poistoa. Lopulliset suoritetut testimäärät, commit/PR/preview ja kuvamittaus raportoidaan todellisista tuloksista.
+Nykyinen main sisälsi yhden Biome-estävän importtiryhmittelyvirheen tests/auth/role-home-http.spec.ts-tiedostossa. Korjattu vain yksi tyhjä rivi, ei säännön poistoa. Nykyisen mainin kaupallinen selainregressio käytti myös poistunutta allekirjoitusvaroitustekstiä, eikä sen paikallinen REST-adapteri tuntenut uutta commercial_contract_signatures-taulua. Testiadapteri ja odotukset sovitettiin nykyiseen skeemaan: allekirjoituksen on edelleen oltava todentamaton eikä lähetys ole allekirjoitus. Sovelluksen sopimus-/maksulogiikkaa ei muutettu.
+
+Lopulliset suoritetut testimäärät, commit/PR/preview ja kuvamittaus raportoidaan todellisista tuloksista.
 
 Kaikki testit käyttävät vain synteettistä aineistoa eristetyssä PostgreSQL-moottorissa ja loopback Auth/REST-fixtuurissa. Tämä EI ole aidon Supabase Auth/PostgRESTin, tuotantodatan tai natiivin rinnakkaisuuden hyväksyntä. Live-Preview vaatii sovellusistunnon ja hyväksytyn skeeman; niitä ei korvata fake-sessionilla. Tuotantokäyttö vaatii tämän lisämigraation/live-yhteensopivuuden ja erillisen julkaisuhyväksynnän. RLS/RBAC/markkinointikieltoja ei heikennetä, eikä asennettuja migraatioita ajeta uudelleen.
