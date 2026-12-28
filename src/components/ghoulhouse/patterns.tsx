@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 export function StatusBadge({ children, tone = "neutral" }: { children: ReactNode; tone?: StatusTone }) {
@@ -42,7 +44,7 @@ export function KpiCard({
   return (
     <dl className="ghds-panel ghds-kpi">
       <dt>{label}</dt>
-      <dd>{value ?? "Ei tietoa"}</dd>
+      <dd>{value ?? "Ei saatavilla"}</dd>
       {description && <dd className="ghds-muted">{description}</dd>}
     </dl>
   );
@@ -75,5 +77,14 @@ export function TableRegion({ label, children }: { label: string; children: Reac
     <section className="ghds-table-region" aria-label={label}>
       {children}
     </section>
+  );
+}
+
+// Visual feedback only; the caller must verify a mutation before choosing success.
+export function Feedback({ children, kind = "info" }: { children: ReactNode; kind?: "info" | "success" | "error" }) {
+  return (
+    <Alert role={kind === "error" ? "alert" : "status"} className="ghds-feedback" data-tone={kind}>
+      <AlertDescription>{children}</AlertDescription>
+    </Alert>
   );
 }

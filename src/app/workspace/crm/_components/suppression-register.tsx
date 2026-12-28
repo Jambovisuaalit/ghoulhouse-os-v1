@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { registryPage } from "@/lib/crm/company-registry";
+import { contactStateLabels } from "@/lib/crm/presentation";
 import { dateTime } from "@/lib/workspace/sales-data";
 export async function SuppressionRegister({
   client,
@@ -62,7 +63,7 @@ export async function SuppressionRegister({
         {rows.map((row) => (
           <article key={row.id} className="rounded-lg border p-3">
             <p className="font-medium">
-              {row.name} · {row.review_status}
+              {row.name} · {contactStateLabels[row.review_status]}
             </p>
             <p>
               {row.business_id ?? "Y-tunnus vahvistamatta"} · {row.domain || "Verkkotunnus vahvistamatta"}

@@ -1,7 +1,8 @@
+import { Feedback, PageHeader } from "@/components/ghoulhouse/patterns";
 import { ownProfile } from "@/lib/workspace/context";
 import { workspaceContext } from "@/lib/workspace/server";
 
-import { Breadcrumb, WorkspaceFailure } from "../context-view";
+import { WorkspaceFailure } from "../context-view";
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const state = await (async () => {
@@ -16,11 +17,10 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const { saved } = await searchParams;
   return (
     <>
-      <Breadcrumb current="Oma profiili" />
-      <h1 className="text-2xl font-bold">Oma profiili</h1>
+      <PageHeader title="Oma profiili" description="Omat tiedot. Näyttönimen muuttaminen ei muuta käyttöoikeuksia." />
       {state.profile ? (
         <>
-          {saved === "true" && <p role="status">Näyttönimi tallennettiin.</p>}
+          {saved === "true" && <Feedback kind="success">Näyttönimi tallennettiin.</Feedback>}
           <form action="/workspace/profile/save" method="post" className="max-w-lg space-y-4 rounded-lg border p-5">
             <label htmlFor="display_name" className="block font-medium">
               Näyttönimi

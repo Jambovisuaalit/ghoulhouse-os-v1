@@ -9,7 +9,8 @@
   --gh-muted: #595959;
   --gh-border: var(--gh-bone);
   --gh-control-border: #817a72;
-  --gh-primary: #c9282d;
+  --gh-primary: var(--gh-red);
+  --gh-link: #b91c1c;
   --gh-on-primary: #ffffff;
   --gh-success: #166534;
   --gh-warning: #92400e;
@@ -44,9 +45,9 @@
   --gh-muted: #b8b8b8;
   --gh-border: #454545;
   --gh-control-border: #858585;
-  --gh-red: #ff777b;
-  --gh-primary: #ff777b;
-  --gh-on-primary: #111111;
+  --gh-primary: var(--gh-red);
+  --gh-link: #ff9194;
+  --gh-on-primary: #ffffff;
   --gh-success: #86efac;
   --gh-warning: #fcd34d;
   --gh-danger: #fca5a5;

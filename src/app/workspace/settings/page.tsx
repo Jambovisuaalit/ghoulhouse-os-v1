@@ -1,16 +1,16 @@
 import Link from "next/link";
 
 import { ThemeToggle } from "@/app/foundation/theme-toggle";
+import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { workspaceContext } from "@/lib/workspace/server";
 
-import { Breadcrumb, WorkspaceFailure } from "../context-view";
+import { WorkspaceFailure } from "../context-view";
 
 export default async function SettingsPage() {
   if (!(await workspaceContext().catch(() => null))) return <WorkspaceFailure />;
   return (
     <>
-      <Breadcrumb current="Asetukset" />
-      <h1 className="text-2xl font-bold">Asetukset</h1>
+      <PageHeader title="Asetukset" description="Hallitse salasanaa ja tämän selaimen ulkoasua." />
       <Link className="inline-flex min-h-11 items-center underline" href="/auth/change-password">
         Vaihda salasana
       </Link>

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { z } from "zod";
 
+import { Feedback, PageHeader } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { commercialSections } from "@/lib/commercial/registry";
 import { commercialNavigation } from "@/lib/workspace/navigation";
@@ -41,7 +42,7 @@ export default async function CommercialPage({
   if (section === "generator" && !create) redirect("/403");
   return (
     <section className="space-y-5">
-      <h1 className="text-2xl font-bold">{current[1]}</h1>
+      <PageHeader title={current[1]} />
       <nav aria-label="Kaupallinen järjestelmä" className="flex flex-wrap gap-3">
         {commercialSections
           .filter(([id]) => commercialNavigation.has(id) && (id !== "generator" || create))
@@ -56,7 +57,7 @@ export default async function CommercialPage({
             </Link>
           ))}
       </nav>
-      {saved && <p role="status">Tallennus vahvistettu.</p>}
+      {saved && <Feedback kind="success">Tallennus vahvistettu.</Feedback>}
       <PersistentCommercial
         client={context.client}
         org={org}
