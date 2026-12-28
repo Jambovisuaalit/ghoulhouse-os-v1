@@ -6,7 +6,7 @@ export function portalPreviewEnabled(env: Record<string, string | undefined> = p
     (env.VERCEL_ENV === "preview" || (!env.VERCEL_ENV && env.GH_OS_PORTAL_LOCAL_QA === "true"))
   );
 }
-export const PORTAL_PUBLIC_PATHS = new Set(["/portal/sign-in", "/portal/sign-in/submit"]);
+export const PORTAL_PUBLIC_PATHS = new Set(["/portal/sign-in", "/portal/sign-in/submit", "/portal/sign-out"]);
 export const PORTAL_PROTECTED_PATHS = new Set([
   "/portal",
   "/portal/onboarding",

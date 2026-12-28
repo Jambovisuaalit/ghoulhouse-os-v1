@@ -48,12 +48,28 @@ async function main() {
       if (url.pathname.endsWith("_projects"))
         return {
           status: 200,
-          data: [{ id: "fixture-project", title: "Verified test project", project_code: "FIXTURE-001" }],
+          data: [
+            {
+              id: "fixture-project",
+              title: "Verified test project",
+              project_code: "FIXTURE-001",
+              published_at: "2026-12-27T09:00:00Z",
+            },
+          ],
         };
       assert.equal(url.searchParams.get("project_id"), "eq.fixture-project");
       return {
         status: 200,
-        data: [{ id: "fixture-child", title: "Verified test item", project_id: "fixture-project" }],
+        data: [
+          {
+            id: "fixture-child",
+            title: "Verified test item",
+            project_id: "fixture-project",
+            published_at: "2026-12-27T09:00:00Z",
+            source_system: url.pathname.endsWith("_deliverables") ? "public_website" : "google_drive",
+            source_id: url.pathname.endsWith("_deliverables") ? "https://example.com/website" : "unpublished-file-id",
+          },
+        ],
       };
     }
     if (url.pathname === "/rest/v1/customer_portal_onboarding") {
@@ -110,7 +126,7 @@ async function main() {
     );
     for (let i = 0; i < 80; i++) {
       try {
-        if ((await fetch(origin + "/portal/sign-in")).ok) break;
+        if ((await fetch(`${origin}/portal/sign-in`)).ok) break;
       } catch {
         /* Wait for the local server. */
       }
@@ -141,8 +157,8 @@ async function main() {
       assert.ok([303, 307, 308].includes(res.status));
       assert.match(res.headers.get("location") || "", /\/login/);
     }
-    assert.equal((await fetch(origin + "/portal/unknown", { redirect: "manual" })).status, 404);
-    const credentials = await fetch(fixture.url + "/_fixture").then((r) => r.json());
+    assert.equal((await fetch(`${origin}/portal/unknown`, { redirect: "manual" })).status, 404);
+    const credentials = await fetch(`${fixture.url}/_fixture`).then((r) => r.json());
     const browser = await chromium.launch({
       executablePath: process.env.GH_TEST_CHROMIUM_PATH || undefined,
       headless: true,
@@ -164,7 +180,7 @@ async function main() {
         const page = await context.newPage();
         const errors: string[] = [];
         page.on("pageerror", (e) => errors.push(String(e)));
-        await page.goto(origin + "/portal");
+        await page.goto(`${origin}/portal`);
         await page.waitForURL("**/portal/sign-in");
         await page.locator("input[name=email]").fill(credentials.email);
         await page.locator("input[name=password]").fill(credentials.password);
@@ -198,11 +214,18 @@ async function main() {
         await page.reload();
         assert.equal(await page.getByTestId("service-social_media").count(), 0);
         assert.equal(await page.getByTestId("service-digital_launch").count(), 1);
-        assert.equal((await page.goto(origin + "/portal/social"))?.status(), 404);
-        assert.equal((await page.goto(origin + "/portal/website"))?.status(), 200);
+        assert.equal((await page.goto(`${origin}/portal/social`))?.status(), 404);
+        assert.equal((await page.goto(`${origin}/portal/website`))?.status(), 200);
         assert.ok(await page.getByText("Verified test project").isVisible());
         assert.ok(await page.getByText("Verified test item").first().isVisible());
-        await page.goto(origin + "/portal/help?lang=en");
+        assert.equal(await page.locator('a[href="https://example.com/website"]').count(), 1);
+        assert.equal(await page.locator('a[href*="unpublished-file-id"]').count(), 0);
+        await page.goto(`${origin}/portal/documents`);
+        assert.ok(await page.getByRole("heading", { name: "Asiakirjat", exact: true, level: 1 }).isVisible());
+        await page.goto(`${origin}/portal/billing`);
+        assert.ok(await page.getByRole("heading", { name: "Laskutus", exact: true, level: 1 }).isVisible());
+        assert.ok(await page.getByText("Tyhjä näkymä ei vahvista lasku-", { exact: false }).isVisible());
+        await page.goto(`${origin}/portal/help?lang=en`);
         assert.ok(await page.getByRole("heading", { name: "User guides" }).isVisible());
         assert.equal(await page.getByTestId("service-social_media").count(), 0);
         await page.getByRole("link", { name: "Reopen user guides" }).click();
@@ -210,10 +233,18 @@ async function main() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
         assert.deepEqual(errors, []);
         accessActive = false;
-        const denied = await context.request.get(origin + "/portal", { maxRedirects: 0 });
+        const denied = await context.request.get(`${origin}/portal`, { maxRedirects: 0 });
         assert.equal(denied.status(), 303);
         assert.match(denied.headers().location, /\/portal\/sign-in\?status=access$/);
-        assert.equal((await context.request.get(origin + "/portal/website", { maxRedirects: 0 })).status(), 404);
+        assert.equal((await context.request.get(`${origin}/portal/website`, { maxRedirects: 0 })).status(), 404);
+        await page.goto(`${origin}/portal/sign-in`);
+        const logout = await context.request.post(`${origin}/portal/sign-out`, {
+          form: { lang: "fi" },
+          headers: { origin },
+          maxRedirects: 0,
+        });
+        assert.equal(logout.status(), 303);
+        assert.match(logout.headers().location, /portal\/sign-in\?status=signedout/);
         await context.close();
         console.log(
           `PASS ${label}: sign-in, Wizard, actual services, direct-route denial, guide reopening, skipped/completed and no overflow`,

@@ -1,4 +1,5 @@
 import { CustomerLayout } from "@/components/portal/customer-layout";
+import { ProjectResources } from "@/components/portal/project-resources";
 import { ServiceGuides } from "@/components/portal/service-guides";
 import { portalLocale } from "@/lib/portal/guide-content";
 import { loadPortalProjects } from "@/lib/portal/project-data";
@@ -7,40 +8,18 @@ export default async function ServicePage({ searchParams }: { searchParams: Prom
   const locale = portalLocale((await searchParams).lang);
   const projects = await loadPortalProjects("social_media");
   return (
-    <CustomerLayout>
-      <div className="space-y-5">
-        <h1 className="text-2xl font-bold">Social Media</h1>
-        <ServiceGuides services={["social_media"]} locale={locale} details />
-        {projects === null ? (
-          <p>Projektitietojen lataaminen epäonnistui.</p>
-        ) : projects.length === 0 ? (
-          <p>Julkaistuja projektitietoja ei vielä ole.</p>
-        ) : (
-          projects.map((project) => (
-            <section key={project.id} className="space-y-4">
-              <h2 className="text-xl font-semibold">{project.title}</h2>
-              <p className="text-sm">{project.project_code}</p>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {project.sections.map((section) => (
-                  <section key={section.key} className="rounded-lg border border-[#E6DFD5] p-4">
-                    <h3 className="font-semibold">{section.label}</h3>
-                    {section.items === null ? (
-                      <p>Tietojen lataaminen epäonnistui.</p>
-                    ) : section.items.length === 0 ? (
-                      <p>Ei julkaistuja tietoja.</p>
-                    ) : (
-                      <ul className="mt-2 space-y-2">
-                        {section.items.map((item) => (
-                          <li key={item.id}>{item.title}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-                ))}
-              </div>
-            </section>
-          ))
-        )}
+    <CustomerLayout locale={locale} active="/portal/social">
+      <div lang={locale} className="space-y-5">
+        <h1 className="text-3xl font-bold">Social Media</h1>
+        <ProjectResources projects={projects} locale={locale} />
+        <details className="border-border rounded-lg border p-4">
+          <summary className="cursor-pointer font-semibold">
+            {locale === "fi" ? "Palvelun käyttöohjeet" : "Service guide"}
+          </summary>
+          <div className="mt-3">
+            <ServiceGuides services={["social_media"]} locale={locale} details />
+          </div>
+        </details>
       </div>
     </CustomerLayout>
   );

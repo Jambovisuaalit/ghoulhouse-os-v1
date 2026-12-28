@@ -30,9 +30,14 @@ export default async function OnboardingPage({
   if ((data?.completed_at || data?.skipped_at) && !review) redirect(portalPath("/portal", locale));
   if (!Number.isInteger(step) || step < 1 || step > 5) notFound();
   return (
-    <main lang={locale} className="mx-auto max-w-2xl space-y-6 rounded-xl border bg-card p-6 text-card-foreground">
+    <main lang={locale} className="bg-card text-card-foreground mx-auto max-w-2xl space-y-6 rounded-xl border p-6">
       <div className="flex items-center justify-between">
         <p className="font-black">GHOULHOUSE</p>
+        <form method="post" action="/portal/sign-out">
+          <button type="submit" className="min-h-11 rounded border px-3 text-sm">
+            {c.signout}
+          </button>
+        </form>
         <nav aria-label="Language">
           <Link href={review ? "/portal/onboarding?review=1" : "/portal/onboarding"} className="underline">
             FI

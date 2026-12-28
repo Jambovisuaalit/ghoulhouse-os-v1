@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { CustomerLayout } from "@/components/portal/customer-layout";
-import { ServiceGuides } from "@/components/portal/service-guides";
+import { ProjectOverview } from "@/components/portal/project-overview";
 import { requireCustomerAccess } from "@/lib/portal/customer-access";
 import { portalCopy, portalLocale, portalPath } from "@/lib/portal/guide-content";
+import { loadPortalProjects } from "@/lib/portal/project-data";
 import { listPortalServices } from "@/lib/portal/service-entitlements";
 import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
@@ -22,8 +23,11 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
     .maybeSingle();
   if (progress.error) notFound();
   if (!progress.data?.completed_at && !progress.data?.skipped_at) redirect(portalPath("/portal/onboarding", locale));
+  const groups = await Promise.all(
+    services.map(async (service) => ({ service, projects: await loadPortalProjects(service) })),
+  );
   return (
-    <CustomerLayout>
+    <CustomerLayout locale={locale} active="/portal">
       <section lang={locale} className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-3xl font-bold">{c.start}</h1>
@@ -37,11 +41,11 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
             </Link>
           </nav>
         </div>
-        <p role="status">
+        <p className="text-muted-foreground text-sm" role="status">
           {progress.data?.completed_at ? c.complete : progress.data?.skipped_at ? c.skipped : c.pending}
         </p>
         <h2 className="text-xl font-semibold">{c.heading}</h2>
-        <ServiceGuides services={services} locale={locale} />
+        <ProjectOverview groups={groups} locale={locale} />
         <Link href={portalPath("/portal/help", locale)} className="underline">
           {c.review}
         </Link>
