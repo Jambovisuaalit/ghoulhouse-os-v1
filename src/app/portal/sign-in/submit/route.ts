@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
         .eq("onboarding_version", 1)
         .maybeSingle();
       if (onboardingError) throw new Error("Access denied");
-      const destination = (onboarding?.completed_at || onboarding?.skipped_at) ? "/portal" : "/portal/onboarding";
+      const destination = onboarding?.completed_at || onboarding?.skipped_at ? "/portal" : "/portal/onboarding";
       response.headers.set("Location", new URL(destination, authConfig().origin).toString());
     } catch {
       try {

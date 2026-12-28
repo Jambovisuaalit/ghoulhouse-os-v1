@@ -1,39 +1,94 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+
+import { ServiceGuides } from "@/components/portal/service-guides";
 import { requireCustomerAccess } from "@/lib/portal/customer-access";
+import { portalCopy, portalLocale, portalPath } from "@/lib/portal/guide-content";
+import { listPortalServices } from "@/lib/portal/service-entitlements";
 import { createClient } from "@/lib/supabase/server";
-
 export const dynamic = "force-dynamic";
-
-const steps = [
-  ["Tervetuloa", "Omat palvelusi ja yhteydenpito GhoulHouseen löytyvät asiakasportaalista."],
-  ["Omat palvelusi", "Näet palvelunäkymät, joihin sinulle on myönnetty käyttöoikeus."],
-  ["Verkkosivusto ja liidit", "Jos verkkosivustopalvelu kuuluu sopimukseesi, voit seurata sen toimituksia ja tarjouspyyntöjä palvelunäkymässä."],
-  ["Sosiaalinen media", "Jos somepalvelu kuuluu sopimukseesi, sen näkymä sisältää ohjeet materiaalien toimittamiseen ja sisältöjen hyväksymiseen."],
-  ["Valmis aloittamaan", "Asiakirjat, laskutus ja käyttöohjeet löytyvät portaalin navigaatiosta niiden käyttöönoton jälkeen."],
-] as const;
-
-export default async function OnboardingPage() {
+export default async function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ lang?: string; review?: string }>;
+}) {
+  const q = await searchParams;
+  const locale = portalLocale(q.lang);
+  const c = portalCopy(locale);
   const access = await requireCustomerAccess();
+  const services = await listPortalServices();
   const client = await createClient();
-  const { data, error } = await client.from("customer_portal_onboarding")
-    .select("current_step, completed_at, skipped_at").eq("access_id", access.id).eq("onboarding_version", 1).maybeSingle();
+  const { data, error } = await client
+    .from("customer_portal_onboarding")
+    .select("current_step,completed_at,skipped_at")
+    .eq("access_id", access.id)
+    .eq("onboarding_version", 1)
+    .maybeSingle();
   if (error) notFound();
-  if (data?.completed_at || data?.skipped_at) redirect("/portal");
+  const review = q.review === "1";
   const step = data?.current_step ?? 1;
-  const item = steps[step - 1];
-  if (!item) notFound();
+  if ((data?.completed_at || data?.skipped_at) && !review) redirect(portalPath("/portal", locale));
+  if (!Number.isInteger(step) || step < 1 || step > 5) notFound();
   return (
-    <main className="mx-auto max-w-lg space-y-6 rounded-xl border border-[#E6DFD5] bg-[#F7F4EF] p-6 text-[#111111]">
-      <p className="font-black">GHOULHOUSE</p>
-      <p>Vaihe {step}/5</p>
-      <progress className="h-2 w-full accent-[#C9282D]" value={step} max={5} aria-label="Käyttöönoton eteneminen" />
-      <h1 className="text-2xl font-bold">{item[0]}</h1>
-      <p>{item[1]}</p>
-      <form method="post" action="/portal/onboarding/progress" className="flex flex-wrap gap-3">
-        <button name="intent" value="back" disabled={step === 1} className="min-h-11 rounded border px-4 disabled:opacity-40">Takaisin</button>
-        <button name="intent" value="next" className="min-h-11 rounded bg-[#C9282D] px-4 font-semibold text-white">{step === 5 ? "Siirry portaaliin" : "Jatka"}</button>
-        <button name="intent" value="skip" className="min-h-11 px-3 underline">Ohita käyttöönotto</button>
-      </form>
+    <main lang={locale} className="mx-auto max-w-2xl space-y-6 rounded-xl border bg-card p-6 text-card-foreground">
+      <div className="flex items-center justify-between">
+        <p className="font-black">GHOULHOUSE</p>
+        <nav aria-label="Language">
+          <Link href={review ? "/portal/onboarding?review=1" : "/portal/onboarding"} className="underline">
+            FI
+          </Link>{" "}
+          ·{" "}
+          <Link
+            href={portalPath(review ? "/portal/onboarding?review=1" : "/portal/onboarding", "en")}
+            className="underline"
+          >
+            EN
+          </Link>
+        </nav>
+      </div>
+      {review ? (
+        <>
+          <h1 className="text-2xl font-bold">{c.help}</h1>
+          <ServiceGuides services={services} locale={locale} details />
+          <Link className="underline" href={portalPath("/portal/help", locale)}>
+            {c.help}
+          </Link>
+        </>
+      ) : (
+        <>
+          <p>
+            {c.step} {step}/5
+          </p>
+          <progress className="h-2 w-full accent-[#C9282D]" value={step} max={5} aria-label={`${c.step} ${step}/5`} />
+          <h1 className="text-2xl font-bold">{c.commonSteps[step - 1]}</h1>
+          <p>{c.commonCopy[step - 1]}</p>
+          {(step === 2 || step === 3) && <ServiceGuides services={services} locale={locale} details={step === 3} />}
+          <form method="post" action="/portal/onboarding/progress" className="flex flex-wrap gap-3">
+            <input type="hidden" name="lang" value={locale} />
+            <input type="hidden" name="expected_step" value={step} />
+            <button
+              type="submit"
+              name="intent"
+              value="back"
+              disabled={step === 1}
+              className="min-h-11 rounded border px-4 disabled:opacity-40"
+            >
+              {c.back}
+            </button>
+            <button
+              type="submit"
+              name="intent"
+              value="next"
+              className="min-h-11 rounded bg-[#C9282D] px-4 font-semibold text-white"
+            >
+              {step === 5 ? c.finish : c.next}
+            </button>
+            <button type="submit" name="intent" value="skip" className="min-h-11 px-3 underline">
+              {c.skip}
+            </button>
+          </form>
+        </>
+      )}
     </main>
   );
 }
