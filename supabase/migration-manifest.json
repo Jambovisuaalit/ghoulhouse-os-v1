@@ -35,7 +35,11 @@
     },
     {
       "file": "20261228065141_gh_os_company_registry_owner_labels_v1.sql",
-      "sha256": "9dd19622a14b4e062fbb46accea15908f04995dc901b8534c71764328c2dde78"
+      "sha256": "e43989e84baa8c388e73ae208d3e50b93aa9bd8eb93aa6e9ff5383800daf1506"
+    },
+    {
+      "file": "20261228071229_gh_os_verified_queue_assignment_v1.sql",
+      "sha256": "ca1187feb2928bb2603799d7cb675463d912517af6661d812d6ab50d4f0b5d60"
     }
   ]
 }

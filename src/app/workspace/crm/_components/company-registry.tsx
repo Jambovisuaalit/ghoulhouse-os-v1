@@ -95,7 +95,24 @@ export function CompanyRegistry({
                   <td className="px-3 py-3">{company.municipality || "Ei tiedossa"}</td>
                   <td className="px-3 py-3">{industryLabels[company.industry]}</td>
                   <td className="px-3 py-3">
-                    <StatusBadge tone={tones[company.status]}>{company.status}</StatusBadge>
+                    <StatusBadge
+                      tone={
+                        company.contactReady === true
+                          ? "success"
+                          : company.status === "OK"
+                            ? "warning"
+                            : tones[company.status]
+                      }
+                    >
+                      {company.status}
+                    </StatusBadge>
+                    <p className="text-xs">
+                      {company.contactReady === true
+                        ? "Kontaktointikelpoinen"
+                        : company.contactReady === null
+                          ? "Lupaa ei voitu varmentaa"
+                          : "Ei kontaktointilupaa"}
+                    </p>
                   </td>
                   <td className="px-3 py-3">
                     {company.assigned_to ? company.ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}

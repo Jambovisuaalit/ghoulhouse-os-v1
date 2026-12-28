@@ -164,7 +164,9 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   }
   await page.goto("/workspace/crm/queue");
   await expect(page.locator("table").first().getByRole("link", { name: "Tutkimusyritys", exact: true })).toBeVisible();
-  await expect(page.locator("table").nth(1).getByRole("link", { name: "Tutkimusyritys", exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole("table", { name: "Oma myyntijono" }).getByRole("link", { name: "Tutkimusyritys", exact: true }),
+  ).toBeVisible();
   const companyHref = await page
     .locator("table")
     .first()

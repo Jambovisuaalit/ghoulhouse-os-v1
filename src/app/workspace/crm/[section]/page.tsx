@@ -8,10 +8,9 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { loadCompanyOwnerLabels, loadCompanyRegistry } from "@/lib/crm/company-registry";
 import { loadCompanyWork } from "@/lib/crm/company-work";
+import { loadPersonalQueue } from "@/lib/crm/personal-queue";
 import {
-  businessIdSchema,
   companyCardSchema,
-  companySchema,
   contactSchema,
   historySchema,
   idSchema,
@@ -23,8 +22,10 @@ import { workspaceContext } from "@/lib/workspace/server";
 
 import { CompanyRegistry } from "../_components/company-registry";
 import { CompanyWork } from "../_components/company-work";
-import { CompanyCard, CompanyTable, CreateCompany } from "../_components/crm-views";
+import { CompanyCard, CreateCompany } from "../_components/crm-views";
 import { CsvImport } from "../_components/csv-import";
+import { PersonalQueue } from "../_components/personal-queue";
+import { SuppressionRegister } from "../_components/suppression-register";
 
 const PAGE_SIZE = 50;
 const companyFields =
@@ -36,7 +37,15 @@ export default async function CrmPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ id?: string; page?: string; q?: string; saved?: string; duplicate?: string; state?: string }>;
+  searchParams: Promise<{
+    id?: string;
+    page?: string;
+    q?: string;
+    saved?: string;
+    duplicate?: string;
+    state?: string;
+    view?: string;
+  }>;
 }) {
   const { section } = await params;
   const query = await searchParams;
@@ -128,12 +137,16 @@ export default async function CrmPage({
           work={<CompanyWork data={work} />}
         />
       );
-    } else if (section === "research" || section === "suppression") {
+    } else if (section === "suppression") {
+      content = await SuppressionRegister({ client, org, page, review: query.view === "review" });
+    } else if (section === "queue") {
+      content = <PersonalQueue data={await loadPersonalQueue(client, org, userId, page)} />;
+    } else if (section === "research") {
       const result = await client
         .from("crm_intake_records")
         .select("id,name,business_id,domain,review_status,linked_company_id", { count: "exact" })
         .eq("organization_id", org)
-        .eq("source_kind", section === "research" ? "prospect" : "suppression")
+        .eq("source_kind", "prospect")
         .order("name")
         .order("id")
         .range(lower, upper);
@@ -152,11 +165,7 @@ export default async function CrmPage({
         .parse(result.data);
       content = (
         <div className="space-y-3">
-          <p>
-            {section === "research"
-              ? "Tuotujen prospektien lähdetiedot. Tutki ja varmista Y-tunnus ennen yrityskortin luomista."
-              : "Operatiiviset estot ja ratkaisemattomat tarkistukset. Ei kontaktointia ennen ylläpidon varmennusta."}
-          </p>
+          <p>Tuotujen prospektien lähdetiedot. Tutki ja varmista Y-tunnus ennen yrityskortin luomista.</p>
           <p>{result.count} lähderiviä (ei kontaktointilupaa)</p>
           {records.map((record) => (
             <article key={record.id} className="rounded-lg border p-3">
@@ -301,95 +310,7 @@ export default async function CrmPage({
         </div>
       );
     } else {
-      let request = client
-        .from(section === "queue" ? "crm_contactable_companies" : "crm_companies")
-        .select(companyFields, { count: "exact" })
-        .eq("organization_id", org);
-      if (section === "queue") request = request.eq("assigned_to", userId).eq("status", "OK").eq("icp_score", 100);
-      if (state.success) request = request.eq("status", state.data);
-      if (term)
-        request = /^\d[\d-]*$/.test(term)
-          ? request.ilike(
-              "business_id",
-              `${businessIdSchema.safeParse(term).success ? businessIdSchema.parse(term) : term}%`,
-            )
-          : request.ilike("name", `%${term.replace(/[%_\\]/g, "")}%`);
-      const waiting =
-        section === "queue"
-          ? await client
-              .from("crm_noncontactable_companies")
-              .select(companyFields, { count: "exact" })
-              .eq("organization_id", org)
-              .eq("assigned_to", userId)
-              .neq("status", "ESTO")
-              .order("name")
-              .limit(50)
-          : null;
-      if (waiting?.error) throw new Error("Data unavailable");
-      const result = await request
-        .order("icp_score", { ascending: false })
-        .order("name")
-        .order("id")
-        .range(lower, upper);
-      if (result.error || result.count === null) throw new Error("Data unavailable");
-      content = (
-        <div className="space-y-4">
-          {section === "queue" && (
-            <p>
-              Oma aktiivinen jono: vain itselle varatut, ajantasaisesti johdon hyväksymät ja kaikista estotarkistuksista
-              vapaat yritykset. Varaa yrityksiä yritysrekisteristä.
-            </p>
-          )}
-          <form method="get" className="flex flex-wrap items-end gap-2">
-            <label className="block">
-              Hae nimellä tai Y-tunnuksella
-              <input
-                name="q"
-                defaultValue={term}
-                maxLength={100}
-                className="bg-background block min-h-11 rounded-md border px-3"
-              />
-            </label>
-            <label>
-              Tila
-              <select
-                className="bg-background min-h-11 rounded-md border px-3"
-                name="state"
-                defaultValue={state.success ? state.data : ""}
-              >
-                <option value="">Kaikki</option>
-                {statuses.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="min-h-11 rounded-md border px-3">
-              Hae
-            </button>
-          </form>
-          <p>{result.count} yritystä</p>
-          <CompanyTable companies={z.array(companySchema).parse(result.data)} userId={userId} />
-          <Pagination
-            section={section}
-            page={page}
-            count={result.count}
-            term={term}
-            state={state.success ? state.data : ""}
-          />
-          {waiting && (
-            <section className="space-y-3">
-              <h2 className="font-semibold">Omat tutkimus- ja seurantatehtävät ({waiting.count})</h2>
-              <p>
-                Ei vielä kontaktointikelpoisia. Tarkista historia ja seuraava toimenpide ennen uutta yhteydenottoa.
-                Enintään 50 yritystä.
-              </p>
-              <CompanyTable companies={z.array(companySchema).parse(waiting.data)} userId={userId} />
-            </section>
-          )}
-        </div>
-      );
+      content = <p role="alert">Näkymä ei ole käytössä.</p>;
     }
   } catch {
     content = (

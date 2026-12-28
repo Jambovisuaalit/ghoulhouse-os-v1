@@ -16,7 +16,7 @@ const registryRow = z.object({
   updated_at: z.string().refine((value) => Number.isFinite(Date.parse(value))),
 });
 const ownerLabel = z.object({ company_id: idSchema, display_name: z.string() });
-export type RegistryCompany = z.infer<typeof registryRow> & { ownerName: string | null };
+export type RegistryCompany = z.infer<typeof registryRow> & { ownerName: string | null; contactReady: boolean | null };
 export type RegistryFilter = { page: number; term: string; state?: (typeof statuses)[number] };
 
 export function registryPage(page: number, count: number) {
@@ -72,7 +72,17 @@ export async function loadCompanyRegistry(client: SupabaseClient, organization: 
           });
   const assigned = records.filter((row) => row.assigned_to !== null).map((row) => row.id);
   const { names, available: ownersAvailable } = await loadCompanyOwnerLabels(client, organization, assigned);
-  const companies: RegistryCompany[] = records.map((row) => ({ ...row, ownerName: names.get(row.id) ?? null }));
+  const okIds = records.filter((row) => row.status === "OK").map((row) => row.id);
+  const readyResult = okIds.length
+    ? await client.from("crm_contactable_companies").select("id").eq("organization_id", organization).in("id", okIds)
+    : null;
+  const readyParsed = z.array(z.object({ id: idSchema })).safeParse(readyResult?.data ?? []);
+  const ready = readyResult?.error || !readyParsed.success ? null : new Set(readyParsed.data.map((row) => row.id));
+  const companies: RegistryCompany[] = records.map((row) => ({
+    ...row,
+    ownerName: names.get(row.id) ?? null,
+    contactReady: row.status !== "OK" ? false : ready === null ? null : ready.has(row.id),
+  }));
   return { companies, count: matches.count, total: whole.count, ownersAvailable, ...paging };
 }
 

@@ -19,9 +19,8 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
   const results = await Promise.all([
     client
       .from("sales_pipeline_stages")
-      .select("id,label,position,outcome")
+      .select("id,label,position,outcome,active")
       .eq("organization_id", org)
-      .eq("active", true)
       .order("position")
       .limit(50),
     client
@@ -42,7 +41,7 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
         action={<Link href="/workspace/sales/kanban">Yritä uudelleen</Link>}
       />
     );
-  const stages = z.array(stageRow).safeParse(results[0].data);
+  const stages = z.array(stageRow.extend({ active: z.boolean() })).safeParse(results[0].data);
   const opportunities = z.array(opportunityRow).safeParse(results[1].data);
   const transitions = z.array(z.object({ from_stage_id: z.uuid(), to_stage_id: z.uuid() })).safeParse(results[2].data);
   if (!stages.success || !opportunities.success || !transitions.success)
@@ -50,16 +49,28 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
   const active = z.array(z.object({ id: z.uuid() })).safeParse(results[3].data);
   if (!active.success) return <ViewState kind="error" title="Hyväksyntärajaa ei voitu varmentaa" />;
   const activeIds = new Set(active.data.map((row) => row.id));
-  // Old/stale approvals never leave an open card actionable after a suppression.
-  const visible = opportunities.data.filter((row) =>
-    stages.data.some((stage) => stage.id === row.stage_id && (stage.outcome !== "open" || activeIds.has(row.id))),
-  );
+  // Historical / blocked rows remain readable, but cannot be moved into active work.
+  const visible = opportunities.data.filter((row) => stages.data.some((stage) => stage.id === row.stage_id));
   const companyIds = [...new Set(visible.map((o) => o.company_id))];
   const companies = companyIds.length
     ? await client.from("crm_companies").select("id,name").eq("organization_id", org).in("id", companyIds)
     : { data: [], error: null };
   const names = z.array(companyName).safeParse(companies.data);
   if (companies.error || !names.success) return <ViewState kind="error" title="Yritystietoja ei voitu ladata" />;
+  const ownerResult = visible.length
+    ? await client.rpc("gh_crm_opportunity_owner_labels", {
+        p_org: org,
+        p_opportunity_ids: visible.map((row) => row.id),
+      })
+    : null;
+  const ownerRows = z
+    .array(z.object({ opportunity_id: z.uuid(), display_name: z.string() }))
+    .safeParse(ownerResult?.data ?? []);
+  const ownerNames =
+    !ownerResult?.error && ownerRows.success
+      ? new Map(ownerRows.data.map((row) => [row.opportunity_id, row.display_name]))
+      : new Map<string, string>();
+
   return (
     <>
       <PageHeader
@@ -87,16 +98,20 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
                 <header className="flex flex-col gap-1">
                   <h2 className="font-semibold">
                     {stage.label} <span className="text-muted-foreground">({rows.length})</span>
+                    {!stage.active && <span className="text-xs"> · Lukittu</span>}
                   </h2>
                   <p className="text-muted-foreground text-xs">
-                    {money(known.reduce((sum, o) => sum + (o.estimated_monthly_value_cents ?? 0), 0))} / kk
+                    {known.length === 0 && rows.length > 0
+                      ? "Arvoja ei määritetty"
+                      : `${money(known.reduce((sum, o) => sum + (o.estimated_monthly_value_cents ?? 0), 0))} / kk`}
                     {known.length < rows.length ? " · osa arvoista puuttuu" : ""}
                   </p>
                 </header>
                 {!rows.length && <p className="text-muted-foreground text-sm">Ei myyntimahdollisuuksia.</p>}
                 {rows.map((row) => {
-                  const targets = stages.data.filter((s) =>
-                    transitions.data.some((t) => t.from_stage_id === stage.id && t.to_stage_id === s.id),
+                  const targets = stages.data.filter(
+                    (s) =>
+                      s.active && transitions.data.some((t) => t.from_stage_id === stage.id && t.to_stage_id === s.id),
                   );
                   return (
                     <article key={row.id} className="ghds-panel flex flex-col gap-3">
@@ -112,50 +127,65 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
                           : `${money(row.estimated_monthly_value_cents)} / kk`}
                       </p>
                       <p className="text-xs">
-                        Vastuuhenkilö: {row.assigned_to === userId ? "Sinä" : "Organisaation myyjä"}
+                        Vastuuhenkilö:{" "}
+                        {ownerNames.get(row.id) ??
+                          (row.assigned_to === userId ? "Sinä (nimeä ei voitu ladata)" : "Nimi ei saatavilla")}
                       </p>
                       <p className="text-sm">Seuraavaksi: {row.next_action || "Tieto puuttuu"}</p>
-                      {canUpdate && row.assigned_to === userId && targets.length > 0 && (
-                        <form action="/workspace/crm/revenue/save" method="post" className="flex flex-col gap-2">
-                          <input type="hidden" name="action" value="opportunity-update" />
-                          <input type="hidden" name="prospect_id" value={row.prospect_id} />
-                          <input type="hidden" name="opportunity_id" value={row.id} />
-                          <input type="hidden" name="title" value={row.title} />
-                          <label htmlFor={`stage-${row.id}`} className="text-xs font-medium">
-                            Seuraava vaihe
-                          </label>
-                          <select
-                            id={`stage-${row.id}`}
-                            name="stage_id"
-                            defaultValue=""
-                            required
-                            className="min-h-11 rounded border p-2"
-                          >
-                            <option value="" disabled>
-                              Valitse sallittu siirtymä
-                            </option>
-                            {targets.map((s) => (
-                              <option key={s.id} value={s.id}>
-                                {s.label}
-                              </option>
-                            ))}
-                          </select>
-                          <label htmlFor={`action-${row.id}`} className="text-xs font-medium">
-                            Seuraava toimenpide
-                          </label>
-                          <input
-                            id={`action-${row.id}`}
-                            name="next_action"
-                            required
-                            maxLength={500}
-                            defaultValue={row.next_action}
-                            className="min-h-11 rounded border p-2"
-                          />
-                          <Button type="submit" variant="outline">
-                            Tallenna vaihesiirto
-                          </Button>
-                        </form>
+                      {stage.outcome === "open" && !activeIds.has(row.id) && (
+                        <p role="status">Lukittu: kontaktointikelpoisuus tai hyväksyntä ei ole voimassa.</p>
                       )}
+                      <Link
+                        className="text-xs underline"
+                        href={`/workspace/crm/company?id=${row.company_id}#company-work`}
+                      >
+                        Vaihehistoria
+                      </Link>
+                      {canUpdate &&
+                        stage.active &&
+                        activeIds.has(row.id) &&
+                        row.assigned_to === userId &&
+                        targets.length > 0 && (
+                          <form action="/workspace/crm/revenue/save" method="post" className="flex flex-col gap-2">
+                            <input type="hidden" name="action" value="opportunity-update" />
+                            <input type="hidden" name="prospect_id" value={row.prospect_id} />
+                            <input type="hidden" name="opportunity_id" value={row.id} />
+                            <input type="hidden" name="title" value={row.title} />
+                            <label htmlFor={`stage-${row.id}`} className="text-xs font-medium">
+                              Seuraava vaihe
+                            </label>
+                            <select
+                              id={`stage-${row.id}`}
+                              name="stage_id"
+                              defaultValue=""
+                              required
+                              className="min-h-11 rounded border p-2"
+                            >
+                              <option value="" disabled>
+                                Valitse sallittu siirtymä
+                              </option>
+                              {targets.map((s) => (
+                                <option key={s.id} value={s.id}>
+                                  {s.label}
+                                </option>
+                              ))}
+                            </select>
+                            <label htmlFor={`action-${row.id}`} className="text-xs font-medium">
+                              Seuraava toimenpide
+                            </label>
+                            <input
+                              id={`action-${row.id}`}
+                              name="next_action"
+                              required
+                              maxLength={500}
+                              defaultValue={row.next_action}
+                              className="min-h-11 rounded border p-2"
+                            />
+                            <Button type="submit" variant="outline">
+                              Tallenna vaihesiirto
+                            </Button>
+                          </form>
+                        )}
                     </article>
                   );
                 })}

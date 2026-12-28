@@ -12,6 +12,9 @@ export async function companyDatabase() {
   let seeded = false;
   const tables = new Set([
     "crm_companies",
+    "crm_personal_sales_queue",
+    "suppression_list",
+    "crm_intake_records",
     "crm_contactable_companies",
     "crm_noncontactable_companies",
     "crm_contacts",
@@ -79,6 +82,13 @@ export async function companyDatabase() {
                 body.p_permission,
               ]);
               return { status: 200, data: r.rows[0].value };
+            }
+            if (resource === "rpc/gh_crm_opportunity_owner_labels") {
+              const result = await q.query<{ value: unknown }>(
+                "select public.gh_crm_opportunity_owner_labels($1,$2::uuid[]) as value",
+                [body.p_org, body.p_opportunity_ids],
+              );
+              return { status: 200, data: result.rows[0].value };
             }
             if (resource === "rpc/gh_crm_company_owner_labels") {
               const result = await q.query<{ value: unknown }>(

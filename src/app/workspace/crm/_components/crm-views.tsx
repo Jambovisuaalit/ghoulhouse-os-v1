@@ -143,7 +143,7 @@ export function CompanyCard({
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Vastuuhenkilö</dt>
-            <dd>{company.assigned_to ? ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}</dd>
+            <dd>{company.assigned_to ? (ownerName ?? "Nimi ei saatavilla") : "Ei vastuuhenkilöä"}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Paikkakunta (kirjattu)</dt>
