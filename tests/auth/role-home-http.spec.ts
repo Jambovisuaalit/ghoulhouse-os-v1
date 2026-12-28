@@ -340,3 +340,164 @@ test("role homes render a focused management workspace and own schedule on mobil
   await home.getByText("Organisaation tilanne · avaa tarvittaessa", { exact: true }).click();
   await expect(home.getByText("Fixture: kollegan tänään", { exact: true })).toBeVisible();
 });
+
+test("role homes show scoped content planning tabs, draft mutations and authorization", async ({
+  page,
+  request,
+}, info) => {
+  await control({ reset: true });
+  await control({ permissions: ["management.read", "management.write"], roleHomeData: true, contentData: true });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  const company = a.contentCompany;
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await page.goto("/workspace/content");
+  await expect(page.getByRole("heading", { name: "Sisältösuunnittelu", exact: true })).toBeVisible();
+  for (const name of [
+    "Yleiskatsaus",
+    "Strategia",
+    "Julkaisukalenteri",
+    "AI-sisältöavustaja",
+    "Materiaalit",
+    "Hyväksynnät",
+    "Raportointi",
+  ])
+    await expect(
+      page.getByRole("navigation", { name: "Sisältötyökalun välilehdet" }).getByRole("link", { name, exact: true }),
+    ).toBeVisible();
+  const post = async (form: Record<string, string>, originOverride = origin) =>
+    page.request.post("/workspace/content/save", { headers: { Origin: originOverride }, form, maxRedirects: 0 });
+  const strategy = {
+    action: "strategy-create",
+    id: randomUUID(),
+    company_id: company,
+    objective: "Tavoite",
+    audience: "Kohdeyleisö",
+    tone: "Premium",
+    pillars: "Työmaa",
+    monthly_quota: "12",
+    quota_notes: "Suunnitelma",
+    source_url: "",
+    brand_url: "",
+    material_url: "",
+    notes: "",
+    return_tab: "strategy",
+    return_month: "2027-01",
+  };
+  expect((await post(strategy)).status()).toBe(303);
+  const draft = {
+    action: "post-create",
+    id: randomUUID(),
+    company_id: company,
+    title: "Fixture: sisältöluonnos",
+    pillar: "Prosessi",
+    channel: "instagram_facebook",
+    format: "image",
+    scheduled_on: "2027-01-04",
+    scheduled_time: "18:00",
+    is_adaptation: "false",
+    caption: "Testikuvaus",
+    cta: "Lisätietoa",
+    requirements: "Lupa avoinna",
+    source_url: "",
+    canva_url: "",
+    stage: "draft",
+    return_tab: "calendar",
+    return_month: "2027-01",
+  };
+  expect((await post(draft, "https://external.invalid")).status()).toBe(403);
+  expect((await post({ ...draft, id: randomUUID(), company_id: a.orgB })).status()).toBe(403);
+  expect((await post(draft)).status()).toBe(303);
+  await page.goto("/workspace/content?tab=calendar&month=2027-01");
+  await expect(page.getByText("Fixture: sisältöluonnos", { exact: true }).last()).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Kalenterin näkymä" })
+    .getByRole("link", { name: "Viikko", exact: true })
+    .click();
+  await expect(page).toHaveURL(/view=week/);
+  await page.setViewportSize({ width: 320, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("content-mobile.png"), fullPage: true });
+  await page.goto("/workspace/content?tab=assistant");
+  await expect(page.getByRole("heading", { name: "AI-sisältöavustaja", exact: true })).toBeVisible();
+  await expect(page.getByText("Automaattista AI-rajapintaa ei ole kytketty", { exact: false })).toBeVisible();
+  const review = {
+    action: "review",
+    id: draft.id,
+    company_id: company,
+    revision: "1",
+    stage: "approved",
+    review_ref: "",
+    approval_ref: "",
+    rights_status: "pending",
+    rights_ref: "",
+    return_tab: "approvals",
+    return_month: "2027-01",
+  };
+  expect((await post(review)).status()).toBe(400);
+  expect(
+    (
+      await post({
+        ...review,
+        approval_ref: "Fixture kirjallinen hyväksyntä",
+        rights_status: "confirmed",
+        rights_ref: "Fixture lupa",
+      })
+    ).status(),
+  ).toBe(303);
+  const pub = {
+    action: "publication",
+    id: draft.id,
+    company_id: company,
+    revision: "2",
+    published_on: "2026-12-01",
+    publication_url: "https://example.invalid/post",
+    return_tab: "reporting",
+    return_month: "2026-12",
+  };
+  expect((await post(pub)).status()).toBe(303);
+  expect(
+    (
+      await post({
+        action: "metrics",
+        id: draft.id,
+        company_id: company,
+        revision: "3",
+        reach: "50",
+        engagement: "",
+        clicks: "",
+        leads: "",
+        metrics_source: "",
+        return_tab: "reporting",
+        return_month: "2026-12",
+      })
+    ).status(),
+  ).toBe(400);
+  expect(
+    (
+      await post({
+        action: "metrics",
+        id: draft.id,
+        company_id: company,
+        revision: "3",
+        reach: "50",
+        engagement: "",
+        clicks: "",
+        leads: "",
+        metrics_source: "Fixture: kanavan raportti",
+        return_tab: "reporting",
+        return_month: "2026-12",
+      })
+    ).status(),
+  ).toBe(303);
+  await page.goto("/workspace/content?tab=reporting&month=2026-12");
+  await expect(page.getByText("50", { exact: true })).toBeVisible();
+  await control({ permissions: ["sales.read", "sales.update"] });
+  expect((await post({ ...draft, id: randomUUID() })).status()).toBe(403);
+  await page.goto("/workspace/content");
+  await expect(page).toHaveURL(/403/);
+});

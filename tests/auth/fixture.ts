@@ -33,6 +33,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let noMemberships = false;
   let dataUnavailable = false;
   let roleHomeData = false;
+  let contentData = false;
+  const contentCompany = randomUUID();
+  const contentRecords = new Map<string, Record<string, unknown>>();
   const personalWork = new Map<string, Record<string, unknown>>();
   let roleHomeForeignData = false;
   let roleHomeUnavailable = false;
@@ -134,6 +137,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         orgB,
         foreignOrg,
         userId,
+        contentCompany,
         displayName,
         consumed,
         passwordLogins,
@@ -155,6 +159,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
       if (typeof body.dataUnavailable === "boolean") dataUnavailable = body.dataUnavailable;
       if (typeof body.roleHomeData === "boolean") roleHomeData = body.roleHomeData;
+      if (typeof body.contentData === "boolean") contentData = body.contentData;
       if (typeof body.roleHomeForeignData === "boolean") roleHomeForeignData = body.roleHomeForeignData;
       if (typeof body.roleHomeUnavailable === "boolean") roleHomeUnavailable = body.roleHomeUnavailable;
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
@@ -179,6 +184,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         noMemberships = false;
         dataUnavailable = false;
         roleHomeData = false;
+        contentData = false;
+        contentRecords.clear();
         personalWork.clear();
         roleHomeForeignData = false;
         roleHomeUnavailable = false;
@@ -458,6 +465,95 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       }
       // Opt-in protocol-fixture records for role-home regression only, never application data.
       const table = url.pathname.split("/").at(-1);
+      if (contentData && table === "crm_companies" && request.method === "GET") {
+        if (!permissions.includes("management.read") || url.searchParams.get("organization_id") !== `eq.${orgA}`) {
+          send(403, {});
+          return;
+        }
+        const filter = url.searchParams.get("id");
+        const rows =
+          filter && filter !== `eq.${contentCompany}`
+            ? []
+            : [{ id: contentCompany, name: "Fixture: remonttiasiakas", status: "ESTO" }];
+        response.setHeader("content-range", `0-${Math.max(0, rows.length - 1)}/${rows.length}`);
+        send(200, rows);
+        return;
+      }
+      if (contentData && (table === "content_posts" || table === "content_strategies")) {
+        if (!permissions.includes("management.read")) {
+          send(403, {});
+          return;
+        }
+        if (request.method === "GET") {
+          if (url.searchParams.get("organization_id") !== `eq.${orgA}`) {
+            send(403, {});
+            return;
+          }
+          const rows = [...contentRecords.values()].filter((r) => r.__table === table);
+          response.setHeader("content-range", `0-${Math.max(0, rows.length - 1)}/${rows.length}`);
+          send(200, rows);
+          return;
+        }
+        if (!permissions.includes("management.write")) {
+          send(403, {});
+          return;
+        }
+        if (request.method === "POST") {
+          if (
+            typeof body.id !== "string" ||
+            body.organization_id !== orgA ||
+            body.company_id !== contentCompany ||
+            body.created_by !== userId ||
+            body.updated_by !== userId
+          ) {
+            send(403, {});
+            return;
+          }
+          if (contentRecords.has(body.id)) {
+            send(409, { code: "23505" });
+            return;
+          }
+          const row = {
+            ...body,
+            __table: table,
+            revision: 1,
+            review_ref: "",
+            approval_ref: "",
+            rights_status: "pending",
+            rights_ref: "",
+            published_on: null,
+            publication_url: "",
+            reach: null,
+            engagement: null,
+            clicks: null,
+            leads: null,
+            metrics_source: "",
+          };
+          contentRecords.set(body.id, row);
+          send(201, row);
+          return;
+        }
+        if (request.method === "PATCH") {
+          const id = url.searchParams.get("id")?.slice(3) ?? "",
+            row = contentRecords.get(id);
+          const allowed = url.searchParams.get("stage");
+          if (
+            !row ||
+            row.__table !== table ||
+            url.searchParams.get("organization_id") !== `eq.${orgA}` ||
+            url.searchParams.get("company_id") !== `eq.${contentCompany}` ||
+            url.searchParams.get("revision") !== `eq.${row.revision}` ||
+            (allowed && !allowed.slice(4, -1).split(",").includes(String(row.stage)))
+          ) {
+            send(200, []);
+            return;
+          }
+          const updated = { ...row, ...body };
+          contentRecords.set(id, updated);
+          send(200, [updated]);
+          return;
+        }
+      }
       const homeTables = [
         "work_tasks",
         "work_shifts",

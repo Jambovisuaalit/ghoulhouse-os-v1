@@ -60,6 +60,10 @@
     {
       "file": "20261228080200_gh_os_finance_reconciliation_v1.sql",
       "sha256": "57a81c6eaec60c26f8c1ac3dab36033592fae302fbec5830f15fba89ec818f46"
+    },
+    {
+      "file": "20261228203818_gh_os_content_workspace_v1.sql",
+      "sha256": "84b321ccf22e6b5459443928d4b1092911557e3839a6906614c9f3078aa5794d"
     }
   ]
 }

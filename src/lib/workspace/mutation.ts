@@ -24,6 +24,7 @@ export async function workspaceMutation(
   destination:
     | "/workspace"
     | "/workspace/profile"
+    | "/workspace/content"
     | "/workspace/crm/overview"
     | "/auth/select-organization"
     | "/workspace/commercial/offers",
