@@ -5,7 +5,8 @@ import { z } from "zod";
 import { PageHeader, ViewState } from "@/components/ghoulhouse/patterns";
 import { Button } from "@/components/ui/button";
 import { requirePermission } from "@/lib/auth/authorization";
-import { companyName, money, opportunityRow, stageRow } from "@/lib/workspace/sales-data";
+import { loadContactedPipeline } from "@/lib/workspace/contacted-pipeline";
+import { companyName, dateTime, money, opportunityRow, stageRow } from "@/lib/workspace/sales-data";
 import type { workspaceContext } from "@/lib/workspace/server";
 
 export async function PipelineView({ context }: { context: Awaited<ReturnType<typeof workspaceContext>> }) {
@@ -58,6 +59,12 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
     (row) =>
       stages.data.some((stage) => stage.id === row.stage_id && stage.outcome === "open") && !activeIds.has(row.id),
   ).length;
+  const contacted = await loadContactedPipeline(
+    client,
+    org,
+    userId,
+    new Set(visible.filter((o) => activeIds.has(o.id)).map((o) => o.company_id)),
+  ).catch(() => null);
   const companyIds = [...new Set(visible.map((o) => o.company_id))];
   const companies = companyIds.length
     ? await client.from("crm_companies").select("id,name").eq("organization_id", org).in("id", companyIds)
@@ -89,6 +96,46 @@ export async function PipelineView({ context }: { context: Awaited<ReturnType<ty
           </Button>
         }
       />
+      <section className="space-y-3 rounded-lg border p-4" aria-label="Kontaktoidut prospektit">
+        <header>
+          <h2 className="font-semibold">Kontaktoitu – seurannassa {contacted ? `(${contacted.rows.length})` : ""}</h2>
+          <p className="text-muted-foreground text-sm">
+            Todennettu yhteydenotto ja avoin seurantatehtävä. Ei vielä myyntikvalifioitu eikä lasketa tarjous- tai
+            myyntikantaan. Enintään 200 avointa seurantatehtävää.
+          </p>
+        </header>
+        {!contacted && <p role="status">Kontaktointihistoriaa ei voitu varmentaa.</p>}
+        {contacted?.rows.length === 0 && (
+          <p className="text-muted-foreground text-sm">Ei varmennettuja seurantatehtäviä.</p>
+        )}
+        {contacted && contacted.rows.length > 0 && (
+          <div className="flex gap-3 overflow-x-auto pb-2">
+            {contacted.rows.map(({ task, company, prospectId, lastContact }) => (
+              <article key={company.id} className="ghds-panel flex w-72 shrink-0 flex-col gap-2">
+                <Link className="font-semibold underline" href={`/workspace/crm/company?id=${company.id}`}>
+                  {company.name}
+                </Link>
+                <span className="text-xs font-medium">HOLD · yhteydenotto kirjattu</span>
+                <p className="text-sm">Viimeisin: {dateTime(lastContact)}</p>
+                <p className="text-xs">
+                  Seurannan vastuu: {task.assigned_to === userId && "Sinä"}
+                  {task.assigned_to !== userId &&
+                    task.assigned_to === company.assigned_to &&
+                    (contacted.names.get(company.id) ?? "Nimi ei saatavilla")}
+                  {task.assigned_to !== userId &&
+                    task.assigned_to !== company.assigned_to &&
+                    "Muu seurantatehtävän vastuuhenkilö"}
+                </p>
+                <p className="text-sm">Seuranta: {dateTime(task.due_at)}</p>
+                <p className="text-sm">{company.next_action || "Seuraava toimenpide avoinna"}</p>
+                <Link href={`/workspace/crm/revenue?id=${prospectId}`} className="text-xs underline">
+                  Avaa prospektin tiedot
+                </Link>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
       {blockedCount > 0 && (
         <p role="status">
           {blockedCount} avointa myyntimahdollisuutta lukittu hyväksyntä- tai estotarkistukseen. Ne eivät näy
