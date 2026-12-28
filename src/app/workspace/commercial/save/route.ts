@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization";
+import { contractEvidence } from "@/lib/commercial/contract-lifecycle";
 import { lineInput, productInput, text, uuid } from "@/lib/commercial/persistence";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
@@ -13,7 +14,9 @@ export async function POST(request: NextRequest) {
     async (context, client, form, response) => {
       if (!context.active) throw new WorkspaceDenied();
       const org = context.active.id;
-      const action = z.enum(["catalog", "release", "offer", "approve", "contract"]).parse(form.action);
+      const action = z
+        .enum(["catalog", "release", "offer", "approve", "contract", "contract-status"])
+        .parse(form.action);
       const permission = action === "offer" ? "sales.create" : "management.write";
       for (const p of ["sales.read", permission] as const)
         await requirePermission(client, org, p).catch(() => {
@@ -46,6 +49,16 @@ export async function POST(request: NextRequest) {
           p_offer: uuid.parse(form.offer_id),
           p_reason: text(1000).parse(form.reason),
         });
+      } else if (action === "contract-status") {
+        const evidence = contractEvidence.parse({ ...form, verified: form.verified === "on" });
+        result = await client.rpc("gh_commercial_contract_status", {
+          p_org: org,
+          p_contract: uuid.parse(form.contract_id),
+          p_status: evidence.status,
+          p_evidence_reference: evidence.evidence_reference,
+          p_evidence_note: evidence.evidence_note,
+          p_verified: evidence.verified,
+        });
       } else {
         result = await client.rpc("gh_commercial_contract", { p_org: org, p_offer: uuid.parse(form.offer_id) });
       }
@@ -57,7 +70,7 @@ export async function POST(request: NextRequest) {
       }
       uuid.parse(result.data);
       const url = new URL(response.headers.get("Location") ?? request.url);
-      url.pathname = "/workspace/commercial/offers";
+      url.pathname = action === "contract-status" ? "/workspace/commercial/contracts" : "/workspace/commercial/offers";
       url.search = "";
       url.searchParams.set("saved", "true");
       response.headers.set("Location", url.toString());

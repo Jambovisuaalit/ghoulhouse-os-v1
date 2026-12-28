@@ -90,6 +90,15 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   await page.goto("/workspace/commercial/contracts");
   await expect(page.getByRole("link", { name: "Lataa sopimusluonnos-PDF" })).toHaveCount(1);
   await pdfDownload(page, "Lataa sopimusluonnos-PDF", info.outputPath("contract-draft.pdf"));
+  await expect(page.getByText("Tila: Luonnos", { exact: false })).toBeVisible();
+  const sent = page.getByRole("button", { name: "Kirjaa tila: Lähetetty" }).locator("..");
+  await sent.getByLabel("Lähetyksen todenne (HTTPS-linkki)").fill("https://example.invalid/synthetic-sent");
+  await sent.getByLabel("Todenteen kuvaus").fill("Synteettinen testilähetys");
+  await sent.getByLabel(/Olen tarkastanut todisteen itse/).check();
+  await sent.getByRole("button", { name: "Kirjaa tila: Lähetetty" }).click();
+  await expect(page.getByText("Tila: Lähetetty", { exact: false })).toBeVisible();
+  await expect(page.getByText(/Allekirjoituksen tilaa ei varmenneta automaattisesti/)).toBeVisible();
+
   await page.goto("/workspace/crm/companies");
   await page.getByRole("table", { name: "Yritysrekisterin taulukko" }).getByRole("link").first().click();
   await expect(page.getByRole("link", { name: "Synteettinen tarjous · v1", exact: true })).toBeVisible();

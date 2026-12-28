@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { contractStatuses } from "../commercial/contract-lifecycle";
 import { opportunityRow, stageRow, taskRow } from "../workspace/sales-data";
 
 const LIMIT = 50;
@@ -13,7 +14,13 @@ const offerRow = z.object({
   created_at: date,
 });
 const approvalRow = z.object({ offer_id: z.uuid(), approved_at: date });
-const draftRow = z.object({ id: z.uuid(), offer_id: z.uuid(), created_at: date });
+const draftRow = z.object({
+  id: z.uuid(),
+  offer_id: z.uuid(),
+  created_at: date,
+  status: z.enum(contractStatuses),
+  changed_at: date,
+});
 const opportunityDetails = opportunityRow.extend({ created_at: date, updated_at: date });
 const historyRow = z.object({
   id: z.uuid(),
@@ -43,8 +50,8 @@ export async function loadCompanyWork(client: SupabaseClient, organization: stri
       .order("id")
       .limit(LIMIT),
     client
-      .from("commercial_contract_drafts")
-      .select("id,offer_id,created_at", { count: "exact" })
+      .from("commercial_contract_status")
+      .select("id,offer_id,created_at,status,changed_at", { count: "exact" })
       .eq("organization_id", organization)
       .eq("company_id", company)
       .order("created_at", { ascending: false })
