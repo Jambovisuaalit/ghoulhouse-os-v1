@@ -31,12 +31,12 @@ export async function POST(request: NextRequest) {
       if (accessError || access?.length !== 1) throw new Error("Access denied");
       const { data: onboarding, error: onboardingError } = await client
         .from("customer_portal_onboarding")
-        .select("completed_at")
+        .select("completed_at, skipped_at")
         .eq("access_id", access[0].id)
         .eq("onboarding_version", 1)
         .maybeSingle();
       if (onboardingError) throw new Error("Access denied");
-      const destination = onboarding?.completed_at ? "/portal" : "/portal/onboarding";
+      const destination = (onboarding?.completed_at || onboarding?.skipped_at) ? "/portal" : "/portal/onboarding";
       response.headers.set("Location", new URL(destination, authConfig().origin).toString());
     } catch {
       try {
