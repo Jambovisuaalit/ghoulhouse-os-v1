@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
@@ -46,20 +45,6 @@ export default async function ProjectsPage({ params }: { params: Promise<{ secti
   return (
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
-      <nav aria-label="Projektinhallinta" className="flex flex-wrap gap-3">
-        {projectSections
-          .filter(([id]) => id !== "create" || create)
-          .map(([id, label]) => (
-            <Link
-              key={id}
-              aria-current={section === id ? "page" : undefined}
-              className="inline-flex min-h-11 items-center underline"
-              href={`/workspace/projects/${id}`}
-            >
-              {label}
-            </Link>
-          ))}
-      </nav>
       {section === "overview" ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { commercialSections } from "@/lib/commercial/registry";
+import { commercialNavigation } from "@/lib/workspace/navigation";
 import { workspaceContext } from "@/lib/workspace/server";
 
 import { PersistentCommercial } from "./persistent-view";
@@ -35,7 +36,7 @@ export default async function CommercialPage({
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Kaupallinen järjestelmä" className="flex flex-wrap gap-3">
         {commercialSections
-          .filter(([id]) => id !== "generator" || create)
+          .filter(([id]) => commercialNavigation.has(id) && (id !== "generator" || create))
           .map(([id, label]) => (
             <Link
               key={id}
