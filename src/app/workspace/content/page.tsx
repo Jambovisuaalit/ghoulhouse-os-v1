@@ -41,6 +41,15 @@ import { workspaceContext } from "@/lib/workspace/server";
 import { ContentAssistant } from "./assistant";
 import { randomUUID } from "node:crypto";
 
+const mobileTabLabels: Record<ContentTab, string> = {
+  overview: "Yleiskuva",
+  strategy: "Strategia",
+  calendar: "Kalenteri",
+  assistant: "AI-avustaja",
+  materials: "Materiaalit",
+  approvals: "Hyväksynnät",
+  reporting: "Raportointi",
+};
 const icons = {
   overview: ClipboardList,
   strategy: Target,
@@ -844,10 +853,14 @@ export default async function ContentPage({ searchParams }: { searchParams: Prom
               key={t}
               href={contentHref(t, company?.id, month, view, week)}
               aria-current={tab === t ? "page" : undefined}
-              className={(tab === t ? "gh-primary-action" : "gh-secondary-action") + " min-w-0 gap-2 text-sm"}
+              aria-label={tabLabels[t]}
+              className={
+                (tab === t ? "gh-primary-action" : "gh-secondary-action") + " min-w-0 gap-1.5 !px-2 text-xs sm:text-sm"
+              }
             >
               <Icon size={16} className="shrink-0" aria-hidden="true" />
-              <span className="min-w-0 break-words">{tabLabels[t]}</span>
+              <span className="sm:hidden min-w-0">{mobileTabLabels[t]}</span>
+              <span className="hidden sm:inline">{tabLabels[t]}</span>
             </Link>
           );
         })}
