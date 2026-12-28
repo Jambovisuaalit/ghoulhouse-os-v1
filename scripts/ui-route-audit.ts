@@ -81,6 +81,12 @@ export function disposition(path: string): Pick<UiRoute, "disposition" | "reason
       disposition: "contextual",
       reason: "Todellinen kirjautumis-/salasana-/kutsu-/jäsenyysprosessi; vain asiaankuuluvat ohjaukset ja linkit.",
     };
+  if (path === "/workspace/academy/trainer")
+    return {
+      disposition: "hidden_incomplete",
+      reason: "Kouluttajan toiminto ei ole käytössä: sivu ohjaa aina /403-näkymään myös täydellä roolifixtuurilla.",
+      canonical: "/workspace",
+    };
   if (demoFamilies.some((family) => path.startsWith(`/workspace/${family}/`)))
     return {
       disposition: "hidden_incomplete",
@@ -94,7 +100,7 @@ export function disposition(path: string): Pick<UiRoute, "disposition" | "reason
       overview: "/workspace",
       followups: "/workspace/tasks",
     };
-    const canonical = aliases[path.split("/").at(-1) ?? ""];
+    const canonical = aliases[path.slice(path.lastIndexOf("/") + 1)];
     return {
       disposition: canonical ? "hidden_duplicate" : "hidden_incomplete",
       reason: canonical
@@ -104,7 +110,7 @@ export function disposition(path: string): Pick<UiRoute, "disposition" | "reason
     };
   }
   if (path.startsWith("/workspace/commercial/")) {
-    const id = path.split("/").at(-1) ?? "";
+    const id = path.slice(path.lastIndexOf("/") + 1);
     if (!commercialNav.has(id) && id !== "evidence") {
       let canonical = "/workspace/commercial/offers";
       if (["product", "services", "prices", "templates"].includes(id)) canonical = "/workspace/commercial/catalog";
@@ -120,7 +126,7 @@ export function disposition(path: string): Pick<UiRoute, "disposition" | "reason
     }
   }
   if (path.startsWith("/workspace/organization/") && !path.startsWith("/workspace/organization/member/")) {
-    const id = path.split("/").at(-1) ?? "";
+    const id = path.slice(path.lastIndexOf("/") + 1);
     if (!implementedOrganization.has(id))
       return {
         disposition: "hidden_incomplete",

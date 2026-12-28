@@ -22,7 +22,7 @@ Inventaario: **37 page.tsx-tiedostoa**, **149 laajennettua sivureittiä**, joist
 | `/auth/activate` | Next.js-yhteensopivuusohjaus, ei rinnakkainen valikkotoiminto. | `/auth/invite` |
 | `/auth/login` | Next.js-yhteensopivuusohjaus, ei rinnakkainen valikkotoiminto. | `/login` |
 | `/workspace/academy/overview` | Puuttuva operatiivinen tietolähde/työnkulku; poistettu päävalikosta ja keskinäisistä alivalikoista. | `/workspace` |
-| `/workspace/academy/trainer` | Puuttuva operatiivinen tietolähde/työnkulku; poistettu päävalikosta ja keskinäisistä alivalikoista. | `/workspace` |
+| `/workspace/academy/trainer` | Kouluttajan toiminto ei ole käytössä: sivu ohjaa aina /403-näkymään myös täydellä roolifixtuurilla. | `/workspace` |
 | `/workspace/accounts/customers` | Puuttuva operatiivinen tietolähde/työnkulku; poistettu päävalikosta ja keskinäisistä alivalikoista. | `/workspace` |
 | `/workspace/accounts/feedback` | Puuttuva operatiivinen tietolähde/työnkulku; poistettu päävalikosta ja keskinäisistä alivalikoista. | `/workspace` |
 | `/workspace/accounts/onboarding` | Puuttuva operatiivinen tietolähde/työnkulku; poistettu päävalikosta ja keskinäisistä alivalikoista. | `/workspace` |

@@ -123,7 +123,7 @@ const subroutes = [
     (id) => `/workspace/organization/${id}`,
   ),
 ];
-test("registered subroutes resolve for authorized fixture", async ({ page }) => {
+test("registered subroutes resolve or preserve their explicit fail-closed behavior", async ({ page }) => {
   await control({ reset: true });
   await control({ permissions: PERMISSIONS });
   const account = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
@@ -133,10 +133,27 @@ test("registered subroutes resolve for authorized fixture", async ({ page }) => 
   await page.getByRole("button", { name: "Kirjaudu sisään" }).click();
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+  let documentStatus: number | undefined;
+  page.on("response", (response) => {
+    if (response.request().isNavigationRequest() && response.frame() === page.mainFrame())
+      documentStatus = response.status();
+  });
   for (const path of new Set(subroutes)) {
     await page.goto("about:blank");
+    documentStatus = undefined;
     const response = await page.goto(path);
+    // Include hydration/streamed redirects before reading navigation. This checks
+    // the final document rather than a transient URL from the initial response.
+    await page.waitForLoadState("networkidle");
+    if (path === "/workspace/academy/trainer") {
+      // Intentional unconditional denial already exists in AcademyPage.
+      await expect(page, path).toHaveURL(/\/403$/);
+      expect(documentStatus, path).toBe(403);
+      await expect(page.getByRole("heading", { name: "Käyttöoikeus puuttuu", exact: true })).toBeVisible();
+      continue;
+    }
     expect.soft(response?.status(), path).toBe(200);
+    expect(documentStatus, path).toBe(200);
     // Existing Next.js streaming alias redirects after the initial response.
     // Check its documented destination, not the transient pre-hydration URL.
     const destination = path === "/workspace/sales/queue" ? "/workspace/crm/queue" : path;
