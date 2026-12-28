@@ -19,6 +19,7 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await page.getByRole("button", { name: "Luo yritys" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Uusi pysyvä yritys" })).toBeVisible();
+  await expect(page.locator(".ghds-status").filter({ hasText: "Tarkistettava" })).toBeVisible();
   // A contact listing must work with both direct and junction-table company
   // relationships. Exercise the empty state and canonical parent lookup.
   const companyCardUrl = page.url();

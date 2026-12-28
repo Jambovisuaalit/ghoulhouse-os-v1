@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import { StatusBadge } from "@/components/ghoulhouse/patterns";
+import { contactStatus } from "@/lib/crm/presentation";
 import type { Company, Contact } from "@/lib/crm/production";
 import { statuses } from "@/lib/crm/production";
 
@@ -55,7 +57,7 @@ function ActionForm({
       <input type="hidden" name="action" value={action} />
       {company && <input type="hidden" name="company_id" value={company} />}
       {children}
-      <button type="submit" className={buttonClass}>
+      <button type="submit" data-intent={action === "company" ? "primary" : undefined} className={buttonClass}>
         {label}
       </button>
     </form>
@@ -129,7 +131,9 @@ export function CompanyCard({
           </div>
           <div>
             <dt className="text-muted-foreground text-sm">Kontaktointitila</dt>
-            <dd className="font-semibold">{company.status}</dd>
+            <dd>
+              <StatusBadge tone={contactStatus[company.status].tone}>{contactStatus[company.status].label}</StatusBadge>
+            </dd>
           </div>
         </dl>
         <p>{company.status_evidence || "Kontaktointihistoria ja estolistat tarkistamatta."}</p>
@@ -186,7 +190,7 @@ export function CompanyCard({
             <ActionForm company={company.id} action="review" label="Tallenna tarkistus">
               <h3 className="font-semibold">Kontaktointikelpoisuuden tarkistus</h3>
               <p className="text-muted-foreground text-sm">
-                OK edellyttää aiemman asiakkuus-, kontaktointi- ja estohistorian varmistamista.
+                Tarkistettu-tila edellyttää aiemman asiakkuus-, kontaktointi- ja estohistorian varmistamista.
               </p>
               <label className="block">
                 Tulos
@@ -194,7 +198,9 @@ export function CompanyCard({
                   {statuses
                     .filter((status) => status !== "ESTO")
                     .map((status) => (
-                      <option key={status}>{status}</option>
+                      <option key={status} value={status}>
+                        {contactStatus[status].label}
+                      </option>
                     ))}
                 </select>
               </label>
@@ -281,8 +287,8 @@ export function CompanyCard({
               />
             </label>
             <p className="text-muted-foreground text-sm">
-              Kirjaus asettaa HOLD-tilan. Markkinointikielto asettaa pysyvän ESTO-tilan ja poistaa yrityksen
-              aktiivisesta jonosta.
+              Kirjaus siirtää yrityksen seurantaan. Yhteydenottokielto estää aktiivisen kontaktoinnin ja poistaa
+              yrityksen aktiivisesta jonosta.
             </p>
           </ActionForm>
         )}

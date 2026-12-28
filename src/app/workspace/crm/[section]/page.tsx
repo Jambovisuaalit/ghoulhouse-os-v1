@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { contactStatus } from "@/lib/crm/presentation";
 import {
   businessIdSchema,
   companySchema,
@@ -144,7 +145,7 @@ export default async function CrmPage({
               <h2 className="font-medium">{record.name}</h2>
               <p>
                 {record.business_id ?? "Y-tunnus puuttuu"} · {record.domain || "Verkkotunnus puuttuu"} ·{" "}
-                {record.review_status}
+                {contactStatus[record.review_status].label}
               </p>
               {record.linked_company_id ? (
                 <Link className="underline" href={`/workspace/crm/company?id=${record.linked_company_id}`}>
@@ -203,7 +204,7 @@ export default async function CrmPage({
       // Resolve canonical primary companies explicitly, within the same tenant.
       const rows = z.array(contactSchema).parse(result.data);
       const companyIds = [...new Set(rows.map((contact) => contact.company_id))];
-      const companies = new Map<string, { name: string; status: string }>();
+      const companies = new Map<string, { name: string; status: (typeof statuses)[number] }>();
       if (companyIds.length > 0) {
         const parents = await client
           .from("crm_companies")
@@ -235,7 +236,7 @@ export default async function CrmPage({
               <p>
                 {contact.title} · {contact.email || "Ei sähköpostia"} · {contact.phone || "Ei puhelinta"}
               </p>
-              <p>Kontaktointitila: {contact.crm_companies.status}</p>
+              <p>Kontaktointitila: {contactStatus[contact.crm_companies.status].label}</p>
             </article>
           ))}
           <Pagination section={section} page={page} count={result.count} term="" />
@@ -338,7 +339,7 @@ export default async function CrmPage({
                 <option value="">Kaikki</option>
                 {statuses.map((status) => (
                   <option key={status} value={status}>
-                    {status}
+                    {contactStatus[status].label}
                   </option>
                 ))}
               </select>

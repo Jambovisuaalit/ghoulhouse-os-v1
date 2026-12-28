@@ -1,4 +1,5 @@
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
+import { contactStatus } from "../../src/lib/crm/presentation";
 import { requestClient } from "../../src/lib/supabase/core";
 import {
   activeMenuId,
@@ -163,4 +164,11 @@ test("own tasks require permission and bind caller subject as well as organizati
   assert.equal(calls.length, 1);
   assert.equal(calls[0].searchParams.get("assigned_to"), `eq.${account.userId}`);
   assert.equal(calls[0].searchParams.get("organization_id"), `eq.${account.orgA}`);
+});
+
+test("contact labels are Finnish display-only and keep original workflow codes", () => {
+  assert.deepEqual(Object.keys(contactStatus), ["OK", "HOLD", "ESTO", "EPÄSELVÄ"]);
+  assert.equal(contactStatus.HOLD.label, "Seurannassa");
+  assert.equal(contactStatus.ESTO.label, "Yhteydenottokielto");
+  assert.equal(contactStatus.OK.label, "Tarkistettu");
 });

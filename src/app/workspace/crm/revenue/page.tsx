@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { contactStatus, contactStatusLabel } from "@/lib/crm/presentation";
 import { workspaceContext } from "@/lib/workspace/server";
 
 const criteria = [
@@ -348,7 +349,7 @@ export default async function RevenuePage({
           <h3 className="font-semibold">Johdon hyväksyntä</h3>
           {reviews.map((item) => (
             <p key={item.id}>
-              {item.decision} — {item.reason} — {item.created_at}
+              {contactStatusLabel(item.decision)} — {item.reason} — {item.created_at}
             </p>
           ))}
           {canReview && (
@@ -356,10 +357,14 @@ export default async function RevenuePage({
               <label className="block">
                 Päätös
                 <select className={field} name="decision">
-                  <option>EPÄSELVÄ</option>
-                  <option>HOLD</option>
-                  <option disabled={company?.status !== "ESTO"}>ESTO</option>
-                  <option disabled={!reviewable}>OK</option>
+                  <option value="EPÄSELVÄ">{contactStatus.EPÄSELVÄ.label}</option>
+                  <option value="HOLD">{contactStatus.HOLD.label}</option>
+                  <option value="ESTO" disabled={company?.status !== "ESTO"}>
+                    {contactStatus.ESTO.label}
+                  </option>
+                  <option value="OK" disabled={!reviewable}>
+                    {contactStatus.OK.label}
+                  </option>
                 </select>
               </label>
               <label className="block">

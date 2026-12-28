@@ -76,3 +76,62 @@ test("mobile drawer and global search states have no axe violations in both them
     await page.keyboard.press("Escape");
   }
 });
+
+test("brand primitives and control contract stay consistent in both themes and mobile sizes", async ({
+  page,
+}, info) => {
+  for (const theme of ["light", "dark"]) {
+    for (const width of [320, 1280]) {
+      await page.evaluate((t) => localStorage.setItem("gh-os-theme", t), theme);
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/workspace/profile");
+      const styles = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const hex = (token: string) => {
+          const value = root.getPropertyValue(token).trim().toLowerCase();
+          return /^#[0-9a-f]{3}$/.test(value) ? "#" + [...value.slice(1)].map((char) => char + char).join("") : value;
+        };
+        const field = document.querySelector<HTMLInputElement>("#display_name");
+        const submit = document.querySelector<HTMLButtonElement>('form[action="/workspace/profile/save"] button');
+        const heading = document.querySelector("main h1");
+        if (!field || !submit || !heading) throw Error("Rendered brand test controls missing");
+        return {
+          ink: hex("--gh-ink"),
+          red: hex("--gh-red"),
+          ghost: hex("--gh-ghost"),
+          bone: hex("--gh-bone"),
+          fieldHeight: field.getBoundingClientRect().height,
+          buttonHeight: submit.getBoundingClientRect().height,
+          fieldRadius: getComputedStyle(field).borderRadius,
+          buttonRadius: getComputedStyle(submit).borderRadius,
+          font: getComputedStyle(heading).fontFamily,
+          overflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      expect(styles).toMatchObject({
+        ink: "#111111",
+        red: "#c9282d",
+        ghost: "#f7f4ef",
+        bone: "#e6dfd5",
+        fieldRadius: "6px",
+        buttonRadius: "6px",
+        overflow: false,
+      });
+      expect(styles.fieldHeight).toBeGreaterThanOrEqual(44);
+      expect(styles.buttonHeight).toBeGreaterThanOrEqual(44);
+      expect(styles.font.toLowerCase()).toContain("montserrat");
+      await page.screenshot({ path: info.outputPath(`brand-${width}-${theme}.png`), fullPage: true });
+      await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+      const violations = await page.evaluate(async () => {
+        const axe = (window as unknown as { axe: { run(): Promise<{ violations: { id: string }[] }> } }).axe;
+        return (await axe.run()).violations.map((v) => v.id);
+      });
+      expect(violations).toEqual([]);
+      // Existing shadcn variant and native primary action share the same surface.
+      await page.goto("/workspace/crm/create");
+      const primary = page.getByRole("button", { name: "Luo yritys", exact: true });
+      await expect(primary).toHaveCSS("background-color", "rgb(201, 40, 45)");
+      await expect(primary).toHaveCSS("color", "rgb(247, 244, 239)");
+    }
+  }
+});

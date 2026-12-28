@@ -444,7 +444,7 @@
   text-underline-offset: 3px;
 }
 :where(.gh-workspace-content nav:not(.gh-workspace-breadcrumb) a[aria-current="page"]) {
-  color: var(--gh-primary);
+  color: var(--gh-link);
   font-weight: 650;
   text-decoration-thickness: 2px;
 }
@@ -580,6 +580,136 @@
     padding: 6px 8px;
   }
   :where(.gh-workspace-content th, .gh-workspace-content td) {
+    padding: 10px;
+  }
+}
+
+/* One application control contract. Scoped away from legacy UI and navigation.
+   Component source under ui/ is deliberately left intact. */
+.gh-workspace-content,
+.gh-auth {
+  --radius: var(--gh-radius-control);
+}
+.gh-workspace-content :where(h1, h2, h3),
+.gh-auth-card :where(h1, h2, h3) {
+  font-family: var(--font-montserrat), Arial, sans-serif;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.gh-workspace-content :where(h1),
+.gh-auth :where(h1) {
+  font-size: var(--gh-text-title);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.gh-workspace-content :where(h2) {
+  font-size: var(--gh-text-section);
+  font-weight: 650;
+}
+.gh-workspace-content :where(h3) {
+  font-size: var(--gh-text-card);
+  font-weight: 650;
+}
+.gh-workspace-content :where(label, legend),
+.gh-auth :where(label, legend) {
+  font-size: var(--gh-text-body);
+  font-weight: 600;
+}
+.gh-workspace-content :where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea),
+.gh-auth :where(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: var(--gh-size-control);
+  border: 1px solid var(--gh-control-border);
+  border-radius: var(--gh-radius-control);
+  padding: 10px 12px;
+  font: inherit;
+  line-height: 1.5;
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  max-width: 100%;
+}
+.gh-workspace-content :where(textarea),
+.gh-auth :where(textarea) {
+  min-height: 96px;
+  resize: vertical;
+}
+.gh-workspace-content :where(input, textarea)::placeholder,
+.gh-auth :where(input, textarea)::placeholder {
+  color: var(--gh-muted);
+  opacity: 1;
+}
+.gh-workspace-content :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--gh-red);
+}
+.gh-workspace-content :where(button),
+.gh-auth :where(button) {
+  min-height: var(--gh-size-control);
+  border-radius: var(--gh-radius-control);
+  font-family: var(--font-montserrat), Arial, sans-serif;
+  font-size: var(--gh-text-body);
+  font-weight: 600;
+}
+.gh-workspace-content :where(button:not([data-slot="button"]):not(.gh-button)) {
+  border: 1px solid var(--gh-control-border);
+  padding: 8px 14px;
+  background: var(--gh-surface);
+  color: var(--gh-text);
+}
+.gh-workspace-content :where(button[type="submit"]:not([data-slot="button"])) {
+  background: var(--gh-action);
+  color: var(--gh-on-action);
+  border-color: var(--gh-action);
+}
+.gh-workspace-content :where(button[data-intent="primary"]) {
+  background: var(--gh-primary);
+  color: var(--gh-on-primary);
+  border-color: var(--gh-primary);
+}
+.gh-workspace-content :where(button:hover:not(:disabled)),
+.gh-auth :where(button:hover:not(:disabled)) {
+  filter: brightness(0.96);
+}
+.gh-workspace-content :where(button:disabled, input:disabled, select:disabled, textarea:disabled),
+.gh-auth :where(button:disabled, input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.gh-workspace-content :where([aria-invalid="true"]),
+.gh-auth :where([aria-invalid="true"]) {
+  border-color: var(--gh-danger);
+}
+.gh-workspace-content :where(table) {
+  font-size: var(--gh-text-table);
+  width: 100%;
+}
+.gh-workspace-content :where(th, td) {
+  padding: 12px;
+  line-height: 1.5;
+}
+.gh-workspace-content :where(th) {
+  font-size: var(--gh-text-xs);
+  font-weight: 650;
+}
+.gh-workspace-content :where(td) {
+  font-variant-numeric: tabular-nums;
+}
+.gh-workspace-content :where(th button:not([data-slot="button"])) {
+  border-color: transparent;
+  background: transparent;
+  padding-inline: 0;
+  color: inherit;
+}
+.gh-workspace-content :where(tbody tr:focus-within) {
+  background: var(--muted);
+}
+.gh-workspace-content :where(table a) {
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .gh-workspace-content :where(h1),
+  .gh-auth :where(h1) {
+    font-size: 1.375rem;
+  }
+  .gh-workspace-content :where(th, td) {
     padding: 10px;
   }
 }
