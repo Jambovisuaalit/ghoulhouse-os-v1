@@ -33,6 +33,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           {messages[status]}
         </p>
       )}
+      {(status === "reset" || status === "activated") && (
+        <Link className="block rounded-md border p-3 font-semibold underline" href="/portal/sign-in">
+          Kirjaudu asiakasportaaliin uudella salasanalla
+        </Link>
+      )}
       {!available && <p role="alert">Kirjautumispalvelu ei ole käytettävissä. Ota yhteys ylläpitoon.</p>}
       <form action="/auth/sign-in" method="post" className="space-y-4">
         <div className="space-y-2">

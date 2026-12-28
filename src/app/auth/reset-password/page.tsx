@@ -42,6 +42,9 @@ export default async function ResetPasswordPage({
         <PasswordField id="confirm" autoComplete="new-password" minLength={12} />
         <AuthSubmit>Vaihda salasana</AuthSubmit>
       </form>
+      <Link className="block underline" href="/portal/sign-in">
+        Palaa asiakasportaalin kirjautumiseen
+      </Link>
       <Link className="block underline" href="/auth/forgot-password">
         Pyydä uusi palautuslinkki
       </Link>
