@@ -27,8 +27,11 @@ export function PersonalQueue({ data }: { data: Awaited<ReturnType<typeof loadPe
         </dl>
         <dl className="rounded-lg border p-4">
           <dt>Päivittäinen yhteydenottotavoite</dt>
-          <dd className="text-2xl font-semibold">{data.dailyTarget ?? "Ei saatavilla"}</dd>
-          <dd>Tavoite ei ohita kontaktointilupaa.</dd>
+          <dd className="text-2xl font-semibold">
+            {data.todayContacts === null ? "Ei saatavilla" : data.todayContacts}
+            {data.dailyTarget !== null ? ` / ${data.dailyTarget}` : ""}
+          </dd>
+          <dd>Tänään kirjatut yhteydenotot / tavoite. Tavoite ei ohita kontaktointilupaa.</dd>
         </dl>
       </div>
       {data.rows.length === 0 ? (

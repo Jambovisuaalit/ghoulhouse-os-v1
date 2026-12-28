@@ -16,7 +16,12 @@ export const checksSchema = z.object({
   marketing_check: z.enum(["unknown", "clear", "blocked"]),
 });
 export const opportunityUpdate = z.object({ stage_id: idSchema, title: requiredText(200), next_action: nextAction });
+export const optionalOpportunityId = z
+  .union([z.literal("").transform(() => null), idSchema])
+  .optional()
+  .transform((value) => value ?? null);
 export const taskInput = z.object({
+  opportunity_id: optionalOpportunityId,
   title: requiredText(200),
   due_at: z.union([z.literal("").transform(() => null), z.iso.datetime()]),
 });

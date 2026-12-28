@@ -40,6 +40,14 @@
     {
       "file": "20261228071229_gh_os_verified_queue_assignment_v1.sql",
       "sha256": "ca1187feb2928bb2603799d7cb675463d912517af6661d812d6ab50d4f0b5d60"
+    },
+    {
+      "file": "20261228072123_gh_os_contact_followup_tasks_v1.sql",
+      "sha256": "ab34a77d22125540cd5eedc8070d465b505c84be0568e6e04fd22d1ee292ec6b"
+    },
+    {
+      "file": "20261228072347_gh_os_active_catalog_read_v1.sql",
+      "sha256": "a37813ff9c102d59b8d9e2b2d890d646d27f8140d1b18cd146b971996c9c0fce"
     }
   ]
 }

@@ -1,6 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { helsinkiDay } from "@/lib/dashboard/role-home";
+
 import { registryPage } from "./company-registry";
 
 export const queueRow = z.object({
@@ -25,7 +27,8 @@ export async function loadPersonalQueue(client: SupabaseClient, org: string, use
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
-  const [count, targets] = await Promise.all([
+  const bounds = helsinkiDay(new Date());
+  const [count, targets, contacts] = await Promise.all([
     client
       .from("crm_personal_sales_queue")
       .select("id", { count: "exact", head: true })
@@ -39,6 +42,14 @@ export async function loadPersonalQueue(client: SupabaseClient, org: string, use
       .in("metric_code", ["verified_company_queue", "daily_contacted_companies"])
       .lte("period_start", day)
       .gte("period_end", day),
+    client
+      .from("crm_contact_history")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", org)
+      .eq("actor_id", userId)
+      .in("kind", ["contact", "followup"])
+      .gte("occurred_at", bounds.start)
+      .lt("occurred_at", bounds.end),
   ]);
   if (count.error || count.count === null) throw new Error("Queue unavailable");
   const paging = registryPage(page, count.count);
@@ -70,5 +81,6 @@ export async function loadPersonalQueue(client: SupabaseClient, org: string, use
     ...paging,
     queueTarget: target("verified_company_queue"),
     dailyTarget: target("daily_contacted_companies"),
+    todayContacts: contacts.error ? null : contacts.count,
   };
 }

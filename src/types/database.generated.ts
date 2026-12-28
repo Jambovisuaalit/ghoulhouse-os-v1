@@ -10,6 +10,8 @@
 // 20261226191113_gh_master_data_database_enforcement_v1.sql: 34478f607c38408daccb81595261fab938e970a31e6ae7e616f7911303831deb
 // 20261228065141_gh_os_company_registry_owner_labels_v1.sql: e43989e84baa8c388e73ae208d3e50b93aa9bd8eb93aa6e9ff5383800daf1506
 // 20261228071229_gh_os_verified_queue_assignment_v1.sql: ca1187feb2928bb2603799d7cb675463d912517af6661d812d6ab50d4f0b5d60
+// 20261228072123_gh_os_contact_followup_tasks_v1.sql: ab34a77d22125540cd5eedc8070d465b505c84be0568e6e04fd22d1ee292ec6b
+// 20261228072347_gh_os_active_catalog_read_v1.sql: a37813ff9c102d59b8d9e2b2d890d646d27f8140d1b18cd146b971996c9c0fce
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
@@ -1309,6 +1311,8 @@ export type Database = {
           status: string;
           created_at: string;
           updated_at: string;
+          automation_key: string | null;
+          source_contact_id: string | null;
         };
         Insert: {
           id?: string;
@@ -1321,6 +1325,8 @@ export type Database = {
           status?: string;
           created_at?: string;
           updated_at?: string;
+          automation_key?: string | null;
+          source_contact_id?: string | null;
         };
         Update: {
           id?: string;
@@ -1333,6 +1339,8 @@ export type Database = {
           status?: string;
           created_at?: string;
           updated_at?: string;
+          automation_key?: string | null;
+          source_contact_id?: string | null;
         };
         Relationships: [
           {
@@ -1355,6 +1363,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "sales_opportunities";
             referencedColumns: ["organization_id", "prospect_id", "id"];
+          },
+          {
+            foreignKeyName: "sales_tasks_source_contact_id_fkey";
+            columns: ["source_contact_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_contact_history";
+            referencedColumns: ["id"];
           },
         ];
       };
@@ -1544,6 +1559,7 @@ export type Database = {
       };
     };
     Functions: {
+      gh_commercial_active_catalog_ids: { Args: { p_org: string }; Returns: Json };
       gh_commercial_approve: { Args: { p_org: string; p_offer: string; p_reason: string }; Returns: string };
       gh_commercial_catalog: {
         Args: { p_org: string; p_code: string; p_version: number; p_terms: string; p_products: Json };

@@ -135,6 +135,7 @@ export default async function CrmPage({
           contactReady={ready.error || typeof ready.data !== "boolean" ? null : ready.data}
           canReview={reviewAllowed}
           work={<CompanyWork data={work} />}
+          opportunityOptions={work.opportunities?.rows.map((row) => ({ id: row.id, title: row.title })) ?? []}
         />
       );
     } else if (section === "suppression") {

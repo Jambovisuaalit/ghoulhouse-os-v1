@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { z } from "zod";
+
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { commercialSections } from "@/lib/commercial/registry";
 import { commercialNavigation } from "@/lib/workspace/navigation";
@@ -12,9 +14,15 @@ export default async function CommercialPage({
   searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; company?: string; opportunity?: string }>;
 }) {
-  const saved = (await searchParams).saved === "true";
+  const query = await searchParams;
+  const saved = query.saved === "true";
+  if (
+    (query.company && !z.uuid().safeParse(query.company).success) ||
+    (query.opportunity && !z.uuid().safeParse(query.opportunity).success)
+  )
+    redirect("/403");
   const { section } = await params;
   const current = commercialSections.find(([id]) => id === section);
   if (!current) redirect("/404");
@@ -55,6 +63,8 @@ export default async function CommercialPage({
         userId={context.userId}
         section={section}
         create={create}
+        preferredCompany={section === "generator" ? query.company : undefined}
+        preferredOpportunity={section === "generator" ? query.opportunity : undefined}
         manager={
           await requirePermission(context.client, org, "management.write").then(
             () => true,

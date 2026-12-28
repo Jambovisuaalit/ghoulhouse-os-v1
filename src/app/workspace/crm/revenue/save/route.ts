@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { helsinkiDay } from "@/lib/dashboard/role-home";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
 
@@ -157,7 +158,15 @@ export async function POST(request: NextRequest) {
             .insert({
               organization_id,
               prospect_id: id.parse(prospect_id),
-              ...taskInput.parse({ title: form.title, due_at: form.due_at ?? "" }),
+              ...taskInput.parse({
+                title: form.title,
+                opportunity_id: form.opportunity_id,
+                due_at: form.due_date
+                  ? new Date(
+                      Date.parse(helsinkiDay(new Date(`${z.iso.date().parse(form.due_date)}T12:00:00Z`)).end) - 1,
+                    ).toISOString()
+                  : (form.due_at ?? ""),
+              }),
             })
             .select("id")
             .single();

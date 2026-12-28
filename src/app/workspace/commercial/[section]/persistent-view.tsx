@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
 import { money } from "@/lib/commercial/persistence";
 
@@ -42,6 +43,8 @@ export async function PersistentCommercial({
   section,
   manager,
   create,
+  preferredCompany,
+  preferredOpportunity,
 }: {
   client: SupabaseClient;
   org: string;
@@ -49,8 +52,17 @@ export async function PersistentCommercial({
   section: string;
   manager: boolean;
   create: boolean;
+  preferredCompany?: string;
+  preferredOpportunity?: string;
 }) {
-  const [catalogs, products, releases, offers, approvals, contracts, opportunities] = await Promise.all([
+  let eligible = client
+    .from("crm_active_opportunities")
+    .select("id,title,company_id")
+    .eq("organization_id", org)
+    .eq("assigned_to", userId);
+  if (preferredCompany) eligible = eligible.eq("company_id", preferredCompany);
+  if (preferredOpportunity) eligible = eligible.eq("id", preferredOpportunity);
+  const [catalogs, products, releases, offers, approvals, contracts, opportunities, activePointer] = await Promise.all([
     client
       .from("commercial_catalog_versions")
       .select("id,code,version,terms")
@@ -59,7 +71,7 @@ export async function PersistentCommercial({
       .limit(100),
     client
       .from("commercial_products")
-      .select("id,catalog_id,code,name,unit,net_unit_cents,tax_basis_points")
+      .select("id,catalog_id,code,name,description,unit,net_unit_cents,tax_basis_points")
       .eq("organization_id", org)
       .limit(500),
     client.from("commercial_catalog_releases").select("catalog_id").eq("organization_id", org).limit(100),
@@ -76,12 +88,8 @@ export async function PersistentCommercial({
       .eq("organization_id", org)
       .order("created_at", { ascending: false })
       .limit(100),
-    client
-      .from("crm_active_opportunities")
-      .select("id,title,company_id")
-      .eq("organization_id", org)
-      .eq("assigned_to", userId)
-      .limit(100),
+    eligible.limit(100),
+    client.rpc("gh_commercial_active_catalog_ids", { p_org: org }),
   ]);
   if ([catalogs, products, releases, offers, approvals, contracts, opportunities].some((r) => r.error))
     return (
@@ -91,24 +99,56 @@ export async function PersistentCommercial({
       </section>
     );
   const published = new Set((releases.data ?? []).map((r) => r.catalog_id));
-  // Fail closed on truncated catalog/release lists: the active version cannot be established.
-  const catalogListComplete = catalogs.data?.length !== 100 && releases.data?.length !== 100;
-  const activeCatalogs = catalogListComplete
-    ? (catalogs.data ?? []).filter(
-        (c) =>
-          published.has(c.id) &&
-          !(catalogs.data ?? []).some(
-            (other) => other.code === c.code && other.version > c.version && published.has(other.id),
-          ),
-      )
-    : [];
-  const activeIds = new Set(activeCatalogs.map((catalog) => catalog.id));
+  const pointer = z
+    .array(z.object({ catalog_id: z.uuid(), code: z.string(), version: z.number().int() }))
+    .safeParse(activePointer.data);
+  const catalogListComplete =
+    !activePointer.error &&
+    pointer.success &&
+    catalogs.data?.length !== 100 &&
+    releases.data?.length !== 100 &&
+    products.data?.length !== 500;
+  const activeCatalogs =
+    catalogListComplete && pointer.success
+      ? (catalogs.data ?? []).filter(
+          (c) =>
+            published.has(c.id) &&
+            pointer.data.some((a) => a.catalog_id === c.id && a.code === c.code && a.version === c.version),
+        )
+      : [];
+  const activeVerified = catalogListComplete && pointer.success && pointer.data.length === activeCatalogs.length;
+  const activeIds = new Set(activeVerified ? activeCatalogs.map((catalog) => catalog.id) : []);
   const catalogStatus = (id: string) => {
     if (activeIds.has(id)) return "Hyväksytty ja aktiivinen";
     if (!published.has(id)) return "Luonnos, ei käytettävissä tarjouksiin";
-    if (!catalogListComplete) return "Hyväksytty; aktiivista versiota ei voitu varmentaa";
+    if (!activeVerified) return "Hyväksytty; aktiivista versiota ei voitu varmentaa";
     return "Korvattu ja lukittu (historia)";
   };
+  const companyIds = [...new Set((opportunities.data ?? []).map((o) => o.company_id as string))];
+  const customers =
+    section === "generator" && companyIds.length
+      ? await client.from("crm_companies").select("id,name,business_id").eq("organization_id", org).in("id", companyIds)
+      : null;
+  const customerRows = z
+    .array(z.object({ id: z.uuid(), name: z.string(), business_id: z.string() }))
+    .safeParse(customers?.data ?? []);
+  const customerMap = new Map(
+    !customers?.error && customerRows.success ? customerRows.data.map((row) => [row.id, row]) : [],
+  );
+  const offerOpportunities = (opportunities.data ?? []).flatMap((o) => {
+    const company = customerMap.get(o.company_id);
+    return company
+      ? [
+          {
+            id: o.id,
+            title: o.title,
+            company_id: o.company_id,
+            companyName: company.name,
+            businessId: company.business_id,
+          },
+        ]
+      : [];
+  });
   return (
     <div className="flex flex-col gap-6">
       <p role="status">
@@ -133,11 +173,12 @@ export async function PersistentCommercial({
                     <li key={p.id}>
                       {p.name} · {money(p.net_unit_cents)} / {p.unit} (ilman ALV) · ALV {p.tax_basis_points / 100} % ·
                       tuotetunniste {p.id}
+                      {p.description && <p className="text-sm">{p.description}</p>}
                     </li>
                   ))}
               </ul>
               {manager &&
-                catalogListComplete &&
+                activeVerified &&
                 !published.has(c.id) &&
                 !activeCatalogs.some((active) => active.code === c.code && active.version >= c.version) && (
                   <Form action="release" label="Hyväksy katalogi ja hinnasto">
@@ -150,11 +191,15 @@ export async function PersistentCommercial({
           {manager && <CatalogEditor />}
         </>
       )}
+      {!activeVerified && (
+        <p role="alert">Aktiivista katalogiversiota ei voitu varmentaa. Uusien tarjousten luonti on lukittu.</p>
+      )}
       {section === "generator" && create && (
         <OfferBuilder
-          catalogs={activeCatalogs}
+          catalogs={activeVerified ? activeCatalogs : []}
           products={products.data ?? []}
-          opportunities={opportunities.data ?? []}
+          opportunities={offerOpportunities}
+          prefill={Boolean(preferredCompany ?? preferredOpportunity)}
           previousOffers={offers.data ?? []}
           requestId={randomUUID()}
         />

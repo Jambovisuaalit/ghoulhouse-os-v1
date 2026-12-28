@@ -83,6 +83,15 @@ try {
       notices,
     );
     assert.equal(assertions - queueBefore, 10, "Verified queue allocation coverage missing");
+    const followupBefore = assertions;
+    await db.exec(await readFile(new URL("supabase/tests/revenue/contact-followup-test.sql", root), "utf8"), notices);
+    assert.equal(assertions - followupBefore, 8, "Follow-up idempotency coverage missing");
+    const activeBefore = assertions;
+    await db.exec(
+      await readFile(new URL("supabase/tests/commercial/active-catalog-read-test.sql", root), "utf8"),
+      notices,
+    );
+    assert.equal(assertions - activeBefore, 5, "Active catalog read coverage missing");
     await db.exec(await readFile(new URL("supabase/audit/database-inventory.sql", root), "utf8"));
     const version = await db.query("select version() as version");
     console.log(version.rows[0].version);

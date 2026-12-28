@@ -83,6 +83,13 @@ export async function companyDatabase() {
               ]);
               return { status: 200, data: r.rows[0].value };
             }
+            if (resource === "rpc/gh_commercial_active_catalog_ids") {
+              const result = await q.query<{ value: unknown }>(
+                "select public.gh_commercial_active_catalog_ids($1) as value",
+                [body.p_org],
+              );
+              return { status: 200, data: result.rows[0].value };
+            }
             if (resource === "rpc/gh_crm_opportunity_owner_labels") {
               const result = await q.query<{ value: unknown }>(
                 "select public.gh_crm_opportunity_owner_labels($1,$2::uuid[]) as value",

@@ -14,6 +14,7 @@ type Product = {
   id: string;
   catalog_id: string;
   name: string;
+  description: string;
   unit: string;
   net_unit_cents: number;
   tax_basis_points: number;
@@ -33,32 +34,59 @@ export function OfferBuilder({
   opportunities,
   requestId,
   previousOffers,
+  prefill = false,
 }: {
   catalogs: Catalog[];
   products: Product[];
-  opportunities: { id: string; title: string; company_id: string }[];
+  opportunities: { id: string; title: string; company_id: string; companyName: string; businessId: string }[];
+  prefill?: boolean;
   requestId: string;
   previousOffers: { id: string; opportunity_id: string; title: string; version: number }[];
 }) {
+  const initialOpportunity = prefill && opportunities.length === 1 ? opportunities[0] : null;
+  const initialCatalog = prefill && catalogs.length === 1 ? catalogs[0] : null;
+  const suggestedQuantities = (selectedCatalog: string) => {
+    const catalog = catalogs.find((c) => c.id === selectedCatalog);
+    const included = products.filter((p) => p.catalog_id === selectedCatalog);
+    if (!prefill || included.length !== 1) return {};
+    const product = included[0];
+    return {
+      [product.id]:
+        catalog?.code === "GROWTH_PILOT" && ["kk", "month"].includes(product.unit.trim().toLowerCase()) ? 3 : 1,
+    };
+  };
   const [step, setStep] = useState(0);
-  const [catalogId, setCatalogId] = useState("");
-  const [opportunityId, setOpportunityId] = useState("");
-  const [title, setTitle] = useState("");
+  const [catalogId, setCatalogId] = useState(initialCatalog?.id ?? "");
+  const [opportunityId, setOpportunityId] = useState(initialOpportunity?.id ?? "");
+  const [title, setTitle] = useState(
+    initialOpportunity
+      ? `${initialOpportunity.companyName} – ${initialCatalog?.code === "GROWTH_PILOT" ? "Growth Pilot" : "tarjous"}`.slice(
+          0,
+          200,
+        )
+      : "",
+  );
   const [previousId, setPreviousId] = useState("");
-  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
+    suggestedQuantities(initialCatalog?.id ?? ""),
+  );
   const [submitted, setSubmitted] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (step > 0) heading.current?.focus();
   }, [step]);
+  const selectedCompany = opportunities.find((o) => o.id === opportunityId);
   const catalog = catalogs.find((c) => c.id === catalogId);
   const available = products.filter((p) => p.catalog_id === catalogId);
   const selected = available.filter((p) => (quantities[p.id] ?? 0) > 0);
   const calculated = selected.map((p) => previewLine(p.net_unit_cents, quantities[p.id], p.tax_basis_points));
   const net = calculated.reduce((sum, line) => sum + line.netCents, 0);
   const tax = calculated.reduce((sum, line) => sum + line.taxCents, 0);
-  const ready = Boolean(opportunityId && catalog && title.trim() && selected.length);
+  const monthlyPilot =
+    catalog?.code === "GROWTH_PILOT" && selected.some((p) => ["kk", "month"].includes(p.unit.trim().toLowerCase()));
+  const minimumTermMet = !monthlyPilot || selected.every((p) => quantities[p.id] >= 3);
+  const ready = Boolean(opportunityId && catalog && title.trim() && selected.length && minimumTermMet);
   const next = () => {
     if (form.current?.reportValidity()) setStep((s) => Math.min(s + 1, 5));
   };
@@ -137,6 +165,11 @@ export function OfferBuilder({
               ))}
             </select>
           </Field>
+          {selectedCompany && (
+            <p className="text-sm">
+              Asiakas: {selectedCompany.companyName} · Y-tunnus {selectedCompany.businessId}
+            </p>
+          )}
           <Field>
             <FieldLabel htmlFor="offer-previous">Edellinen tarjousversio (valinnainen)</FieldLabel>
             <select
@@ -170,7 +203,7 @@ export function OfferBuilder({
               value={catalogId}
               onChange={(e) => {
                 setCatalogId(e.target.value);
-                setQuantities({});
+                setQuantities(suggestedQuantities(e.target.value));
               }}
               required
               className="min-h-11 rounded border p-2"
@@ -207,18 +240,25 @@ export function OfferBuilder({
               <p className="text-muted-foreground text-xs">
                 {money(product.net_unit_cents)} / {product.unit} ilman ALV · ALV {product.tax_basis_points / 100} %
               </p>
+              {product.description && <p className="text-sm">{product.description}</p>}
             </Field>
           ))}
           {catalog && !selected.length && <p role="status">Valitse vähintään yksi palvelu antamalla määrä.</p>}
         </FieldGroup>
       )}
+      {catalog?.code === "GROWTH_PILOT" && (
+        <p className="text-sm">
+          Growth Pilot: vähintään 3 kuukautta. Käytössä vain katalogiin hyväksytty palvelukuvaus ja hinta.
+        </p>
+      )}
+      {!minimumTermMet && <p role="alert">Growth Pilotin kuukausituotteessa määrä on vähintään 3.</p>}
       {step === 2 && (
         <div className="flex flex-col gap-3">
           <p>
             Sisältö, laskutusyksikkö, sopimuskausi ja maksuehdot määräytyvät valitun hyväksytyn hinnastoversion
             ehdoista. Niitä ei muuteta vapaalla tekstillä hyväksynnän ohi.
           </p>
-          <p className="whitespace-pre-wrap rounded border p-4">{catalog?.terms}</p>
+          <p className="rounded border p-4 whitespace-pre-wrap">{catalog?.terms}</p>
           <ul>
             {selected.map((p) => (
               <li key={p.id}>
@@ -257,7 +297,7 @@ export function OfferBuilder({
             ))}
           </ul>
           <p className="font-semibold">Yhteensä {money(net + tax)} sis. ALV</p>
-          <p className="mt-4 whitespace-pre-wrap text-sm">{catalog?.terms}</p>
+          <p className="mt-4 text-sm whitespace-pre-wrap">{catalog?.terms}</p>
           <p className="mt-4 text-xs">PDF muodostetaan tallennetusta muuttumattomasta tarjousversiosta.</p>
         </article>
       )}
@@ -277,7 +317,7 @@ export function OfferBuilder({
           </Button>
         )}
         {step < 5 && (
-          <Button type="button" onClick={next} disabled={step === 1 && !selected.length}>
+          <Button type="button" onClick={next} disabled={step === 1 && (!selected.length || !minimumTermMet)}>
             Seuraava
           </Button>
         )}
