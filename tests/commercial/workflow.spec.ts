@@ -97,14 +97,21 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   await sent.getByLabel(/Olen tarkastanut todisteen itse/).check();
   await sent.getByRole("button", { name: "Kirjaa tila: Lähetetty" }).click();
   await expect(page.getByText("Tila: Lähetetty", { exact: false })).toBeVisible();
-  await expect(page.getByText(/Allekirjoituksen tilaa ei varmenneta automaattisesti/)).toBeVisible();
+  await expect(
+    page.getByText("Allekirjoitusta ei ole varmennettu. Alkuperäinen PDF säilyy muuttumattomana.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/Allekirjoitus varmennettu:/)).toHaveCount(0);
 
   await page.goto("/workspace/crm/companies");
   await page.getByRole("table", { name: "Yritysrekisterin taulukko" }).getByRole("link").first().click();
   await expect(page.getByRole("link", { name: "Synteettinen tarjous · v1", exact: true })).toBeVisible();
   await expect(page.getByText(/Sisäisesti hyväksytty/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Sopimusluonnos (PDF)", exact: true })).toBeVisible();
-  await expect(page.getByText(/Allekirjoituksen, sopimuksen voimassaolon tai maksun tilaa ei/)).toBeVisible();
+  await expect(
+    page.getByText("Sopimus-PDF säilyy luonnosversiona. Tilamerkintä ei vahvista allekirjoitusta tai maksua.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await page.goto("/workspace/commercial/contracts");
 
   for (const [width, height] of [

@@ -12,7 +12,7 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
   await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
   await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
-  await page.goto("/workspace/crm/companies");
+  await page.goto("/workspace/crm/companies?q=Tutkimusyritys");
   const registry = page.getByRole("table", { name: "Yritysrekisterin taulukko" });
   const existing = registry.getByRole("row").filter({ hasText: "Tutkimusyritys" });
   await expect(existing).toContainText("Fixture seller");
@@ -30,8 +30,11 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   // A contact listing must work with both direct and junction-table company
   // relationships. Exercise the empty state and canonical parent lookup.
   const companyCardUrl = page.url();
+  await expect(
+    page.locator("#company-contacts").getByText("Ei tallennettuja yhteyshenkilöitä.", { exact: true }),
+  ).toBeVisible();
   await page.goto("/workspace/crm/contacts");
-  await expect(page.getByText("Ei yhteyshenkilöitä.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Synteettinen päättäjä · Puheluyritys", exact: true })).toBeVisible();
   await page.goto(companyCardUrl);
   const contactForm = page.locator('form[action="/workspace/crm/save"]').filter({
     has: page.getByRole("button", { name: "Lisää yhteyshenkilö", exact: true }),
@@ -203,4 +206,78 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
   await expect(page.getByText("Pysyvä kaupallinen työtila.", { exact: false })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "Tarjouksen lähtötiedot puuttuvat" })).toBeVisible();
   await expect(page.getByRole("form", { name: "Tallenna tarjousversio" })).toHaveCount(0);
+});
+
+test("quick call opens dial link and records outcome plus next action atomically in under 30 scripted seconds", async ({
+  page,
+}, info) => {
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await page.goto("/workspace/crm/companies?q=Puheluyritys");
+  await page.getByRole("link", { name: "Puheluyritys", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Soita: +358 40 123 4567", exact: true })).toHaveAttribute(
+    "href",
+    "tel:+358401234567",
+  );
+  const form = () => page.getByRole("form", { name: "Nopea puhelukirjaus", exact: true });
+  await expect(form()).toBeVisible();
+  await expect(form().locator('select[name="outcome"] option')).toHaveText([
+    "Ei tavoitettu",
+    "Kiinnostunut",
+    "Ei kiinnostunut",
+    "Kartoitus sovittu",
+    "Soita myöhemmin",
+    "Kontaktointikielto",
+  ]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
+  expect(
+    await page.evaluate(async () => {
+      const axe = (window as unknown as { axe: { run(): Promise<{ violations: { id: string }[] }> } }).axe;
+      return (await axe.run()).violations.map((v) => v.id);
+    }),
+  ).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("quick-call-mobile.png"), fullPage: true });
+  const started = Date.now();
+  await form()
+    .getByRole("combobox", { name: "Yhteyshenkilö", exact: true })
+    .selectOption({ label: "Synteettinen päättäjä" });
+  await form().getByRole("combobox", { name: "Puhelun tulos", exact: true }).selectOption("call_later");
+  await form()
+    .getByRole("textbox", { name: "Seuraava toimenpide", exact: true })
+    .fill("Soita asiakkaan pyynnöstä 30.12. klo 10");
+  await form()
+    .getByRole("textbox", { name: "Lisätieto (valinnainen)", exact: true })
+    .fill("Sovittu synteettinen soittoaika");
+  await form().getByRole("button", { name: "Tallenna puhelutulos", exact: true }).click();
+  await expect(
+    page.locator("#company-history").getByText("Soita myöhemmin: Sovittu synteettinen soittoaika", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Seuraava toimenpide: Soita asiakkaan pyynnöstä 30.12. klo 10", { exact: true }),
+  ).toBeVisible();
+  const elapsed = Date.now() - started;
+  console.log(`SCRIPTED_QUICK_CALL_MS:${elapsed}`);
+  expect(elapsed).toBeLessThan(30000);
+  await info.attach("scripted-recording-time", {
+    body: Buffer.from(
+      JSON.stringify({ elapsedMs: elapsed, scope: "Automated local test, not human usability acceptance" }),
+    ),
+    contentType: "application/json",
+  });
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Soita: +358 40 123 4567", exact: true })).toHaveCount(0);
+  await expect(form().getByRole("combobox", { name: "Puhelun tulos", exact: true })).toHaveValue("do_not_contact");
+  await form().getByRole("button", { name: "Tallenna puhelutulos", exact: true }).click();
+  await expect(
+    page.getByText("Seuraava toimenpide: Ei yhteydenottoja – kontaktointikielto", { exact: true }),
+  ).toBeVisible();
+  await page.goto("/workspace/crm/queue");
+  await expect(page.getByRole("link", { name: "Puheluyritys", exact: true })).toHaveCount(0);
 });
