@@ -3,13 +3,14 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { updateOpportunity } from "@/lib/crm/opportunity-transition";
 import { helsinkiDay } from "@/lib/dashboard/role-home";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
 
 const id = z.string().uuid();
 
-import { checksSchema, nextAction, opportunityUpdate, requiredText, sourceUrl, taskInput } from "@/lib/crm/workflow";
+import { checksSchema, nextAction, requiredText, sourceUrl, taskInput } from "@/lib/crm/workflow";
 
 const actionSchema = z.enum([
   "prospect",
@@ -31,6 +32,7 @@ export async function POST(request: NextRequest) {
       if (!context.active) throw new WorkspaceDenied();
       const organization_id = context.active.id;
       const action = actionSchema.parse(form.action);
+      const returnToKanban = action === "opportunity-update" && form.return_to === "kanban";
       for (const permission of [
         "sales.read",
         ["review", "checks"].includes(action)
@@ -142,15 +144,7 @@ export async function POST(request: NextRequest) {
             .single();
           break;
         case "opportunity-update":
-          result = await client
-            .from("sales_opportunities")
-            .update(opportunityUpdate.parse(form))
-            .eq("organization_id", organization_id)
-            .eq("prospect_id", id.parse(prospect_id))
-            .eq("assigned_to", context.userId)
-            .eq("id", id.parse(form.opportunity_id))
-            .select("id")
-            .single();
+          result = await updateOpportunity(client, organization_id, context.userId, form);
           break;
         case "task":
           result = await client
@@ -189,10 +183,13 @@ export async function POST(request: NextRequest) {
         throw new WorkspaceUnavailable();
       }
       const url = new URL(response.headers.get("Location") ?? request.url, request.url);
-      url.pathname = "/workspace/crm/revenue";
+      url.pathname = returnToKanban ? "/workspace/sales/kanban" : "/workspace/crm/revenue";
       url.search = "";
       url.searchParams.set("saved", "true");
-      url.searchParams.set("id", prospect_id ?? result.data.id);
+      if (returnToKanban) {
+        url.searchParams.set("moved", id.parse(form.opportunity_id));
+        url.hash = `opportunity-${id.parse(form.opportunity_id)}`;
+      } else url.searchParams.set("id", prospect_id ?? result.data.id);
       response.headers.set("Location", url.toString());
     },
     "/workspace/crm/overview",

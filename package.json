@@ -18,7 +18,7 @@
     "verify:eu": "node scripts/verify-eu-bootstrap.mjs",
     "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts tests/auth/reauthentication.test.ts tests/auth/workspace-ui.test.ts tests/auth/management-overview.test.ts",
     "test:e2e:workspace": "tsx scripts/auth-e2e.ts",
-    "test:company": "tsx --test tests/company/company.test.ts tests/company/contacted-pipeline.test.ts",
+    "test:company": "tsx --test tests/company/company.test.ts tests/company/contacted-pipeline.test.ts tests/company/opportunity-transition.test.ts",
     "test:e2e:company": "tsx scripts/company-e2e.ts",
     "test:commercial": "tsx --test tests/commercial/commercial.test.ts",
     "test:e2e:commercial": "tsx scripts/commercial-e2e.ts",
