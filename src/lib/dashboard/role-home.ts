@@ -55,3 +55,24 @@ export function helsinkiWorkWindow(now: Date) {
     day: new Date(midnight).toISOString().slice(0, 10),
   };
 }
+
+// The personal operations workspace is presentation only, derived from verified permissions.
+export function isFocusedOperations(permissions: readonly Permission[]) {
+  return (
+    permissions.includes("management.read") &&
+    permissions.includes("management.write") &&
+    !permissions.includes("sales.read") &&
+    !permissions.includes("accounts.read")
+  );
+}
+
+export function helsinkiWeekWindow(now: Date) {
+  const local = new Date(localAsUtc(now));
+  const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const monday = midnight - ((local.getUTCDay() + 6) % 7) * 86_400_000;
+  return {
+    start: localMidnight(monday),
+    end: localMidnight(monday + 7 * 86_400_000),
+    day: new Date(monday).toISOString().slice(0, 10),
+  };
+}

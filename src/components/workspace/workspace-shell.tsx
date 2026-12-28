@@ -9,7 +9,9 @@ import { usePathname } from "next/navigation";
 import {
   Bell,
   Building2,
+  CalendarDays,
   ChevronDown,
+  CircleHelp,
   CircleUserRound,
   ClipboardCheck,
   House,
@@ -50,6 +52,7 @@ export function WorkspaceShell({
   canSearch,
   canCreate,
   notifications,
+  personalOperations = false,
   children,
 }: {
   groups: readonly WorkspaceMenuGroup[];
@@ -59,11 +62,13 @@ export function WorkspaceShell({
   canSearch: boolean;
   canCreate: boolean;
   notifications: { id: string; title: string; href: string }[] | null;
+  personalOperations?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [currentHash, setCurrentHash] = useState("");
   const main = useRef<HTMLElement>(null);
   const dirtyRef = useRef(new Set<HTMLElement>());
   const previousPath = useRef(pathname);
@@ -73,14 +78,33 @@ export function WorkspaceShell({
   const currentGroup = workspaceMenuDefinitions.find((group) => group.id === activeMenuId(pathname));
   const routes = groups.flatMap((group) => group.routes);
   const org = organizations.find((o) => o.id === activeOrganization);
-  const mobileLinks = [
-    { href: "/workspace", title: "Koti", icon: House },
-    { href: "/workspace/tasks", title: "Tehtävät", icon: ClipboardCheck },
-    { href: "/workspace/crm/companies", title: "Yritykset", icon: Building2 },
-    { href: "/workspace/sales/kanban", title: "Myynti", icon: TrendingUp },
-  ].filter((link) => routes.some((route) => route.href === link.href));
   const canonical = canonicalNavigationPath(pathname);
+  const personalHome = personalOperations && canonical === "/workspace";
+  const personalHref = (anchor: string) => (personalHome ? `#${anchor}` : `/workspace#${anchor}`);
+  const mobileLinks = personalOperations
+    ? [
+        { href: personalHref("oma-aloitus"), title: "Etusivu", icon: House },
+        { href: personalHref("tyoaikataulu"), title: "Kalenteri", icon: CalendarDays },
+        { href: personalHref("omat-tyotehtavat"), title: "Tehtävät", icon: ClipboardCheck },
+        { href: personalHref("tyon-ohjeet"), title: "Ohjeet", icon: CircleHelp },
+      ]
+    : [
+        { href: "/workspace", title: "Koti", icon: House },
+        { href: "/workspace/tasks", title: "Tehtävät", icon: ClipboardCheck },
+        { href: "/workspace/crm/companies", title: "Yritykset", icon: Building2 },
+        { href: "/workspace/sales/kanban", title: "Myynti", icon: TrendingUp },
+      ].filter((link) => routes.some((route) => route.href === link.href));
 
+  useEffect(() => {
+    if (!personalHome) {
+      setCurrentHash("");
+      return;
+    }
+    const syncHash = () => setCurrentHash(window.location.hash);
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    return () => window.removeEventListener("hashchange", syncHash);
+  }, [personalHome]);
   useEffect(() => {
     function changed(event: Event) {
       const target = event.target;
@@ -370,7 +394,22 @@ export function WorkspaceShell({
         {mobileLinks.length > 0 && (
           <nav className="gh-mobile-bottom" aria-label="Pikavalinnat">
             {mobileLinks.map(({ href, title: label, icon: Icon }) => (
-              <Link key={href} href={href} aria-current={canonical === href ? "page" : undefined}>
+              <Link
+                key={href}
+                href={href}
+                onClick={() => {
+                  if (personalHome && href.startsWith("#")) setCurrentHash(href);
+                }}
+                aria-current={
+                  personalOperations
+                    ? personalHome && href === (currentHash || "#oma-aloitus")
+                      ? "location"
+                      : undefined
+                    : canonical === href
+                      ? "page"
+                      : undefined
+                }
+              >
                 <Icon aria-hidden="true" />
                 <span>{label}</span>
               </Link>

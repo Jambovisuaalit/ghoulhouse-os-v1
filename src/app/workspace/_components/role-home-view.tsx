@@ -5,7 +5,13 @@ import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.s
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
-import { ManagementHelp, ManagementStart, PersonalTaskActions, PersonalTaskCreate } from "./personal-management";
+import {
+  ManagementHelp,
+  ManagementStart,
+  PersonalOverview,
+  PersonalTaskActions,
+  PersonalTaskCreate,
+} from "./personal-management";
 
 const periodLabels = {
   overdue: "Erääntyneet",
@@ -218,20 +224,24 @@ function ShiftPanel({
   shifts,
   userId,
   team = false,
+  currentWeek = false,
 }: {
   shifts: RoleHomeData["shifts"];
   userId: string;
   team?: boolean;
+  currentWeek?: boolean;
 }) {
   return (
     <section className="ghds-panel min-w-0 space-y-3">
       <h2 className="text-lg font-semibold">
-        {team ? "Organisaation työvuorot" : "Omat työvuorot"} · seuraavat 7 päivää
+        {team ? "Organisaation työvuorot" : "Omat työvuorot"} · {currentWeek ? "tämä viikko" : "seuraavat 7 päivää"}
       </h2>
       {shifts === null ? (
         <ReloadNotice>Työvuoroja ei voitu ladata.</ReloadNotice>
       ) : shifts.rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">Ei työvuoroja seuraavina seitsemänä päivänä.</p>
+        <p className="text-muted-foreground text-sm">
+          {currentWeek ? "Ei työvuoroja tällä viikolla." : "Ei työvuoroja seuraavina seitsemänä päivänä."}
+        </p>
       ) : (
         <ul className="divide-y">
           {shifts.rows.map((shift) => (
@@ -427,12 +437,11 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
-        <PageHeader title="Oma työpöytä" description={day.label} />
-        <ManagementStart data={data} focused />
+        <PersonalOverview data={data} />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
           <FocusTaskPanel work={work} userId={userId} />
           <div id="tyoaikataulu" className="min-w-0 scroll-mt-24">
-            <ShiftPanel shifts={shifts} userId={userId} />
+            <ShiftPanel shifts={data.weeklyShifts} userId={userId} currentWeek />
           </div>
         </div>
         <ManagementHelp teamAllowed={teamAllowed} focused />

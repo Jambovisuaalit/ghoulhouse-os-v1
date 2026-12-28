@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { type Permission, requirePermission } from "@/lib/auth/authorization.server";
+import { isFocusedOperations } from "@/lib/dashboard/role-home";
 import { ownProfile } from "@/lib/workspace/context";
 import { navigationPermissions, permittedMenuGroups } from "@/lib/workspace/navigation";
 import { ownTasks } from "@/lib/workspace/sales-data";
@@ -42,6 +43,7 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
           .map((t) => ({ id: t.id, title: t.title, href: `/workspace/crm/revenue?id=${t.prospect_id}` })) ?? null
       }
       displayName={profile?.display_name ?? "Oma profiili"}
+      personalOperations={isFocusedOperations(permissions)}
       canSearch={permissions.includes("sales.read")}
       canCreate={permissions.includes("sales.read") && permissions.includes("sales.create")}
     >
