@@ -1,6 +1,6 @@
+import { contactedRows } from "../../src/lib/workspace/contacted-pipeline";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contactedRows } from "../../src/lib/workspace/contacted-pipeline";
 
 const company = {
   id: "company",
