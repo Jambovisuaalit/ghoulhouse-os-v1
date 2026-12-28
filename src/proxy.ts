@@ -26,8 +26,14 @@ const publicPaths = new Set([
 ]);
 
 export async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/"))
-    return statusResponse(404);
+  if (request.nextUrl.pathname === "/portal" || request.nextUrl.pathname.startsWith("/portal/")) {
+    const path = request.nextUrl.pathname;
+    if (path === "/portal/sign-in" || path === "/portal/sign-in/submit") return privateResponse(NextResponse.next());
+    // Only explicitly implemented customer routes may reach their own authorization checks.
+    if (!["/portal", "/portal/onboarding", "/portal/onboarding/progress", "/portal/website", "/portal/social"].includes(path)) return statusResponse(404);
+    // Protected pages and mutations independently verify customer access; no workspace membership is granted.
+    return privateResponse(NextResponse.next());
+  }
   if (request.nextUrl.pathname === "/403") return statusResponse(403);
   if (request.nextUrl.pathname === "/404") return statusResponse(404);
   const membershipPage = ["/auth/pending", "/auth/select-organization"].includes(request.nextUrl.pathname);
