@@ -92,6 +92,7 @@ export const navigationPermissions: readonly Permission[] = [
     ...workspaceRoutes.flatMap((route) => [...route.permissions]),
     "accounts.read",
     "management.read",
+    "management.write",
     "finance.read",
   ]),
 ];

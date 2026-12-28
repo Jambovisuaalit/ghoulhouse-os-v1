@@ -8,7 +8,14 @@ import { ownProfile } from "@/lib/workspace/context";
 import type { workspaceContext } from "@/lib/workspace/server";
 
 import { loadManagementOverview } from "./management-overview";
-import { helsinkiDay, helsinkiWorkWindow, permittedRoleHomes, type RoleHome } from "./role-home";
+import {
+  helsinkiDay,
+  helsinkiWeekWindow,
+  helsinkiWorkWindow,
+  isFocusedOperations,
+  permittedRoleHomes,
+  type RoleHome,
+} from "./role-home";
 
 type Context = Awaited<ReturnType<typeof workspaceContext>>;
 type Day = ReturnType<typeof helsinkiDay>;
@@ -274,13 +281,17 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
           )
         : null,
     ]);
-  const [management, profile] = await Promise.all([
+  const weeklyWindow = isFocusedOperations(permissions) && isManager ? helsinkiWeekWindow(now) : null;
+  const [management, profile, weeklyShifts] = await Promise.all([
     isManager ? loadManagementOverview(client, org, userId, now) : null,
     isManager ? ownProfile(client, userId).catch(() => null) : null,
+    weeklyWindow ? loadShifts(client, org, weeklyWindow, userId) : null,
   ]);
   return {
     management,
     displayName: profile?.display_name ?? null,
+    weeklyWindow,
+    weeklyShifts,
     role,
     roles,
     day,

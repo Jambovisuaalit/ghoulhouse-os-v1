@@ -1,6 +1,15 @@
 import Link from "next/link";
 
-import { ArrowUpRight, CalendarDays, CheckCircle2, CircleHelp, ClipboardList, CreditCard, Users } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  CreditCard,
+  Users,
+} from "lucide-react";
 
 import type { HomeTask, RoleHomeData } from "@/lib/dashboard/role-home.server";
 
@@ -37,7 +46,38 @@ const guides = [
   },
 ] as const;
 
-export function ManagementStart({ data }: { data: RoleHomeData }) {
+const focusedGuides = [
+  {
+    title: "Asiakaspalvelu",
+    icon: Users,
+    text: "Tarkista saapuneet asiakasviestit, kiireelliset kysymykset ja seuraava vastaus. Noudata sovittuja palveluehtoja; poikkeamat Jamille.",
+    href: "/workspace/accounts/customers",
+    label: "Avaa aktiiviset asiakkaat",
+  },
+  {
+    title: "Sisältösuunnittelu",
+    icon: CalendarDays,
+    text: "Suunnittele julkaisut, ajankohdat ja materiaalit. Tarkista oikea asiakasbrändi, kuvaluvat ja palaute. Julkaise vasta hyväksynnän jälkeen.",
+    href: "#omat-tyotehtavat",
+    label: "Katso sisältötehtävät työlistalta",
+  },
+  {
+    title: "Hallinto",
+    icon: CreditCard,
+    text: "Tarkista laskut, maksut ja avoimet saatavat tositteista. Kirjaa seuraava toimenpide ja puuttuvat tiedot; älä oleta maksua vahvistetuksi.",
+    href: "/workspace/finance/overview",
+    label: "Avaa talous",
+  },
+  {
+    title: "Myynnin tuki",
+    icon: ClipboardList,
+    text: "Auta Villeä vastausten ja lähdeaineistojen tarkistuksessa. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
+    href: "#omat-tyotehtavat",
+    label: "Katso myynnin tukitehtävät työlistalta",
+  },
+] as const;
+
+export function ManagementStart({ data, focused = false }: { data: RoleHomeData; focused?: boolean }) {
   const count = (period: "overdue" | "today") => data.work.find((x) => x.period === period)?.result?.count ?? null;
   const overdue = count("overdue"),
     today = count("today");
@@ -47,6 +87,7 @@ export function ManagementStart({ data }: { data: RoleHomeData }) {
       <div>
         <p className="gh-eyebrow">Oma työpöytä · {data.day.label}</p>
         <h2>{name ? `Hei, ${name}!` : "Hei!"}</h2>
+        {focused && <p className="font-medium">Asiakaspalvelu · Sisältösuunnittelu · Hallinto · Myynnin tuki</p>}
         <p>
           {overdue === null || today === null
             ? "Tehtävien tilaa ei voitu varmentaa."
@@ -60,6 +101,148 @@ export function ManagementStart({ data }: { data: RoleHomeData }) {
       <div className="gh-crm-actions">
         <Link href="#omat-tyotehtavat" className="gh-primary-action">
           Omat tehtävät
+        </Link>
+        {focused && (
+          <Link href="#tyoaikataulu" className="gh-secondary-action">
+            Työaikataulu
+          </Link>
+        )}
+        <Link href="#tyon-ohjeet" className="gh-secondary-action">
+          Tarvitsen apua
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+const shortDay = new Intl.DateTimeFormat("fi-FI", { day: "numeric", month: "numeric", timeZone: "Europe/Helsinki" });
+const localDateKey = new Intl.DateTimeFormat("sv-SE", {
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  timeZone: "Europe/Helsinki",
+});
+const shortClock = new Intl.DateTimeFormat("fi-FI", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Helsinki",
+});
+const number = new Intl.NumberFormat("fi-FI", { maximumFractionDigits: 1 });
+
+function weekHours(data: RoleHomeData) {
+  const { weeklyWindow, weeklyShifts } = data;
+  if (!weeklyWindow || !weeklyShifts || weeklyShifts.count !== weeklyShifts.rows.length) return null;
+  const start = Date.parse(weeklyWindow.start);
+  const end = Date.parse(weeklyWindow.end);
+  const ranges = weeklyShifts.rows
+    .map((s) => [Math.max(start, Date.parse(s.starts_at)), Math.min(end, Date.parse(s.ends_at))])
+    .sort((a, b) => a[0] - b[0]);
+  let total = 0,
+    priorEnd = start;
+  for (const [from, to] of ranges) {
+    if (!Number.isFinite(from) || !Number.isFinite(to) || from < priorEnd || to <= from) return null;
+    total += to - from;
+    priorEnd = to;
+  }
+  return total / 3_600_000;
+}
+
+export function PersonalOverview({ data }: { data: RoleHomeData }) {
+  const openCount = data.work.every((b) => b.result !== null)
+    ? data.work.reduce((sum, b) => sum + (b.result?.count ?? 0), 0)
+    : null;
+  const hours = weekHours(data);
+  const name = data.displayName?.split(/\s+/)[0];
+  const nextBucket = data.work.find((b) => b.period !== "undated" && (b.result?.rows.length ?? 0) > 0);
+  const firstDay = nextBucket?.result?.rows[0]?.due_at;
+  const rows = firstDay
+    ? (nextBucket?.result?.rows ?? []).filter(
+        (t) => t.due_at && localDateKey.format(new Date(t.due_at)) === localDateKey.format(new Date(firstDay)),
+      )
+    : [];
+  return (
+    <section id="oma-aloitus" className="ghds-panel min-w-0 space-y-4 scroll-mt-24" aria-label="Oma työpäivä">
+      <div className="space-y-2">
+        <p className="gh-eyebrow">GhoulHouse OS / Oma työpöytä</p>
+        <h1 className="text-3xl font-bold tracking-tight break-words">{name ? `Hei, ${name}!` : "Hei!"}</h1>
+        <p className="text-base">Tässä ovat viikon tehtäväsi.</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="min-w-0 rounded-xl bg-muted p-3 sm:p-4">
+          <dt className="text-muted-foreground text-sm">Avoimet tehtävät</dt>
+          <dd
+            className={`font-semibold tabular-nums mt-2 break-words ${openCount === null ? "text-base" : "text-3xl sm:text-4xl"}`}
+          >
+            {openCount === null ? "Ei saatavilla" : openCount}
+          </dd>
+        </div>
+        <div className="min-w-0 rounded-xl bg-muted p-3 sm:p-4">
+          <dt className="text-muted-foreground text-sm">Viikon työaika</dt>
+          <dd
+            className={`font-semibold tabular-nums mt-2 break-words ${hours === null ? "text-base" : "text-3xl sm:text-4xl"}`}
+          >
+            {hours === null ? "Ei saatavilla" : `${number.format(hours)} h`}
+          </dd>
+          <dd className="text-muted-foreground text-xs mt-1">Suunniteltu vuorokesto</dd>
+        </div>
+      </dl>
+      <section className="min-w-0" aria-label="Seuraavat tehtävät">
+        <h2 className="text-lg font-semibold">
+          Seuraavat tehtävät{firstDay ? ` · ${shortDay.format(new Date(firstDay))}` : ""}
+        </h2>
+        {nextBucket?.period === "overdue" && (
+          <p className="text-sm text-muted-foreground">Aloita erääntyneistä tehtävistä.</p>
+        )}
+        {openCount === null && (
+          <p role="alert" className="text-sm">
+            Kaikkia tehtäviä ei voitu varmentaa.
+          </p>
+        )}
+        {rows.length === 0 && (
+          <p className="text-sm text-muted-foreground">Ei varmennettuja määräajallisia seuraavia tehtäviä.</p>
+        )}
+        <ul className="divide-y">
+          {rows.slice(0, 4).map((task) => {
+            const scheduled = task.title.match(/^(\d{2}:\d{2})[–-](\d{2}:\d{2})\s+(.+)$/);
+            const title = (scheduled?.[3] ?? task.title).replace(
+              /^(Asiakaspalvelu|Sisältösuunnittelu|Hallinto|Myynti) · /,
+              "",
+            );
+            return (
+              <li key={task.id}>
+                <details>
+                  <summary className="flex items-center gap-3 min-h-14 cursor-pointer list-none py-3 [&::-webkit-details-marker]:hidden">
+                    <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+                      {scheduled
+                        ? scheduled[1].replace(":", ".")
+                        : task.due_at
+                          ? `Erääntyy ${shortClock.format(new Date(task.due_at))}`
+                          : "Ei aikaa"}
+                    </span>
+                    <span className="flex-1 min-w-0 font-semibold break-words">{title}</span>
+                    <ChevronRight className="shrink-0 text-muted-foreground" aria-hidden="true" size={18} />
+                  </summary>
+                  <div className="pb-3">
+                    {"description" in task && task.description && (
+                      <p className="text-sm whitespace-pre-wrap">{task.description}</p>
+                    )}
+                    {task.assigned_to === data.userId && <PersonalTaskActions task={task} />}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+        <Link
+          className="inline-flex min-h-11 items-center gap-2 font-semibold text-sm underline"
+          href="#omat-tyotehtavat"
+        >
+          Kaikki omat tehtävät <ArrowUpRight size={14} aria-hidden="true" />
+        </Link>
+      </section>
+      <div className="gh-crm-actions">
+        <Link href="#tyoaikataulu" className="gh-secondary-action">
+          Työaikataulu
         </Link>
         <Link href="#tyon-ohjeet" className="gh-secondary-action">
           Tarvitsen apua
@@ -132,7 +315,7 @@ export function PersonalTaskCreate() {
   );
 }
 
-export function ManagementHelp({ teamAllowed }: { teamAllowed: boolean }) {
+export function ManagementHelp({ teamAllowed, focused = false }: { teamAllowed: boolean; focused?: boolean }) {
   return (
     <section id="tyon-ohjeet" className="ghds-panel min-w-0 space-y-4 scroll-mt-24">
       <div className="flex items-center gap-2">
@@ -143,7 +326,7 @@ export function ManagementHelp({ teamAllowed }: { teamAllowed: boolean }) {
         Valitse työvaihe. Nämä ovat käytännön ohjeita, eivät automaattisesti luotuja tehtäviä tai hyväksyntöjä.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
-        {guides
+        {(focused ? focusedGuides : guides)
           .filter((g) => teamAllowed || g.href !== "#tiimin-tilanne")
           .map(({ title, icon: Icon, text, href, label }) => (
             <div className="rounded-lg border p-4 min-w-0 space-y-2" key={title}>

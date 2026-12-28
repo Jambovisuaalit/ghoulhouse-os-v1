@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
+import { helsinkiWeekWindow, helsinkiWorkWindow } from "../../src/lib/dashboard/role-home";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 
@@ -161,6 +161,11 @@ test("role homes render desktop and narrow mobile without horizontal overflow", 
 });
 
 test("role homes show scoped seven-day shift window over Helsinki daylight-saving changes", () => {
+  expect(helsinkiWeekWindow(new Date("2026-12-30T12:00:00Z"))).toEqual({
+    start: "2026-12-27T22:00:00.000Z",
+    end: "2027-01-03T22:00:00.000Z",
+    day: "2026-12-28",
+  });
   expect(helsinkiWorkWindow(new Date("2026-03-29T12:00:00Z"))).toEqual({
     start: "2026-03-28T22:00:00.000Z",
     end: "2026-04-04T21:00:00.000Z",
@@ -248,7 +253,13 @@ test("role homes show scoped personal management help and enforce own-task mutat
   const home = async () => await (await request.get("/workspace")).text();
   const initial = await home();
   expect(initial).toContain("Hei, Testikäyttäjä!");
+  expect(initial).toContain('data-workspace="personal-operations"');
   expect(initial).toContain("Apua päivittäiseen työhön");
+  for (const category of ["Asiakaspalvelu", "Sisältösuunnittelu", "Hallinto", "Myynnin tuki", "Työaikataulu"]) {
+    expect(initial).toContain(category);
+  }
+  expect(initial).not.toContain('href="/workspace/crm/queue"');
+  expect(initial).toContain("Organisaation tilanne · avaa tarvittaessa");
   expect(initial).toContain("Lisää oma tehtävä");
   const id = randomUUID();
   const form = {
@@ -280,3 +291,52 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
 });
 const originForTest = origin;
+
+test("role homes render a focused management workspace and own schedule on mobile", async ({ page }, info) => {
+  await control({ reset: true });
+  await control({ permissions: ["management.read", "management.write"], roleHomeData: true });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Hei, Testikäyttäjä!", exact: true })).toBeVisible();
+  const home = page.locator('[data-workspace="personal-operations"]');
+  await expect(home).toBeVisible();
+  await expect(home.getByText("Avoimet tehtävät", { exact: true })).toBeVisible();
+  await expect(home.getByText("Viikon työaika", { exact: true })).toBeVisible();
+  const expectedHours =
+    Date.parse(helsinkiWorkWindow(new Date()).start) + 26 * 3600000 < Date.parse(helsinkiWeekWindow(new Date()).end)
+      ? 2
+      : 1;
+  await expect(home.getByText(`${expectedHours} h`, { exact: true })).toBeVisible();
+  await expect(home.getByRole("region", { name: "Omat työtehtävät" })).toContainText("Fixture: oma tänään");
+  await expect(home.getByRole("region", { name: "Omat työtehtävät" })).not.toContainText("Fixture: kollegan tänään");
+  await expect(home.locator("#tyoaikataulu")).toContainText("Fixture: oma vuoro");
+  await expect(home.getByText("Fixture: kollegan tänään", { exact: true })).not.toBeVisible();
+  await expect(home.getByRole("link", { name: "Myyntijono", exact: true })).toHaveCount(0);
+  for (const width of [1280, 320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+        document.documentElement.classList.toggle("dark", value === "dark");
+      }, theme);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await page.screenshot({ path: info.outputPath(`personal-operations-${width}-${theme}.png`), fullPage: true });
+    }
+  }
+  const quick = page.getByRole("navigation", { name: "Pikavalinnat" });
+  for (const name of ["Etusivu", "Kalenteri", "Tehtävät", "Ohjeet"])
+    await expect(quick.getByRole("link", { name, exact: true })).toBeVisible();
+  await quick.getByRole("link", { name: "Kalenteri", exact: true }).click();
+  await expect(page).toHaveURL(/#tyoaikataulu$/);
+  await quick.getByRole("link", { name: "Tehtävät", exact: true }).click();
+  await expect(page).toHaveURL(/#omat-tyotehtavat$/);
+  await quick.getByRole("link", { name: "Ohjeet", exact: true }).click();
+  await expect(page).toHaveURL(/#tyon-ohjeet$/);
+  await home.getByText("Organisaation tilanne · avaa tarvittaessa", { exact: true }).click();
+  await expect(home.getByText("Fixture: kollegan tänään", { exact: true })).toBeVisible();
+});

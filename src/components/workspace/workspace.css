@@ -1034,7 +1034,8 @@
     width: 20px;
     height: 20px;
   }
-  .gh-mobile-bottom a[aria-current="page"] {
+  .gh-mobile-bottom a[aria-current="page"],
+  .gh-mobile-bottom a[aria-current="location"] {
     color: var(--gh-link);
     background: var(--muted);
     box-shadow: inset 0 2px var(--gh-primary);
