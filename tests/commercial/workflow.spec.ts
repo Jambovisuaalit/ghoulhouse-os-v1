@@ -97,7 +97,9 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   await sent.getByLabel(/Olen tarkastanut todisteen itse/).check();
   await sent.getByRole("button", { name: "Kirjaa tila: Lähetetty" }).click();
   await expect(page.getByText("Tila: Lähetetty", { exact: false })).toBeVisible();
-  await expect(page.getByText("Allekirjoitusta ei ole varmennettu.", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText("Allekirjoitusta ei ole varmennettu. Alkuperäinen PDF säilyy muuttumattomana.", { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/Allekirjoitus varmennettu:/)).toHaveCount(0);
 
   await page.goto("/workspace/crm/companies");
