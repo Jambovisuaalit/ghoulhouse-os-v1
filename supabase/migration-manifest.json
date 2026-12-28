@@ -56,6 +56,10 @@
     {
       "file": "20261228074500_gh_os_active_accounts_v1.sql",
       "sha256": "569013b67883f7908454e25ac1c85cd3462117ab096fac3e6f3e88c8d86661e4"
+    },
+    {
+      "file": "20261228080200_gh_os_finance_reconciliation_v1.sql",
+      "sha256": "57a81c6eaec60c26f8c1ac3dab36033592fae302fbec5830f15fba89ec818f46"
     }
   ]
 }

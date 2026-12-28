@@ -2,8 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
-import { financeMetrics, financePeriods, financeSections, invoiceFields } from "@/lib/finance/registry";
+import { loadFinanceOverview } from "@/lib/finance/overview";
+import { financePeriods, financeSections, invoiceFields } from "@/lib/finance/registry";
 import { workspaceContext } from "@/lib/workspace/server";
+
+import { FinanceOverviewPanel } from "../_components/finance-overview";
 export default async function FinancePage({
   params,
   searchParams,
@@ -16,15 +19,23 @@ export default async function FinancePage({
   if (!current) redirect("/404");
   const context = await workspaceContext().catch(() => null);
   if (!context?.active) redirect("/403");
-  if (
-    !(await requirePermission(context.client, context.active.id, "finance.read").then(
+  const financeAllowed = await requirePermission(context.client, context.active.id, "finance.read").then(
+    () => true,
+    () => false,
+  );
+  const managementAllowed =
+    section === "overview" &&
+    (await requirePermission(context.client, context.active.id, "management.read").then(
       () => true,
       () => false,
-    ))
-  )
-    redirect("/403");
+    ));
+  if (!financeAllowed && !managementAllowed) redirect("/403");
   const query = await searchParams;
   const period = financePeriods.find(([id]) => id === query.period)?.[0] ?? "month";
+  const overview =
+    section === "overview"
+      ? await loadFinanceOverview(context.client, context.active.id, period).catch(() => null)
+      : null;
   const source = (
     <p className="text-sm">Suunniteltu lähde: Netvisor. Toteutunut tietolähde ja viimeisin päivitys: Ei saatavilla.</p>
   );
@@ -60,23 +71,9 @@ export default async function FinancePage({
           </Link>
         ))}
       </nav>
-      {source}
+      {section !== "overview" && source}
       {section === "overview" ? (
-        <>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {financeMetrics.map((label) => (
-              <dl key={label} className="rounded-lg border p-4">
-                <dt>{label}</dt>
-                <dd className="font-semibold">Ei saatavilla</dd>
-                <dd>{source}</dd>
-              </dl>
-            ))}
-          </div>
-          <section className="rounded-lg border p-4">
-            <h2 className="font-semibold">Kassavirran kehitys</h2>
-            {unavailable}
-          </section>
-        </>
+        <FinanceOverviewPanel data={overview} />
       ) : section === "netvisor" ? (
         <>
           <dl className="grid gap-3 sm:grid-cols-2">

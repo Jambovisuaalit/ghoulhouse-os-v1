@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
       if (!context.active) throw new WorkspaceDenied();
       const org = context.active.id;
       const action = z
-        .enum(["catalog", "release", "offer", "approve", "contract", "contract-status"])
+        .enum(["catalog", "release", "offer", "approve", "contract", "contract-status", "contract-signature"])
         .parse(form.action);
       const permission = action === "offer" ? "sales.create" : "management.write";
       for (const p of ["sales.read", permission] as const)
@@ -49,6 +49,20 @@ export async function POST(request: NextRequest) {
           p_offer: uuid.parse(form.offer_id),
           p_reason: text(1000).parse(form.reason),
         });
+      } else if (action === "contract-signature") {
+        const evidence = contractEvidence.parse({
+          status: "accepted",
+          evidence_reference: form.evidence_reference,
+          evidence_note: "Allekirjoitus tarkastettu",
+          verified: form.verified === "on",
+        });
+        result = await client.rpc("gh_record_contract_signature", {
+          p_org: org,
+          p_contract: uuid.parse(form.contract_id),
+          p_signed_at: z.iso.datetime({ offset: true }).parse(form.signed_at),
+          p_reference: evidence.evidence_reference,
+          p_verified: evidence.verified,
+        });
       } else if (action === "contract-status") {
         const evidence = contractEvidence.parse({ ...form, verified: form.verified === "on" });
         result = await client.rpc("gh_commercial_contract_status", {
@@ -70,7 +84,9 @@ export async function POST(request: NextRequest) {
       }
       uuid.parse(result.data);
       const url = new URL(response.headers.get("Location") ?? request.url);
-      url.pathname = action === "contract-status" ? "/workspace/commercial/contracts" : "/workspace/commercial/offers";
+      url.pathname = ["contract-status", "contract-signature"].includes(action)
+        ? "/workspace/commercial/contracts"
+        : "/workspace/commercial/offers";
       url.search = "";
       url.searchParams.set("saved", "true");
       response.headers.set("Location", url.toString());

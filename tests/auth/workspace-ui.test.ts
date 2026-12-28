@@ -63,7 +63,7 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     false,
   );
 });
-test("full permissions expose six ordered menus and all 26 operational destinations, exactly once", () => {
+test("full permissions expose six ordered menus and all 27 operational destinations, exactly once", () => {
   const groups = permittedMenuGroups(PERMISSIONS);
   assert.deepEqual(
     groups.map((g) => g.title),
@@ -71,14 +71,14 @@ test("full permissions expose six ordered menus and all 26 operational destinati
   );
   assert.deepEqual(
     groups.map((g) => g.routes.length),
-    [3, 8, 5, 2, 1, 7],
+    [3, 8, 5, 2, 2, 7],
   );
   const paths = groups.flatMap((group) => group.routes.map((route) => route.href));
-  assert.equal(new Set(paths).size, 26);
+  assert.equal(new Set(paths).size, 27);
   assert.ok(
     paths.every(
       (path) =>
-        path === "/workspace/accounts/customers" ||
+        ["/workspace/accounts/customers", "/workspace/finance/overview"].includes(path) ||
         !/\/workspace\/(accounts|finance|hr|projects|production|reports|admin|dashboard|academy|assets)\//.test(path),
     ),
   );
@@ -112,8 +112,11 @@ test("dedicated roles see honest availability rather than gaining sales or finan
       );
       assert.equal(section.availability, undefined);
     } else {
-      assert.ok(section.availability);
-      assert.equal(section.routes.length, 0);
+      assert.deepEqual(
+        section.routes.map((route) => route.href),
+        ["/workspace/finance/overview"],
+      );
+      assert.equal(section.availability, undefined);
     }
     assert.ok(!groups.some((g) => g.id === "crm" || g.id === "sales"));
   }

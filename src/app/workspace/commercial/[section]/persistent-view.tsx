@@ -172,11 +172,23 @@ export async function PersistentCommercial({
           .limit(500)
       : null;
   const historyRows = contractEventRow.array().safeParse(history?.data ?? []);
+  const signatures =
+    ["contracts", "contract"].includes(section) && contractIds.length
+      ? await client
+          .from("commercial_contract_signatures")
+          .select("contract_id,signed_at,evidence_reference")
+          .eq("organization_id", org)
+          .in("contract_id", contractIds)
+      : null;
+  const signatureRows = z
+    .array(z.object({ contract_id: z.uuid(), signed_at: z.string(), evidence_reference: z.url() }))
+    .safeParse(signatures?.data ?? []);
+
   return (
     <div className="flex flex-col gap-6">
       <p role="status">
         Pysyvä kaupallinen työtila. Listat enintään 100 asiakirjaa/katalogia, 500 tuotetta. Sisäinen hyväksyntä ei ole
-        asiakkaan hyväksyntä. Sopimukset ovat allekirjoittamattomia luonnoksia.
+        asiakkaan hyväksyntä. Allekirjoitus varmennetaan erillisestä todisteesta.
       </p>
       {["catalog", "prices", "product", "services", "templates"].includes(section) && (
         <>
@@ -290,6 +302,11 @@ export async function PersistentCommercial({
           ) : (
             contractRows.data.map((c) => {
               const next = nextContractStatus[c.status];
+              const signature =
+                signatureRows.success && !signatures?.error
+                  ? signatureRows.data.find((entry) => entry.contract_id === c.id)
+                  : undefined;
+              const signatureAvailable = signatureRows.success && !signatures?.error;
               const events =
                 historyRows.success && !history?.error ? historyRows.data.filter((e) => e.contract_id === c.id) : null;
               return (
@@ -306,8 +323,43 @@ export async function PersistentCommercial({
                     Lataa sopimusluonnos-PDF
                   </a>
                   <p className="text-muted-foreground text-sm">
-                    Allekirjoituksen tilaa ei varmenneta automaattisesti. Alkuperäinen PDF säilyy muuttumattomana.
+                    {signature
+                      ? `Allekirjoitus varmennettu: ${dateTime(signature.signed_at)}`
+                      : signatureAvailable
+                        ? "Allekirjoitusta ei ole varmennettu."
+                        : "Allekirjoitustieto ei ole saatavilla."}{" "}
+                    Alkuperäinen PDF säilyy muuttumattomana.
                   </p>
+                  {signature && (
+                    <a
+                      className="break-all underline"
+                      href={signature.evidence_reference}
+                      rel="noreferrer"
+                      target="_blank"
+                    >
+                      Allekirjoituksen todenne
+                    </a>
+                  )}
+                  {manager &&
+                    signatureAvailable &&
+                    !signature &&
+                    ["accepted", "active", "ended"].includes(c.status) && (
+                      <Form action="contract-signature" label="Varmenna allekirjoitus">
+                        <input type="hidden" name="contract_id" value={c.id} />
+                        <label className="block">
+                          Todellinen allekirjoitusaika (UTC, ISO 8601)
+                          <input name="signed_at" placeholder="2026-12-28T07:00:00Z" required className={input} />
+                        </label>
+                        <label className="block">
+                          Allekirjoitetun asiakirjan HTTPS-todenne
+                          <input name="evidence_reference" type="url" maxLength={1000} required className={input} />
+                        </label>
+                        <label className="flex items-center gap-2">
+                          <input name="verified" type="checkbox" required /> Olen tarkastanut todennettavan osapuolten
+                          allekirjoituksen, en pelkkää sisäistä hyväksyntää.
+                        </label>
+                      </Form>
+                    )}
                   <details>
                     <summary>Tilamuutosten todennehistoria</summary>
                     <p>Luotu {dateTime(c.created_at)} (luonnos)</p>
