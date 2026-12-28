@@ -11,6 +11,8 @@ import { ThemeBootScript } from "@/scripts/theme-boot";
 import { PreferencesStoreProvider } from "@/stores/preferences/preferences-provider";
 
 import "./globals.css";
+import "../components/ghoulhouse/tokens.css";
+import "../components/ghoulhouse/patterns.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(APP_CONFIG.url),
@@ -44,7 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         {/* Applies theme and layout preferences on load to avoid flicker and unnecessary server rerenders. */}
         <ThemeBootScript />
-        <script>{`try{document.documentElement.dataset.ghTheme=localStorage.getItem("gh-os-theme")==="dark"?"dark":"light"}catch{}`}</script>
+        <script>{`try{var t=localStorage.getItem("gh-os-theme")==="dark"?"dark":"light";var r=document.documentElement;r.dataset.ghTheme=t;r.dataset.themeMode=t;r.classList.toggle("dark",t==="dark");r.style.colorScheme=t}catch{}`}</script>
       </head>
       <body className={`${fontVars} min-h-screen antialiased`}>
         <TooltipProvider>

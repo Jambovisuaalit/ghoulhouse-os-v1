@@ -30,6 +30,8 @@
   padding: 20px;
 }
 .gh-nav-link {
+  position: relative;
+  gap: 12px;
   display: flex;
   align-items: center;
   min-height: 44px;
@@ -40,6 +42,9 @@
   background: #333333;
 }
 .gh-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   min-height: 64px;
   display: flex;
   align-items: center;
@@ -64,6 +69,7 @@
   font-weight: 700;
 }
 .gh-panel {
+  scroll-margin-top: 80px;
   background: var(--gh-surface);
   border: 1px solid var(--gh-border);
   border-radius: 8px;
@@ -107,6 +113,7 @@
   .gh-shell {
     display: grid;
     grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-rows: 64px 1fr;
   }
 }
 
@@ -116,7 +123,8 @@
   line-height: 32px;
 }
 .gh-title,
-.gh-panel h2 {
+.gh-panel h2,
+.gh-panel h3 {
   font-family: var(--gh-font-heading), sans-serif;
 }
 .gh-brand-short,
@@ -129,12 +137,32 @@
   gap: 4px;
   margin-top: 24px;
 }
-.gh-nav-number {
+.gh-module-icon {
   flex-shrink: 0;
-  width: 28px;
-  font-size: 12px;
+}
+.gh-nav-label {
+  overflow-wrap: anywhere;
+}
+.gh-search-result {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  min-height: 44px;
+  border: 1px solid var(--gh-border);
+  border-radius: 6px;
+  padding: 8px 12px;
+}
+.gh-search-result:hover {
+  text-decoration: underline;
 }
 @media (max-width: 1023px) {
+  .gh-sidebar {
+    max-height: calc(100dvh - 64px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .gh-shell[data-mobile-open="false"] .gh-sidebar {
     display: none;
   }
@@ -143,6 +171,18 @@
   }
 }
 @media (min-width: 1024px) {
+  .gh-topbar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .gh-sidebar {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  #gh-main {
+    grid-column: 2;
+    grid-row: 2;
+  }
   .gh-desktop-toggle {
     display: inline-flex;
   }
@@ -179,4 +219,51 @@
 }
 .gh-skip:focus {
   transform: none;
+}
+
+/* Current target is distinct from hover and remains identifiable without color alone. */
+.gh-nav-link[aria-current="location"] {
+  background: var(--gh-surface);
+  color: var(--gh-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 1024px) {
+  .gh-shell[data-collapsed="true"] .gh-nav-link::after {
+    content: attr(data-label);
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: 0;
+    z-index: 30;
+    width: max-content;
+    max-width: 240px;
+    padding: 8px 12px;
+    border: 1px solid var(--gh-border);
+    border-radius: 6px;
+    background: var(--gh-surface);
+    color: var(--gh-text);
+    font-size: 14px;
+    font-weight: 400;
+    text-decoration: none;
+    pointer-events: auto;
+  }
+  .gh-shell[data-collapsed="true"][data-hint-dismissed="false"] .gh-nav-link:hover::after,
+  .gh-shell[data-collapsed="true"][data-hint-dismissed="false"] .gh-nav-link:focus-visible::after {
+    display: block;
+  }
+}
+
+.gh-module-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.gh-search-result .gh-module-icon {
+  grid-row: 1 / span 2;
+}
+.gh-search-result .gh-result-status {
+  grid-column: 2;
 }

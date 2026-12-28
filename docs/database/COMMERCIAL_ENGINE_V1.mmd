@@ -1,0 +1,14 @@
+erDiagram
+  organizations ||--o{ crm_companies : canonical_master
+  crm_companies ||--o{ sales_opportunities : approved_opportunities
+  organizations ||--o{ commercial_catalog_versions : owns
+  commercial_catalog_versions ||--|{ commercial_products : product_and_price_snapshots
+  commercial_catalog_versions ||--o| commercial_catalog_releases : release
+  commercial_catalog_releases ||--o{ commercial_offers : version_used
+  crm_companies ||--o{ commercial_offers : same_company_id
+  sales_opportunities ||--o{ commercial_offers : serialized_versions
+  commercial_offers o|--o| commercial_offers : previous_version
+  commercial_offers ||--o| commercial_offer_approvals : exact_version
+  commercial_offer_approvals ||--o| commercial_contract_drafts : immutable_snapshot_copy
+  crm_companies ||--o{ commercial_contract_drafts : same_company_id
+  crm_companies ||--o{ company_events : atomic_audit

@@ -6,9 +6,10 @@ const nextConfig = {
   },
   async redirects() {
     return [
-      { source: "/", destination: "/foundation", permanent: false },
+      { source: "/auth/login", destination: "/login", permanent: false },
+      { source: "/auth/activate", destination: "/auth/invite?activate=true", permanent: false },
+      { source: "/", destination: "/workspace", permanent: false },
       { source: "/dashboard/:path*", destination: "/foundation", permanent: false },
-      { source: "/auth/:path*", destination: "/foundation", permanent: false },
       { source: "/chat/:path*", destination: "/foundation", permanent: false },
       { source: "/mail/:path*", destination: "/foundation", permanent: false },
     ];

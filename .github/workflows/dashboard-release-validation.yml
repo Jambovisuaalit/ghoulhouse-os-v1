@@ -1,0 +1,31 @@
+name: Dashboard release validation
+on:
+  push:
+    branches: [feat/production-ui-finalization-v1]
+  pull_request:
+    branches: [release/production-implementation-v1]
+permissions:
+  contents: read
+jobs:
+  validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: "0"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint -- --max-diagnostics=200
+      - run: npx --no-install tsc --noEmit
+        if: success() || failure()
+      - run: npm run test:auth
+        if: success() || failure()
+      - run: npm run db:test
+        if: success() || failure()
+      - run: npm run build
+        if: success() || failure()

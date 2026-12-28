@@ -10,20 +10,17 @@ import {
   parsePreference,
 } from "@/lib/preferences/preferences-config";
 
-export async function getValueFromCookie(key: string): Promise<string | undefined> {
+export async function setValueToCookie(key: string, value: string): Promise<void> {
+  if (!Object.hasOwn(PREFERENCE_REGISTRY, key)) throw new Error("Invalid preference");
+  const preferenceKey = key as PreferenceKey;
+  const parsed = parsePreference(preferenceKey, value);
+  if (parsed !== value) throw new Error("Invalid preference");
   const cookieStore = await cookies();
-  return cookieStore.get(key)?.value;
-}
-
-export async function setValueToCookie(
-  key: string,
-  value: string,
-  options: { path?: string; maxAge?: number } = {},
-): Promise<void> {
-  const cookieStore = await cookies();
-  cookieStore.set(key, value, {
-    path: options.path ?? "/",
-    maxAge: options.maxAge ?? 60 * 60 * 24 * 7, // default: 7 days
+  cookieStore.set(key, parsed, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
   });
 }
 
