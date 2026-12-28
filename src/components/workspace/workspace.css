@@ -1040,9 +1040,11 @@
     box-shadow: inset 0 2px var(--gh-primary);
   }
   .gh-workspace-dialog[data-slot="dialog-content"] {
-    inset: auto auto 0 0;
-    transform: none;
-    translate: none;
+    /* Radix's centered dialog uses Tailwind translate utilities; a left sheet must reset both axes. */
+    inset: 0 auto 0 0 !important;
+    transform: none !important;
+    translate: 0 0 !important;
+    animation: none !important;
     max-width: 100%;
     width: min(360px, 100%);
     height: 100dvh;
@@ -1053,6 +1055,9 @@
     flex-direction: column;
     gap: 10px;
     overflow-y: auto;
+  }
+  .gh-workspace-dialog [data-slot="button"] {
+    min-height: 44px;
   }
   .gh-workspace-dialog .gh-workspace-nav {
     max-height: none;
