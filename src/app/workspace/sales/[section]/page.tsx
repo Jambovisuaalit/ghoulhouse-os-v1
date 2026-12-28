@@ -38,18 +38,18 @@ export default async function SalesPage({ params }: { params: Promise<{ section:
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Myynti" className="flex flex-wrap gap-3">
-        {salesSections
-          .filter(([id]) => write || !isWrite(id))
-          .map(([id, label]) => (
-            <Link
-              key={id}
-              aria-current={section === id ? "page" : undefined}
-              className="inline-flex min-h-11 items-center underline"
-              href={`/workspace/sales/${id}`}
-            >
-              {label}
-            </Link>
-          ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Työpöytä
+        </Link>
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/crm/queue">
+          Oma myyntijono
+        </Link>
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/sales/kanban">
+          Myyntiputki
+        </Link>
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace/tasks">
+          Omat tehtävät
+        </Link>
       </nav>
       {section === "overview" ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

@@ -42,16 +42,9 @@ export default async function AccountsPage({ params }: { params: Promise<{ secti
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Asiakkuudet" className="flex flex-wrap gap-3">
-        {accountSections.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={section === id ? "page" : undefined}
-            className="inline-flex min-h-11 items-center underline"
-            href={`/workspace/accounts/${id}`}
-          >
-            {label}
-          </Link>
-        ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Takaisin työpöydälle
+        </Link>
       </nav>
       {section === "overview" && (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

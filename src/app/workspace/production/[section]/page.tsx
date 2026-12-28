@@ -40,16 +40,9 @@ export default async function ProductionPage({ params }: { params: Promise<{ sec
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Tuotanto" className="flex flex-wrap gap-3">
-        {productionSections.map(([id, label]) => (
-          <Link
-            key={id}
-            aria-current={section === id ? "page" : undefined}
-            className="inline-flex min-h-11 items-center underline"
-            href={`/workspace/production/${id}`}
-          >
-            {label}
-          </Link>
-        ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Takaisin työpöydälle
+        </Link>
       </nav>
       {section === "overview" ? (
         <>

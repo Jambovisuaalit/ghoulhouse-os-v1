@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { disposition, uiRoutes } from "../../scripts/ui-route-audit";
 import { accountSections } from "../../src/lib/accounts/registry";
 import { assetSections } from "../../src/lib/assets/registry";
 import { PERMISSIONS } from "../../src/lib/auth/authorization";
@@ -137,6 +138,16 @@ test("registered subroutes resolve for authorized fixture", async ({ page }) => 
     const response = await page.goto(path);
     expect.soft(response?.status(), path).toBe(200);
     expect.soft(new URL(page.url()).pathname, path).toBe(path);
+    const audited = new Map(uiRoutes().map((route) => [route.path, route.disposition]));
+    const links = await page
+      .locator("nav a[href]")
+      .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("href") ?? ""));
+    for (const href of links) {
+      if (!href.startsWith("/")) continue;
+      const target = new URL(href, "http://127.0.0.1").pathname;
+      if (audited.has(target))
+        expect.soft(disposition(target).disposition, `${path} exposes ${href}`).not.toMatch(/^hidden_|^disabled$/);
+    }
   }
 });
 

@@ -135,6 +135,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
       <h1 className="text-2xl font-bold">{title}</h1>
       <nav aria-label="Organisaatiohallinta" className="flex flex-wrap gap-3">
         {sections
+          .filter(([id]) => id !== "invites" && id !== "pending")
           .filter(([id]) => id === "overview" || (id === "audit" ? audit : members))
           .map(([id, label]) => (
             <Link

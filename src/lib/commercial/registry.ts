@@ -24,5 +24,5 @@ export function illustrativeTotals(months: number) {
 // Only working persisted workflows are linked from the operational workspace.
 // Legacy/demo URLs remain separately permission-protected, not advertised as ready.
 export const operationalCommercialSections = commercialSections.filter(([id]) =>
-  ["catalog", "offers", "generator", "contracts", "approvals"].includes(id),
+  ["catalog", "offers", "generator", "contracts"].includes(id),
 );

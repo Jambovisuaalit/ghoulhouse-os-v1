@@ -47,18 +47,9 @@ export default async function ProjectsPage({ params }: { params: Promise<{ secti
     <section className="space-y-5">
       <h1 className="text-2xl font-bold">{current[1]}</h1>
       <nav aria-label="Projektinhallinta" className="flex flex-wrap gap-3">
-        {projectSections
-          .filter(([id]) => id !== "create" || create)
-          .map(([id, label]) => (
-            <Link
-              key={id}
-              aria-current={section === id ? "page" : undefined}
-              className="inline-flex min-h-11 items-center underline"
-              href={`/workspace/projects/${id}`}
-            >
-              {label}
-            </Link>
-          ))}
+        <Link className="inline-flex min-h-11 items-center underline" href="/workspace">
+          Takaisin työpöydälle
+        </Link>
       </nav>
       {section === "overview" ? (
         <>
