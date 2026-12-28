@@ -87,15 +87,19 @@ test("brand primitives and control contract stay consistent in both themes and m
       await page.goto("/workspace/profile");
       const styles = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
+        const hex = (token: string) => {
+          const value = root.getPropertyValue(token).trim().toLowerCase();
+          return /^#[0-9a-f]{3}$/.test(value) ? "#" + [...value.slice(1)].map((char) => char + char).join("") : value;
+        };
         const field = document.querySelector<HTMLInputElement>("#display_name");
         const submit = document.querySelector<HTMLButtonElement>('form[action="/workspace/profile/save"] button');
         const heading = document.querySelector("main h1");
         if (!field || !submit || !heading) throw Error("Rendered brand test controls missing");
         return {
-          ink: root.getPropertyValue("--gh-ink").trim(),
-          red: root.getPropertyValue("--gh-red").trim(),
-          ghost: root.getPropertyValue("--gh-ghost").trim(),
-          bone: root.getPropertyValue("--gh-bone").trim(),
+          ink: hex("--gh-ink"),
+          red: hex("--gh-red"),
+          ghost: hex("--gh-ghost"),
+          bone: hex("--gh-bone"),
           fieldHeight: field.getBoundingClientRect().height,
           buttonHeight: submit.getBoundingClientRect().height,
           fieldRadius: getComputedStyle(field).borderRadius,
