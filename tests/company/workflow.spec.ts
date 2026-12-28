@@ -45,7 +45,15 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
       await page.reload();
       await expect(page.locator("html")).toHaveAttribute("data-gh-theme", theme);
       await expect(stateSelect).toBeVisible();
-      await expect(registry).toBeVisible();
+      if (width < 768) {
+        const cards = page.getByRole("list", { name: "Yritysrekisterin yrityskortit" });
+        await expect(cards).toBeVisible();
+        await expect(cards.getByRole("link", { name: "Tutkimusyritys" })).toBeVisible();
+        await expect(cards).toContainText("Fixture seller");
+        await expect(cards).toContainText("Tarkistettu");
+      } else {
+        await expect(registry).toBeVisible();
+      }
       const controls = await page.evaluate(() => {
         const root = getComputedStyle(document.documentElement);
         const hex = (value: string) => value.trim().replace(/^#([a-f0-9])([a-f0-9])([a-f0-9])$/i, "#$1$1$2$2$3$3");

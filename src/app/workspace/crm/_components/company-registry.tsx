@@ -74,73 +74,122 @@ export function CompanyRegistry({
           }
         />
       ) : (
-        <div className="gh-registry-list min-w-0 overflow-x-auto rounded-lg border">
-          <table role="table" className="w-full text-left text-sm" aria-label="Yritysrekisterin taulukko">
-            <thead role="rowgroup" className="bg-muted/50">
-              <tr role="row">
-                {[
-                  "Yritys",
-                  "Y-tunnus",
-                  "Paikkakunta",
-                  "Toimiala",
-                  "Kontaktointitila",
-                  "Vastuuhenkilö",
-                  "Viimeisin päivitys",
-                ].map((label) => (
-                  <th key={label} scope="col" className="px-3 py-3 font-medium whitespace-nowrap">
-                    {label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody role="rowgroup">
-              {data.companies.map((company) => (
-                <tr role="row" key={company.id} className="border-t">
-                  <td role="cell" data-label="Yritys" className="min-w-44 px-3 py-3">
-                    <Link className="font-medium underline" href={`/workspace/crm/company?id=${company.id}`}>
-                      {company.name}
-                    </Link>
-                  </td>
-                  <td role="cell" data-label="Y-tunnus" className="px-3 py-3 whitespace-nowrap">
-                    {company.business_id}
-                  </td>
-                  <td role="cell" data-label="Paikkakunta" className="px-3 py-3">
-                    {company.municipality || "Ei tiedossa"}
-                  </td>
-                  <td role="cell" data-label="Toimiala" className="px-3 py-3">
-                    {industryLabels[company.industry]}
-                  </td>
-                  <td role="cell" data-label="Kontaktointitila" className="px-3 py-3">
-                    <StatusBadge
-                      tone={
-                        company.contactReady === true
-                          ? "success"
-                          : company.status === "OK"
-                            ? "warning"
-                            : contactStateTones[company.status]
-                      }
-                    >
-                      {contactStateLabels[company.status]}
-                    </StatusBadge>
-                    <p className="text-xs">
-                      {company.contactReady === true
-                        ? "Kontaktointikelpoinen"
-                        : company.contactReady === null
-                          ? "Lupaa ei voitu varmentaa"
-                          : "Ei kontaktointilupaa"}
-                    </p>
-                  </td>
-                  <td role="cell" data-label="Vastuuhenkilö" className="px-3 py-3">
-                    {company.assigned_to ? company.ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}
-                  </td>
-                  <td role="cell" data-label="Päivitetty" className="px-3 py-3 whitespace-nowrap">
-                    <time dateTime={company.updated_at}>{dateFormat.format(new Date(company.updated_at))}</time>
-                  </td>
+        <>
+          <div className="gh-registry-list min-w-0 overflow-x-auto rounded-lg border">
+            <table className="w-full text-left text-sm" aria-label="Yritysrekisterin taulukko">
+              <thead className="bg-muted/50">
+                <tr>
+                  {[
+                    "Yritys",
+                    "Y-tunnus",
+                    "Paikkakunta",
+                    "Toimiala",
+                    "Kontaktointitila",
+                    "Vastuuhenkilö",
+                    "Viimeisin päivitys",
+                  ].map((label) => (
+                    <th key={label} scope="col" className="px-3 py-3 font-medium whitespace-nowrap">
+                      {label}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {data.companies.map((company) => (
+                  <tr key={company.id} className="border-t">
+                    <td className="min-w-44 px-3 py-3">
+                      <Link className="font-medium underline" href={`/workspace/crm/company?id=${company.id}`}>
+                        {company.name}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap">{company.business_id}</td>
+                    <td className="px-3 py-3">{company.municipality || "Ei tiedossa"}</td>
+                    <td className="px-3 py-3">{industryLabels[company.industry]}</td>
+                    <td className="px-3 py-3">
+                      <StatusBadge
+                        tone={
+                          company.contactReady === true
+                            ? "success"
+                            : company.status === "OK"
+                              ? "warning"
+                              : contactStateTones[company.status]
+                        }
+                      >
+                        {contactStateLabels[company.status]}
+                      </StatusBadge>
+                      <p className="text-xs">
+                        {company.contactReady === true
+                          ? "Kontaktointikelpoinen"
+                          : company.contactReady === null
+                            ? "Lupaa ei voitu varmentaa"
+                            : "Ei kontaktointilupaa"}
+                      </p>
+                    </td>
+                    <td className="px-3 py-3">
+                      {company.assigned_to ? company.ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}
+                    </td>
+                    <td className="px-3 py-3 whitespace-nowrap">
+                      <time dateTime={company.updated_at}>{dateFormat.format(new Date(company.updated_at))}</time>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <ul className="gh-registry-cards" aria-label="Yritysrekisterin yrityskortit">
+            {data.companies.map((company) => (
+              <li key={company.id} className="gh-registry-card">
+                <Link className="gh-registry-card-title" href={`/workspace/crm/company?id=${company.id}`}>
+                  {company.name}
+                </Link>
+                <div className="gh-registry-card-status">
+                  <StatusBadge
+                    tone={
+                      company.contactReady === true
+                        ? "success"
+                        : company.status === "OK"
+                          ? "warning"
+                          : contactStateTones[company.status]
+                    }
+                  >
+                    {contactStateLabels[company.status]}
+                  </StatusBadge>
+                  <span>
+                    {company.contactReady === true
+                      ? "Kontaktointikelpoinen"
+                      : company.contactReady === null
+                        ? "Lupaa ei voitu varmentaa"
+                        : "Ei kontaktointilupaa"}
+                  </span>
+                </div>
+                <dl>
+                  <div>
+                    <dt>Y-tunnus</dt>
+                    <dd>{company.business_id}</dd>
+                  </div>
+                  <div>
+                    <dt>Paikkakunta</dt>
+                    <dd>{company.municipality || "Ei tiedossa"}</dd>
+                  </div>
+                  <div>
+                    <dt>Toimiala</dt>
+                    <dd>{industryLabels[company.industry]}</dd>
+                  </div>
+                  <div>
+                    <dt>Vastuuhenkilö</dt>
+                    <dd>{company.assigned_to ? company.ownerName || "Nimi ei saatavilla" : "Ei vastuuhenkilöä"}</dd>
+                  </div>
+                  <div>
+                    <dt>Päivitetty</dt>
+                    <dd>
+                      <time dateTime={company.updated_at}>{dateFormat.format(new Date(company.updated_at))}</time>
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <nav aria-label="Yritysrekisterin sivutus" className="flex flex-wrap items-center gap-4">
         {data.page > 0 && (

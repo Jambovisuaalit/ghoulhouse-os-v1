@@ -129,7 +129,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         />
       ) : (
         <div className="space-y-4">
-          <div className="gh-task-summary" aria-label="Tehtävien yhteenveto">
+          <section className="gh-task-summary" aria-label="Tehtävien yhteenveto">
             {groups.map((group, index) =>
               group.rows.length ? (
                 <a key={group.label} href={`#task-group-${index}`} className="gh-task-count">
@@ -143,7 +143,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
                 </div>
               ),
             )}
-          </div>
+          </section>
           {state === "open" && (
             <p className="gh-task-note">Automaattinen seuranta on tarkistus, ei kontaktointilupa. Suomen aika.</p>
           )}

@@ -215,6 +215,7 @@ export function WorkspaceShell({
             </DialogTrigger>
             <DialogContent
               className="gh-workspace-dialog"
+              style={{ translate: "0px 0px" }}
               showCloseButton={false}
               onCloseAutoFocus={(event) => {
                 if (suppressMobileFocusRestore.current) {

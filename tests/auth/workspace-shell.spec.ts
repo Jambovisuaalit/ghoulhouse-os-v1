@@ -130,6 +130,11 @@ test("mobile drawer, compact toolbar and four primary destinations keep tasks vi
         await expect(bar).toBeVisible();
         await expect(bar.getByRole("link", { name: "Tehtävät" })).toHaveAttribute("aria-current", "page");
         await expect(bar.getByRole("link")).toHaveCount(4);
+        await page.getByRole("button", { name: "Avaa navigaatio" }).click();
+        const dialog = page.getByRole("dialog", { name: "Navigaatio" });
+        await expect(dialog.getByRole("button", { name: "Sulje navigaatio" })).toBeInViewport();
+        await dialog.getByRole("button", { name: "Sulje navigaatio" }).click();
+        await expect(dialog).not.toBeVisible();
       }
       await page.screenshot({ path: info.outputPath(`tasks-${width}-${theme}.png`) });
       await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });

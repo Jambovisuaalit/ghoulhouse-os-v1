@@ -377,7 +377,8 @@ export default async function CrmPage({
             {crmSections
               .filter(
                 ([id]) =>
-                  !["overview", "companies", "contacts"].includes(id) && (create || !["create", "import"].includes(id)),
+                  !["overview", "companies", "contacts"].includes(id) &&
+                  (create ? true : !["create", "import"].includes(id)),
               )
               .map(([id, label]) => (
                 <Link key={id} href={`/workspace/crm/${id}`} aria-current={section === id ? "page" : undefined}>

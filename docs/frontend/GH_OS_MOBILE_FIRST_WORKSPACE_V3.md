@@ -6,7 +6,7 @@ Scope: existing authenticated Next.js workspace, based on the actual mobile scre
 - Compact mobile header: one menu, brand, search, notifications, profile. Theme moved into profile menu. No overlapping page title.
 - Four permission-filtered bottom shortcuts: home, tasks, companies, pipeline. Full menu still gives every authorized route, as before. Desktop retains its sidebar and command palette, creation actions grouped in one toolbar control.
 - Page header/content hierarchy: one title, contextual primary action, compact CRM tabs; lower-priority views under More. CRM overview leads with work, then real sourced KPIs.
-- Registry reflows the same authorized table into readable cards on narrow screens. No duplicated record or query; same fields, source, paging, filters and details routes.
+- Registry presents the same authorized records as a native desktop table or a semantic mobile card list. No duplicated record or query; same fields, source, paging, filters and details routes.
 - Task overview shows counts, nonempty groups and task actions directly; missing data remains an error, not zero. Calendar-day buckets align with role home. Successful task completion returns to tasks instead of another screen. Existing same-origin, tenant, assignee, RLS and approval checks continue to apply.
 - Production diagnosis: 10 valid PostgreSQL UUID task IDs are not strict RFC UUID versions; the frontend's strict validation dropped the entire management task list. Use GUID validation for the task record ID only, retain strict tenant/user/prospect checks. Test fixture includes legacy-shaped ID and cross-user visibility checks. No change to existing IDs or rows.
 

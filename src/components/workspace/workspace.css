@@ -1043,7 +1043,8 @@
     /* Radix's centered dialog uses Tailwind translate utilities; a left sheet must reset both axes. */
     inset: 0 auto 0 0 !important;
     transform: none !important;
-    translate: 0 0 !important;
+    --gh-drawer-origin: 0px 0px;
+    translate: var(--gh-drawer-origin) !important;
     animation: none !important;
     max-width: 100%;
     width: min(360px, 100%);
@@ -1128,75 +1129,61 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+/* Keep native table semantics on desktop and a native list for mobile, sharing the same records. */
+.gh-registry-cards {
+  display: none;
+}
 @media (max-width: 767px) {
   .gh-registry-list {
-    overflow: visible;
-    border: 0;
-  }
-  .gh-workspace-content .gh-registry-list table,
-  .gh-registry-list tbody {
-    display: block;
-    background: transparent;
-  }
-  .gh-registry-list thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-  }
-  .gh-registry-list tr {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px 12px;
-    padding: 12px;
-    border: 1px solid var(--gh-border);
-    border-radius: 8px;
-    background: var(--gh-surface);
-    margin-bottom: 10px;
-  }
-  .gh-workspace-content .gh-registry-list td {
-    display: block;
-    padding: 0;
-    border: 0;
-    min-width: 0;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .gh-registry-list td:before {
-    content: attr(data-label);
-    color: var(--gh-muted);
-    font-size: 0.65rem;
-    display: block;
-    line-height: 1.4;
-  }
-  .gh-registry-list td:first-child {
-    grid-column: 1 / -1;
-    font-size: 0.95rem;
-    font-weight: 700;
-  }
-  .gh-registry-list td:first-child:before {
     display: none;
   }
-  .gh-registry-list td:first-child a {
+  .gh-registry-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .gh-registry-card {
+    padding: 12px;
+    background: var(--gh-surface);
+    border: 1px solid var(--gh-border);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  .gh-registry-card-title {
     display: inline-flex;
     min-height: 44px;
     align-items: center;
-    text-underline-offset: 3px;
+    font-weight: 700;
+    font-size: 0.95rem;
   }
-  .gh-registry-list td:nth-child(5) {
-    grid-row: 2;
-    grid-column: 1 / -1;
+  .gh-registry-card-status {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    font-size: 0.72rem;
+    color: var(--gh-muted);
   }
-  .gh-registry-list td:nth-child(5):before {
-    display: none;
+  .gh-registry-card dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    border-top: 1px solid var(--gh-border);
+    padding-top: 10px;
+  }
+  .gh-registry-card dt {
+    color: var(--gh-muted);
+    font-size: 0.65rem;
+  }
+  .gh-registry-card dd {
+    font-size: 0.8rem;
   }
   .gh-registry-filter label:first-child {
     flex-basis: 100%;
   }
 }
+
 .gh-workspace .gh-task-count[data-empty="true"] {
   background: transparent;
 }
