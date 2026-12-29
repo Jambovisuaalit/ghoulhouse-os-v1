@@ -770,6 +770,15 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                       metric_unit: "maksavaa asiakasta",
                       target_value: "3.00",
                     },
+                    {
+                      ...own,
+                      id: randomUUID(),
+                      ...target,
+                      assigned_to: null,
+                      metric_code: "new_monthly_billing_eur",
+                      metric_unit: "EUR/kk, ALV 0 %",
+                      target_value: "2250.00",
+                    },
                     { ...foreign, ...target, metric_code: "fixture_vieras_tavoite" },
                     {
                       ...own,
