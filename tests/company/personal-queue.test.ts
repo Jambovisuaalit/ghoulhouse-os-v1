@@ -58,6 +58,8 @@ test("personal verified queue uses actual SQL eligibility, user identity, priori
       if (req.method === "GET" && Array.isArray(result.data) && result.data.length) {
         if (fault === "foreign")
           return { ...result, data: [{ ...result.data[0], organization_id: req.orgB }, ...result.data.slice(1)] };
+        if (fault === "contact-only")
+          return { ...result, data: [{ ...result.data[0], icp_score: 60 }, ...result.data.slice(1)] };
         if (fault === "icp")
           return { ...result, data: [{ ...result.data[0], icp_score: 99 }, ...result.data.slice(1)] };
       }
@@ -189,11 +191,13 @@ test("personal verified queue uses actual SQL eligibility, user identity, priori
         a.userId,
       ]);
     });
-    await t.test("source errors, foreign rows or insufficient ICP cannot present a safe queue", async () => {
+    await t.test("source errors, foreign rows or invalid ICP values cannot present a safe queue", async () => {
       for (const mode of ["missing-count", "foreign", "icp"]) {
         fault = mode;
         await assert.rejects(loadPersonalQueue(client, a.orgA, a.userId, 0, now));
       }
+      fault = "contact-only";
+      assert.equal((await loadPersonalQueue(client, a.orgA, a.userId, 0, now)).rows[0].icp_score, 60);
       fault = "";
     });
     await t.test("missing, conflicting, foreign or invalid targets never become100/20 silently", async () => {
