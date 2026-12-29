@@ -71,7 +71,7 @@ const focusedGuides = [
   {
     title: "Myynnin tuki",
     icon: ClipboardList,
-    text: "Auta Villeä vastausten ja lähdeaineistojen tarkistuksessa. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
+    text: "Osallistu myyntiin sovitusti: tutkimus, vastaukset ja kartoituksiin valmistautuminen. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
     href: "#omat-tyotehtavat",
     label: "Katso myynnin tukitehtävät työlistalta",
   },
@@ -165,7 +165,9 @@ export function PersonalOverview({ data }: { data: RoleHomeData }) {
       <div className="space-y-2">
         <p className="gh-eyebrow">GhoulHouse OS / Oma työpöytä</p>
         <h1 className="text-3xl font-bold tracking-tight break-words">{name ? `Hei, ${name}!` : "Hei!"}</h1>
-        <p className="text-base">Tässä ovat viikon tehtäväsi.</p>
+        <p className="text-base">
+          Aloita omista tehtävistäsi. Hoida asiakkuuksia, suunnittele sisältöjä ja etene myynnin tuessa sovitusti.
+        </p>
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <div className="min-w-0 rounded-xl bg-muted p-3 sm:p-4">

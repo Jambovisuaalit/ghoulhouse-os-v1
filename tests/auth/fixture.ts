@@ -761,6 +761,15 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                       ...target,
                       metric_code: "fixture_organisaatiotavoite",
                     },
+                    {
+                      ...own,
+                      id: randomUUID(),
+                      ...target,
+                      assigned_to: null,
+                      metric_code: "paid_new_customers",
+                      metric_unit: "maksavaa asiakasta",
+                      target_value: "3.00",
+                    },
                     { ...foreign, ...target, metric_code: "fixture_vieras_tavoite" },
                     {
                       ...own,

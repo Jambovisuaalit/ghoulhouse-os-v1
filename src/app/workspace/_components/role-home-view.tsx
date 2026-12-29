@@ -5,6 +5,7 @@ import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.s
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
+import { OperationsWorkflow } from "./operations-workflow";
 import {
   ManagementHelp,
   ManagementStart,
@@ -270,6 +271,12 @@ function ShiftPanel({
       <h2 className="text-lg font-semibold">
         {team ? "Organisaation työvuorot" : "Omat työvuorot"} · {currentWeek ? "tämä viikko" : "seuraavat 7 päivää"}
       </h2>
+      {!team && (
+        <p className="text-muted-foreground text-sm">
+          OS:ään kirjatut työvuorot. Ajantasainen suunnittelu omassa Google-kalenterissa; ei henkilökohtaisten
+          kalenteritietojen synkronointia.
+        </p>
+      )}
       {shifts === null ? (
         <ReloadNotice>Työvuoroja ei voitu ladata.</ReloadNotice>
       ) : shifts.rows.length === 0 ? (
@@ -311,6 +318,7 @@ const targetLabels: Record<string, string> = {
   decision_maker_conversations: "Päättäjäkeskustelut",
   needs_assessments: "Tarvekartoitukset",
   new_customers: "Uudet asiakkaat",
+  paid_new_customers: "Uudet maksavat asiakkaat",
   new_monthly_billing_eur: "Uuden kuukausilaskutuksen tavoite",
   offers: "Tarjoukset",
   verified_company_queue: "Varmennettujen yritysten jono",
@@ -472,6 +480,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           Nykyinen organisaatio: {organization}
         </p>
         <PersonalOverview data={data} />
+        <OperationsWorkflow data={data} mode="operations" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
           <div className="space-y-4 min-w-0">
             <FocusTaskPanel work={work} userId={userId} />
@@ -496,6 +505,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
     );
   }
 
+  const leadWorkspace = role?.id === "management" && teamAllowed && data.salesAllowed;
   return (
     <div className="space-y-4">
       <p role="status" className="sr-only">
@@ -517,7 +527,9 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         </nav>
       )}
       {role?.id === "management" && <ManagementStart data={data} />}
-      {role?.id === "management" && (
+      {leadWorkspace && <OperationsWorkflow data={data} mode="lead" />}
+      {leadWorkspace && <FocusTaskPanel work={work} userId={userId} />}
+      {role?.id === "management" && !leadWorkspace && (
         <TaskPanel
           title="Omat työtehtävät"
           buckets={work}
@@ -573,14 +585,30 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
       {salesTasks && <TaskPanel title="Omat myyntitehtävät" buckets={salesTasks} userId={userId} sales />}
       <ShiftPanel shifts={shifts} userId={userId} />
       <TargetsPanel targets={targets} userId={userId} queueCount={data.queue?.count} />
-      {team && (
-        <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner id="tiimin-tilanne" />
+      {leadWorkspace ? (
+        <details id="tiimin-tilanne" className="ghds-panel min-w-0 space-y-3 scroll-mt-24">
+          <summary className="min-h-11 flex items-center cursor-pointer font-semibold">
+            Organisaation tehtävät, vuorot ja tavoitteet · avaa tarvittaessa
+          </summary>
+          {team && <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner />}
+          {teamSalesTasks && (
+            <TaskPanel title="Organisaation myyntitehtävät" buckets={teamSalesTasks} userId={userId} showOwner />
+          )}
+          <ShiftPanel shifts={teamShifts} userId={userId} team />
+          <TargetsPanel targets={teamTargets} userId={userId} team />
+        </details>
+      ) : (
+        <>
+          {team && (
+            <TaskPanel title="Organisaation työtehtävät" buckets={team} userId={userId} showOwner id="tiimin-tilanne" />
+          )}
+          {teamSalesTasks && (
+            <TaskPanel title="Organisaation myyntitehtävät" buckets={teamSalesTasks} userId={userId} showOwner />
+          )}
+          {teamAllowed && <ShiftPanel shifts={teamShifts} userId={userId} team />}
+          {teamAllowed && <TargetsPanel targets={teamTargets} userId={userId} team />}
+        </>
       )}
-      {teamSalesTasks && (
-        <TaskPanel title="Organisaation myyntitehtävät" buckets={teamSalesTasks} userId={userId} showOwner />
-      )}
-      {teamAllowed && <ShiftPanel shifts={teamShifts} userId={userId} team />}
-      {teamAllowed && <TargetsPanel targets={teamTargets} userId={userId} team />}
       {role?.id === "management" && !teamAllowed && (
         <p className="text-muted-foreground text-sm">
           Organisaation työvuorojen, tehtävien ja tavoitteiden koonti edellyttää johdon työskentelyoikeutta. Näytetään
