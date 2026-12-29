@@ -137,6 +137,10 @@ export default async function RevenuePage({
   const readiness = selected?.company_id
     ? await client.rpc("gh_crm_ready", { p_org: org, p_company: selected.company_id })
     : null;
+  const contactReviewability =
+    selected?.company_id && canReview
+      ? await client.rpc("gh_contact_reviewable", { p_org: org, p_company: selected.company_id })
+      : null;
   const [tasks, events] = selected
     ? await Promise.all([
         client
@@ -194,13 +198,15 @@ export default async function RevenuePage({
     ([key]) => verifications.find((item) => item.criterion === key)?.result === "confirmed",
   ).length;
   const eligible = readiness?.data === true;
-  const reviewable =
+  const qualificationReviewable =
     confirmed === 5 &&
     company?.status === "OK" &&
     company.icp_score === 100 &&
     company.customer_check === "clear" &&
     company.contact_check === "clear" &&
     company.marketing_check === "clear";
+  const contactReviewable = !contactReviewability?.error && contactReviewability?.data === true;
+  const reviewable = contactReviewable || qualificationReviewable;
   const availableCompanies = companies.data.filter((item) => !prospects.data.some((p) => p.company_id === item.id));
   return (
     <section className="space-y-6">
@@ -346,6 +352,20 @@ export default async function RevenuePage({
             </Form>
           )}
           <h3 className="font-semibold">Johdon hyväksyntä</h3>
+          <p>
+            Kontaktointikelpoisuus ja myyntikvalifiointi ovat eri portteja. Ensiyhteydenotto voi olla sallittu, vaikka
+            projektikoko ja päätöksentekijä ovat vielä vahvistamatta. Myyntimahdollisuus ja tarjoukset edellyttävät
+            edelleen kaikkien myyntikriteerien varmennusta.
+          </p>
+          <p>
+            Kontaktointihyväksynnän edellytykset:{" "}
+            {contactReviewability?.error
+              ? "Ei voitu tarkistaa"
+              : contactReviewable
+                ? "Täyttyvät, odottaa johdon päätöstä"
+                : "Eivät täyty tai ei tarkistusoikeutta"}
+            . Myyntikvalifioinnin portti: {eligible ? "Täyttyy" : "Ei täyty"}.
+          </p>
           {reviews.map((item) => (
             <p key={item.id}>
               {item.decision} — {item.reason} — {item.created_at}

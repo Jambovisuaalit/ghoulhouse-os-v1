@@ -22,7 +22,8 @@ export function PersonalQueue({
       </div>
       <p>
         Vain sinulle osoitetut, tietokannan ajantasaisen hyväksyntäportin läpäisseet yritykset. Tutkimus- ja estokohteet
-        eivät kuulu jonoon. Käyttäjää ei valita osoiterivin parametrilla.
+        eivät kuulu jonoon. Kontaktointihyväksyntä ei tarkoita myyntikvalifiointia. Käyttäjää ei valita osoiterivin
+        parametrilla.
       </p>
       <p className="text-muted-foreground text-sm">
         Järjestys: myöhässä olevat toimet, tämän päivän toimet, tulevat määräajat, kirjatut seuraavat toimet ja
