@@ -64,7 +64,7 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     false,
   );
 });
-test("full permissions expose six ordered menus and all 28 operational destinations, exactly once", () => {
+test("full permissions expose six ordered menus and all 29 operational destinations, exactly once", () => {
   const groups = permittedMenuGroups(PERMISSIONS);
   assert.deepEqual(
     groups.map((g) => g.title),
@@ -72,12 +72,14 @@ test("full permissions expose six ordered menus and all 28 operational destinati
   );
   assert.deepEqual(
     groups.map((g) => g.routes.length),
-    [4, 8, 5, 2, 2, 7],
+    [5, 8, 5, 2, 2, 7],
   );
   const paths = groups.flatMap((group) => group.routes.map((route) => route.href));
-  assert.equal(new Set(paths).size, 28);
+  assert.equal(new Set(paths).size, 29);
   assert.ok(permittedRoutes(["management.read"]).some((r) => r.href === "/workspace/content"));
   assert.ok(!permittedRoutes(["sales.read"]).some((r) => r.href === "/workspace/content"));
+  assert.ok(permittedRoutes(["management.read"]).some((r) => r.href === "/workspace/research"));
+  assert.ok(!permittedRoutes(["sales.read"]).some((r) => r.href === "/workspace/research"));
   assert.ok(
     paths.every(
       (path) =>

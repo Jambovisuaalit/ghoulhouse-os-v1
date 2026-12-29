@@ -33,8 +33,8 @@ const operationsLanes = [
   {
     title: "Myynnin tuki",
     text: "Varmenna lähteitä ja seuraa sovittuja vastauksia. Tee ensin yhdessä, sitten sovitusti itse.",
-    href: "#omat-tyotehtavat",
-    action: "Avaa tukitehtävät",
+    href: "/workspace/research",
+    action: "Avaa tutkimusjono",
   },
   {
     title: "Hallinto",

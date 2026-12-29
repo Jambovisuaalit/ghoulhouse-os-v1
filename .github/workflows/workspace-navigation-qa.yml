@@ -12,6 +12,8 @@ on:
       - "src/app/workspace/page.tsx"
       - "src/app/workspace/dashboard/**"
       - "src/app/workspace/_components/**"
+      - "src/app/workspace/research/**"
+      - "src/lib/research/**"
       - "src/lib/dashboard/role-home*.ts"
       - "tests/auth/role-home-http.spec.ts"
       - "tests/auth/navigation-http.spec.ts"

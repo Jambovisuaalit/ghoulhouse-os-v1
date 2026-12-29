@@ -72,8 +72,8 @@ const focusedGuides = [
     title: "Myynnin tuki",
     icon: ClipboardList,
     text: "Osallistu myyntiin sovitusti: tutkimus, vastaukset ja kartoituksiin valmistautuminen. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
-    href: "#omat-tyotehtavat",
-    label: "Katso myynnin tukitehtävät työlistalta",
+    href: "/workspace/research",
+    label: "Avaa oma tutkimusjono",
   },
 ] as const;
 
@@ -245,6 +245,9 @@ export function PersonalOverview({ data }: { data: RoleHomeData }) {
       <div className="gh-crm-actions">
         <Link href="/workspace/content" className="gh-primary-action">
           Sisältösuunnittelu
+        </Link>
+        <Link href="/workspace/research" className="gh-secondary-action">
+          Tutkimusjono
         </Link>
         <Link href="#tyoaikataulu" className="gh-secondary-action">
           Työaikataulu
