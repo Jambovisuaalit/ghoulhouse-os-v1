@@ -42,6 +42,8 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
   };
   const sales = await home();
   expect(sales).toContain("Myynnin työpöytä");
+  expect(sales).not.toContain("Työnjako ja yhteinen tavoite");
+  expect(sales).not.toContain("3 uutta maksavaa asiakasta");
   for (const expected of [
     "oma tänään",
     "oma erääntynyt",
@@ -116,6 +118,10 @@ test("role homes show scoped database rows, daily buckets, access denial and dat
   expect(manager).not.toContain("fixture_vanhentunut_tavoite");
   expect(manager).not.toContain("Fixture: vieras organisaatio");
   expect(manager).toContain("Roolikohtaiset työpöydät");
+  expect(manager).toContain("Rakenna, myy ja opasta");
+  expect(manager).toContain("Avaa Google-kalenteri");
+  expect(manager).toContain("3 uutta maksavaa asiakasta");
+  expect(manager).toContain("Tavoite, ei toteuma");
   expect(await home("/workspace/dashboard/accounts")).toContain("Asiakkuuksien työpöytä");
   expect(await home("/workspace/dashboard/sales")).toContain("Myynnin työpöytä");
 
@@ -255,6 +261,10 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect(initial).toContain("Hei, Testikäyttäjä!");
   expect(initial).toContain('data-workspace="personal-operations"');
   expect(initial).toContain("Apua päivittäiseen työhön");
+  expect(initial).toContain("Hoida asiakkuudet ja kasvata itsenäistä vastuuta");
+  expect(initial).toContain("3 uutta maksavaa asiakasta");
+  expect(initial).toContain('href="https://calendar.google.com/calendar/"');
+  expect(initial).not.toContain('href="/workspace/sales/kanban"');
   for (const category of ["Asiakaspalvelu", "Sisältösuunnittelu", "Hallinto", "Myynnin tuki", "Työaikataulu"]) {
     expect(initial).toContain(category);
   }
