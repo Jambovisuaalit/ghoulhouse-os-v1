@@ -12,6 +12,10 @@ on:
       - 'package.json'
       - 'supabase/migrations/**'
       - 'supabase/candidates/gh_contact_eligibility_v1.sql'
+      - 'supabase/candidates/gh_research_workspace_v1.sql'
+      - 'scripts/research-workspace-test.mjs'
+      - 'src/app/workspace/research/**'
+      - 'src/lib/research/**'
       - 'scripts/contact-eligibility-test.mjs'
       - 'supabase/tests/revenue/**'
       - 'supabase/tests/commercial/**'
@@ -88,6 +92,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run db:test
       - run: node scripts/contact-eligibility-test.mjs
+      - run: node scripts/research-workspace-test.mjs
       - run: npm run db:types:check
       - run: node scripts/content-workspace-db-test.mjs
       - run: npm run test:commercial

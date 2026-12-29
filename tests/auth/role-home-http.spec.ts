@@ -526,3 +526,59 @@ test("role homes show scoped content planning tabs, draft mutations and authoriz
   await page.goto("/workspace/content");
   await expect(page).toHaveURL(/403/);
 });
+
+test("role homes show scoped research assignments, handoff and direct route guards", async ({ page }, info) => {
+  await control({ reset: true });
+  await control({ permissions: ["management.read", "management.write"], roleHomeData: true, researchData: true });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  await page.goto("/login");
+  await page.getByLabel("Sähköposti", { exact: true }).fill(a.email);
+  await page.getByLabel("Salasana", { exact: true }).fill(a.password);
+  await page.getByRole("button", { name: "Kirjaudu sisään", exact: true }).click();
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(a.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio", exact: true }).click();
+  await page.goto("/workspace/research");
+  await expect(page.getByRole("heading", { name: "Oma tutkimusjono" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fixture: oma tutkimuskohde" })).toBeVisible();
+  await expect(page.getByText("Fixture: tiimin tutkimuskohde")).toHaveCount(0);
+  await expect(page.getByText("Tutkimus, ei kontaktointilupa")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.screenshot({ path: info.outputPath("research-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: info.outputPath("research-mobile.png"), fullPage: true });
+  await page.getByText("Kirjaa tutkimushavainto", { exact: true }).click();
+  await page.getByLabel("Julkinen lähdeosoite (HTTPS)").fill("https://example.invalid/research");
+  await page.getByLabel("Havainto: identiteetti, palvelu, alue ja henkilöstö").fill("Synthetic company evidence");
+  await page.getByLabel("Tutkimushavainnon tyyppi").selectOption("evidence");
+  await page.getByRole("button", { name: "Luovuta tarkistettavaksi" }).click();
+  await expect(page.getByText("Luovutettu tarkistettavaksi", { exact: true })).toBeVisible();
+  await expect(page.getByText("Synthetic company evidence")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Luovuta tarkistettavaksi" })).toHaveCount(0);
+  const post = (form: Record<string, string>, originOverride = origin) =>
+    page.request.post("/workspace/research/save", { headers: { Origin: originOverride }, form, maxRedirects: 0 });
+  const data = {
+    id: a.researchId,
+    revision: "1",
+    source_url: "https://example.invalid/research",
+    finding: "Replay",
+    contact_hint: "",
+    assessment: "evidence",
+    action: "submit",
+  };
+  expect((await post(data, "https://example.invalid")).status()).toBe(403);
+  expect((await post(data)).status()).toBe(409);
+  expect((await post({ ...data, id: a.otherResearchId })).status()).toBe(409);
+  await control({ researchForeignData: true });
+  await page.goto("/workspace/research");
+  await expect(page.getByText("Tutkimusjonoa ei voitu varmentaa.", { exact: false })).toBeVisible();
+  await expect(page.getByText("Fixture: vieras tutkimuskohde")).toHaveCount(0);
+  await control({ researchForeignData: false, permissions: ["sales.read"] });
+  await page.goto("/workspace/research");
+  await expect(page).toHaveURL(/\/403/);
+  expect((await post(data)).status()).toBe(403);
+  await control({ permissions: ["management.read", "management.write", "sales.read"] });
+  await page.goto("/workspace/research");
+  await expect(page.getByRole("heading", { name: "CRM-tutkimus ja luovutukset" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fixture: tiimin tutkimuskohde" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Luovuta tarkistettavaksi" })).toHaveCount(0);
+});

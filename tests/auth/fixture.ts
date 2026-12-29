@@ -34,6 +34,12 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let dataUnavailable = false;
   let roleHomeData = false;
   let contentData = false;
+  let researchData = false;
+  let researchForeignData = false;
+  const researchId = randomUUID();
+  const otherResearchId = randomUUID();
+  const otherResearchOwner = randomUUID();
+  let researchDraft: Record<string, unknown> = {};
   const contentCompany = randomUUID();
   const contentRecords = new Map<string, Record<string, unknown>>();
   const personalWork = new Map<string, Record<string, unknown>>();
@@ -138,6 +144,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         foreignOrg,
         userId,
         contentCompany,
+        researchId,
+        otherResearchId,
         displayName,
         consumed,
         passwordLogins,
@@ -160,6 +168,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.dataUnavailable === "boolean") dataUnavailable = body.dataUnavailable;
       if (typeof body.roleHomeData === "boolean") roleHomeData = body.roleHomeData;
       if (typeof body.contentData === "boolean") contentData = body.contentData;
+      if (typeof body.researchData === "boolean") researchData = body.researchData;
+      if (typeof body.researchForeignData === "boolean") researchForeignData = body.researchForeignData;
       if (typeof body.roleHomeForeignData === "boolean") roleHomeForeignData = body.roleHomeForeignData;
       if (typeof body.roleHomeUnavailable === "boolean") roleHomeUnavailable = body.roleHomeUnavailable;
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
@@ -185,6 +195,9 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         dataUnavailable = false;
         roleHomeData = false;
         contentData = false;
+        researchData = false;
+        researchForeignData = false;
+        researchDraft = {};
         contentRecords.clear();
         personalWork.clear();
         roleHomeForeignData = false;
@@ -585,6 +598,96 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
           send(200, [updated]);
           return;
         }
+      }
+      if (researchData && (table === "crm_research_workspace" || table === "crm_research_assignments")) {
+        const base = {
+          id: researchId,
+          organization_id: orgA,
+          company_id: contentCompany,
+          assigned_to: userId,
+          work_task_id: contentCompany,
+          batch_no: 1,
+          position: 1,
+          company_name: "Fixture: oma tutkimuskohde",
+          business_id: "1234567-1",
+          website_domain: "example.invalid",
+          municipality: "Espoo",
+          industry: "remodeling",
+          employees: 4,
+          crm_status: "EPÄSELVÄ",
+          task_title: "Fixture: tutkimustehtävä",
+          task_due_at: null,
+          source_url: "",
+          finding: "",
+          contact_hint: "",
+          assessment: "pending",
+          state: "open",
+          revision: 1,
+          updated_at: "2026-01-01T10:00:00Z",
+          submitted_at: null,
+        };
+        const own = { ...base, ...researchDraft };
+        if (!permissions.includes("management.read") || url.searchParams.get("organization_id") !== `eq.${orgA}`) {
+          send(403, {});
+          return;
+        }
+        if (table === "crm_research_workspace" && request.method === "GET") {
+          const manager = permissions.includes("management.write") && permissions.includes("sales.read");
+          if (!manager && url.searchParams.get("assigned_to") !== `eq.${userId}`) {
+            send(403, {});
+            return;
+          }
+          const rows = [
+            researchForeignData
+              ? { ...own, organization_id: orgB, company_name: "Fixture: vieras tutkimuskohde" }
+              : own,
+            ...(manager
+              ? [
+                  {
+                    ...base,
+                    id: otherResearchId,
+                    assigned_to: otherResearchOwner,
+                    company_name: "Fixture: tiimin tutkimuskohde",
+                    position: 2,
+                  },
+                ]
+              : []),
+          ];
+          response.setHeader("content-range", `0-${rows.length - 1}/${rows.length}`);
+          send(200, rows);
+          return;
+        }
+        if (table === "crm_research_assignments" && request.method === "PATCH") {
+          if (!permissions.includes("management.write")) {
+            send(403, {});
+            return;
+          }
+          if (
+            url.searchParams.get("id") !== `eq.${researchId}` ||
+            url.searchParams.get("assigned_to") !== `eq.${userId}` ||
+            url.searchParams.get("revision") !== `eq.${own.revision}` ||
+            own.state !== "open" ||
+            url.searchParams.get("state") !== "eq.open"
+          ) {
+            send(200, []);
+            return;
+          }
+          if (
+            Object.keys(body).some((k) => !["source_url", "finding", "contact_hint", "assessment", "state"].includes(k))
+          ) {
+            send(400, {});
+            return;
+          }
+          researchDraft = {
+            ...body,
+            revision: Number(own.revision) + 1,
+            submitted_at: body.state === "submitted" ? "2026-01-01T10:01:00Z" : null,
+          };
+          send(200, [{ ...own, ...researchDraft }]);
+          return;
+        }
+        send(403, {});
+        return;
       }
       const homeTables = [
         "work_tasks",
