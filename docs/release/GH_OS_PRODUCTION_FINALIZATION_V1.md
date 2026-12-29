@@ -75,3 +75,34 @@ Navigaatio-/mobiiliregressiot kattavat näiden olemassa olevat reitit 6 näyttö
 Tarkat lopulliset paikallis- ja GitHub-tulokset sekä testattu SHA kirjataan PR:ään vasta valmistuneista ajoista. Vanhoja 41cfb1d:n vihreitä tuloksia ei siirretä tämän julkaisuhaaran hyväksynnäksi. SQL-testit tämän tehtävän aikana ovat vain eristettyä PostgreSQL:tä; tuotannon suoritustulosta ei ole.
 
 Julkaisuportit voi toistaa nykyisillä työkaluilla komennolla `npm run test:release`. Se ajaa ensin tarkistukset ja yksikkö-/SQL-testit, sitten kolme production-buildin tekevää selainajuria peräkkäin ilman porttiristiriitaa. Tämä npm-script ei kutsu etä-Supabasea tai julkaise Verceliin eikä väitä live-hyväksyntää. Hosted-työnkulun package.json-polkuraja käynnistää nykyiset CI-portit, mutta uusi kaupallinen testi ja koko auth/UI-sarja ovat erikseen paikallisesti ajetut, ellei CI-loki osoita muuta.
+
+
+---
+
+## Live gate refresh — 2026-12-29 11:10 EET
+
+This section supersedes earlier environment-availability statements in this document where the live read-only evidence below is newer. It is an evidence update only, not a GO decision or production authorization.
+
+### Canonical GitHub and Vercel state
+
+- Canonical repository: `Jambovisuaalit/ghoulhouse-os-v1`; branch `main`.
+- Main commit at inspection: `89c0e4f11e3bb331250d7e6242bf8a341ad04da6` (signed/verified).
+- Production Vercel deployment: `dpl_FB5pagH7mBGbCH9WkY6DXj4C7RCa`, READY, exact same main SHA; project `prj_f86feo3wOFg6YrqEsyZLExs0reXq`; domains include `ghoulhouse.app` and `www.ghoulhouse.app`.
+- PR #21–#25 remain OPEN and DRAFT. Dependency chain remains #21 → #22 → #23 → #24 → #25, but it is not a current-main release chain: #21 is based on `release/production-implementation-v1` at `0e30cb4b92f9c69b015c9e86e6ef448aafbc7a1d`, while current main is `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`. PR #25 head is `fa43000c6fa666d498499090ffbf1543a90eb90d`; do not rely on older reported head `a713cfb`.
+- PR #24 Preview `dpl_EnCT3BMPaQxo9X8nFHApvhUQ83qE` is READY and belongs to the same Vercel project, with exact source SHA `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74`. It is not current main and does not establish an authenticated employee E2E session.
+- The current open-PR inventory contains 40 open PRs, including later CRM, UI, security and research work. The five-PR release chain must not be treated as the complete current integration backlog.
+
+### Current Supabase read-only metadata
+
+- Target `twrpjexrsicaifnleewa` (`ghoulhouse-os-v1-eu`) is `ACTIVE_HEALTHY`, PostgreSQL 17.12.
+- Live catalog query: 55 public tables; RLS enabled on all 55.
+- Policy metadata: 176 public policies across 52 tables, including 42 restrictive policies. Three RLS-enabled tables have no policies and therefore remain inaccessible under normal RLS evaluation: `customer_portal_sync_runs`, `growth_pilot_payments`, and `growth_pilot_stripe_events`. This is a metadata observation, not proof of every role's effective access.
+- Current live migration ledger contains 33 entries. The repository's `supabase/migration-manifest.json` lists 16 SQL files; only five migration version IDs match exactly. Several similarly named migrations have different ledger/file version IDs, and live ledger entries are not represented by current migration files. This is a material source/ledger reconciliation blocker.
+- Current CRM counts exceed the 26.12 baseline (for example `crm_companies` 305 and `crm_intake_records` 5,241). Preserve all live records; the historical 49/166 counts are not current counts.
+- No production SQL writes, migrations, ledger repairs, test fixtures or business-data changes were performed.
+
+### Gate decision and required next action
+
+**NO-GO remains.** Do not merge PR #21–#25, do not apply migrations, and do not deploy a release candidate from the stale chain. First reconcile the release candidate against current `main` and the complete live migration ledger using reviewed source evidence. Do not infer missing SQL or recreate migration versions from names. Keep the three no-policy tables fail-closed until their intended access contract is explicitly reviewed.
+
+Google Drive access was not available among the connected tools in this run; material-library file permissions, versions and Drive/Canva links were not verified. A live authenticated user session was not exercised. Production deployment remains subject to Jami's separate approval.
