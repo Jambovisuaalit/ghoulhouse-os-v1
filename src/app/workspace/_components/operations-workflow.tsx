@@ -91,7 +91,7 @@ export function OperationsWorkflow({ data, mode }: { data: RoleHomeData; mode: "
         goalRows?.map((row) => (
           <div className="bg-muted/40 space-y-1 rounded-lg border p-3" key={row.id}>
             <p className="text-muted-foreground text-xs font-medium">Yhteinen liiketoimintatavoite</p>
-            <p className="text-lg font-semibold">{number.format(row.target_value)} uutta maksavaa asiakasta</p>
+            <p className="text-lg font-semibold">{`${number.format(row.target_value)} uutta maksavaa asiakasta`}</p>
             <p className="text-sm">
               {formatDate(row.period_start)} – {formatDate(row.period_end)}. Tavoite, ei toteuma. Maksu varmennetaan
               erikseen.
