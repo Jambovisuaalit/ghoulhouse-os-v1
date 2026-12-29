@@ -262,3 +262,30 @@ This update supersedes earlier release-branch ahead/behind counts and PR invento
 **NO-GO.** The current open PR inventory is larger than the historical release chain; branch-protection state cannot be re-read through the connected integration; migration provenance remains incomplete (18 live-only ledger entries and 11 version/name mismatches from the prior read-only audit). PR #6 explains only two early timestamp renames and does not resolve the later discrepancies. No SQL writes, migrations, ledger repairs, Auth changes, main merge, production deployment, or public Drive sharing were performed.
 
 Next safe action remains source recovery and exact provenance mapping from historical commits/PR patches, while retaining the existing production ledger unchanged. Do not merge #6, #23, #24, or #68 as a shortcut.
+
+
+## Live gate refresh — 2026-12-29 20:16 EET
+
+Read-only refresh against the canonical project and current release branch. No production writes, migration operations, Auth changes, merges, or promotions.
+
+### Current source and release candidate
+- `main` remains `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`; the latest production deployment remains READY on that exact SHA: `dpl_FB5pagH7mBGbCH9WkY6DXj4C7RCa`.
+- `release/gh-os-final-gate-evidence-20261229` is 5 commits ahead / 0 behind main. The compare reports only `docs/release/GH_OS_PRODUCTION_FINALIZATION_V1.md` changed.
+- PR #68 remains OPEN / DRAFT / mergeable, base main, head `085c81cdece855e032b49f38eee70259e4f50654`, one changed file. Exact-commit Vercel Preview is READY: deployment `dpl_Baz3GsGUsMgif5pAV3db5JWonMNQ`, URL https://ghoulhouse-os-v1-3f63muxz7-ghoulhouse.vercel.app. Combined GitHub status reports Vercel success only; both pull_request and push workflow-run lookups returned no runs for this SHA.
+- PR #23 and #24 remain OPEN / DRAFT, but current GitHub compare confirms each head is already an ancestor of main: #23 0 ahead / 92 behind; #24 0 ahead / 90 behind. Neither is a merge candidate.
+- Current open-PR search returned 41 entries. This exceeds the earlier 40-item inventory and confirms the historical #21–#25 chain is not a complete integration backlog.
+- The connected GitHub integration previously returned 403 for branch-protection/ruleset inspection. That control remains UNVERIFIED; do not infer protection or relax it.
+
+### Canonical Supabase read-only refresh
+- Project `twrpjexrsicaifnleewa` / `ghoulhouse-os-v1-eu`: ACTIVE_HEALTHY, PostgreSQL 17.12.0.012, eu-central-1.
+- Direct SELECT against the canonical catalog and migration ledger confirms: 34 ledger rows; 55 public base tables; 55/55 RLS enabled; 176 public policies; 68 functions across public + gh_private; 12 public views.
+- Three RLS-enabled public tables have no policy rows and do not FORCE RLS: `customer_portal_sync_runs`, `growth_pilot_payments`, `growth_pilot_stripe_events`. Keep fail-closed; do not add policies without a reviewed access contract.
+- CRM row counts remain `crm_companies` 305, `prospects` 1,128, `crm_intake_records` 5,241. Preserve all records.
+- The current catalog privilege probe found **24 SECURITY DEFINER functions with an explicit authenticated EXECUTE ACL**: 14 in `gh_private`, 10 in `public`. This is a broader direct ACL inventory than the previously reported 10 security-advisor findings; these counts describe different probes and must not be conflated. It does not by itself prove PostgREST exposure or exploitability. Function-by-function authorization and schema exposure review remains required.
+- The direct SQL ledger read reconfirms all 34 versions/names from the preceding inventory. The 5 exact source matches, 11 same-name/version mismatches, and 18 live-only entries remain unresolved. No migration was replayed, renamed, deleted, or repaired.
+
+### External materials
+- No Google Drive connector action was available in this run. The Library search surfaced a material-register spreadsheet, not the requested Canonical Master Pack RC2 or a Drive ACL inventory. No Drive/Canva permissions, sharing links, or versions were changed or certified.
+
+### Decision
+**NO-GO.** This evidence refresh does not resolve source provenance, branch-protection enforcement, function authorization, or authenticated live-user E2E. PR #68 stays Draft; no main merge or production promotion. Continue stage 1 with exact historical migration-source recovery and release-control verification.
