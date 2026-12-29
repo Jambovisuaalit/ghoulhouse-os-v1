@@ -159,3 +159,70 @@ This is a read-only release-gate refresh plus documentation evidence. No applica
 
 ### Gate
 **NO-GO.** Preview readiness for the documentation-only commit does not complete release consolidation or authorize a production release. No main merge, production deployment, database write, migration, user login, customer contact, or public file sharing was performed.
+
+
+## Verification refresh — 2026-12-29 15:10 EET
+
+This refresh supersedes the earlier statement that the canonical Supabase connector was unavailable. The connector is now available for read-only inspection. No production writes, migrations, Auth changes, deployments or user-data mutations were performed.
+
+### GitHub / Vercel release state
+
+- `main` remains `89c0e4f11e3bb331250d7e6242bf8a341ad04da6` and is the current Vercel production source. Production deployment `dpl_FB5pagH7mBGbCH9WkY6DXj4C7RCa` is READY.
+- PR #23 (`b4745611d344ebbac99acc396f32a2e3ae157ac8`) and PR #24 (`41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74`) remain OPEN/DRAFT. Compare against current main: #23 is 0 ahead / 92 behind; #24 is 0 ahead / 90 behind. Both heads are ancestors of main; they are not a merge sequence to replay.
+- PR #24's exact commit still has a READY Preview: `dpl_EnCT3BMPaQxo9X8nFHApvhUQ83qE`, URL https://ghoulhouse-os-v1-e6xla42iq-ghoulhouse.vercel.app. This proves deployment availability only; no authenticated user session was tested.
+- GitHub branch metadata reports `main` **unprotected** and the evidence branch `release/gh-os-final-gate-evidence-20261229` **unprotected**. Required status checks are not enforced. This is a release-control blocker; no repository settings were changed.
+- The evidence branch commit `fcf1d7bf393c22cf9aac84a6bed76485c807484d` is 3 commits ahead / 0 behind main and changes only this release document. Its exact Vercel Preview is READY at https://ghoulhouse-os-v1-5zbkcn02o-ghoulhouse.vercel.app. The push-event workflow lookup returned no runs; do not infer CI pass from Preview READY.
+
+### Canonical Supabase read-only evidence
+
+Project `twrpjexrsicaifnleewa` (`ghoulhouse-os-v1-eu`) is `ACTIVE_HEALTHY`, region `eu-central-1`, PostgreSQL 17.12.0.012.
+
+- Live migration ledger: **34 rows**.
+- Public tables: **55**; RLS enabled: **55/55**; public policies: **176**; public + gh_private functions: **68**; public views: **12**.
+- Three public tables have RLS enabled but no `pg_policies` rows: `customer_portal_sync_runs`, `growth_pilot_payments`, `growth_pilot_stripe_events`. Their intended service-only access and grants still require review; RLS enabled alone is not proof of correct access.
+- Current CRM counts: `crm_companies` 305, `prospects` 1,128, `crm_intake_records` 5,241. Preserve these rows.
+- Commercial state: `commercial_catalog_versions` 2, `commercial_offers` 0, `commercial_contract_drafts` 0. These are counts only, not a workflow acceptance test.
+- Supabase security advisor reports leaked-password protection disabled and 10 `SECURITY DEFINER` functions executable by `authenticated`. These are warning findings requiring function-by-function authorization review, not an automatic assertion that each function is exploitable. The critical-severity security query returned no findings.
+
+### Migration source integrity and live-ledger reconciliation
+
+- Current main contains 16 SQL files in `supabase/migrations/` and manifest `supabase/migration-manifest.json` (blob SHA `90b5b1e32454ee129876e7bc5ae95e032d72f38f`).
+- Independently computed SHA-256 for all 16 fetched SQL file contents matches the manifest: **16/16 exact**. The SHA implementation was checked against the standard SHA-256 `abc` test vector. This validates current source-to-manifest integrity only; it does not prove what SQL ran in production.
+- Against the live 34-row ledger: **5 exact version+name matches**, **11 same-name/different-version matches**, and **18 live ledger entries without a matching SQL file in current main**. Do not replay, rename, delete, or repair ledger entries by guesswork.
+- The 11 same-name/different-version pairs are:
+  - `20261226125518 revenue_engine_database_v1` → repo file `20261226041224_revenue_engine_database_v1.sql`
+  - `20261226125628 company_master_crm_v1` → `20261226083000_company_master_crm_v1.sql`
+  - `20261226125705 commercial_engine_v1` → `20261226111500_commercial_engine_v1.sql`
+  - `20261226192451 gh_master_data_database_enforcement_v1` → `20261226191113_gh_master_data_database_enforcement_v1.sql`
+  - `20261228071911 gh_os_company_registry_owner_labels_v1` → `20261228065141_gh_os_company_registry_owner_labels_v1.sql`
+  - `20261228071938 gh_os_verified_queue_assignment_v1` → `20261228071229_gh_os_verified_queue_assignment_v1.sql`
+  - `20261228073047 gh_os_contact_followup_tasks_v1` → `20261228072123_gh_os_contact_followup_tasks_v1.sql`
+  - `20261228073054 gh_os_active_catalog_read_v1` → `20261228072347_gh_os_active_catalog_read_v1.sql`
+  - `20261228073850 gh_os_contract_lifecycle_v1` → `20261228073452_gh_os_contract_lifecycle_v1.sql`
+  - `20261228080324 gh_os_active_accounts_v1` → `20261228074500_gh_os_active_accounts_v1.sql`
+  - `20261228081027 gh_os_finance_reconciliation_v1` → `20261228080200_gh_os_finance_reconciliation_v1.sql`
+- The 18 ledger entries without a corresponding migration file on current main are:
+  - `20261227035618 growth_pilot_payment_persistence_v1`
+  - `20261227040338 growth_pilot_atomic_checkout_v1`
+  - `20261228072136 gh_os_call_idempotency_v1`
+  - `20261228092607 customer_portal_access_v1`
+  - `20261228092814 customer_portal_onboarding_v1`
+  - `20261228093425 customer_portal_service_entitlements_v1`
+  - `20261228093943 customer_portal_onboarding_skipped_at`
+  - `20261228094020 customer_portal_onboarding_terminal_state_constraint`
+  - `20261228094340 customer_portal_onboarding_skipped_at_grants`
+  - `20261228094438 customer_portal_onboarding_skipped_timestamp`
+  - `20261228094630 customer_portal_onboarding_terminal_state_lock`
+  - `20261228095346 customer_portal_project_schema_v1`
+  - `20261228095726 customer_portal_parent_visibility_v1`
+  - `20261228175326 gh_os_verified_intake_rpc_scope_guard_v1`
+  - `20261228203934 gh_os_content_schema_reconciliation_v1`
+  - `20261228233437 gh_operational_accounts_v1`
+  - `20261229024009 gh_contact_eligibility_v1`
+  - `20261229034142 gh_research_workspace_v1`
+
+### Gate decision
+
+**NO-GO.** PR #23/#24 code is already in main history, but the branch protection gate is absent, live migration provenance remains incomplete, the three no-policy tables and ten callable SECURITY DEFINER functions need authorization review, and authenticated live E2E is not proven. The 16 current migration sources are internally consistent with their manifest; the 34-row live ledger is not yet fully reconciled to source history.
+
+Next safe work remains within release consolidation: recover exact historical SQL provenance for the 18 unmatched live entries and explain the 11 version differences using Git history/PR artifacts; review branch protection requirements. No DB changes, Auth changes, main merge, production deployment, or public Drive sharing.
