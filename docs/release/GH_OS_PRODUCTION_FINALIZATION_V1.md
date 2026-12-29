@@ -133,3 +133,29 @@ Google Drive access was not available among the connected tools in this run; mat
 ### Gate decision
 
 **NO-GO remains.** The old #23/#24 merge chain is obsolete because both heads are already contained in current main. The release-evidence branch is documentation-only and does not authorize deployment. Continue with the first unresolved technical gate: refresh read-only Supabase ledger/schema evidence, reconcile every live migration to exact source/hash/history, then validate Auth and role-scoped CRM/commercial behavior using an authorized test identity without production data mutation. No production deployment, merge, database write, migration, customer contact, or public file sharing was performed by this run.
+
+
+## Verification refresh — 2026-12-29 13:15 EET
+
+This is a read-only release-gate refresh plus documentation evidence. No application source, migration, production setting, or production data was changed.
+
+### Current GitHub state
+- Canonical `main` remains `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`; PR #67 is merged at that main commit.
+- PR #23 is still OPEN/DRAFT, head `b4745611d344ebbac99acc396f32a2e3ae157ac8`, base `feat/commercial-persistence-v1`.
+- PR #24 is still OPEN/DRAFT, head `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74`, base `fix/auth-password-reauthentication-v1`.
+- Neither PR was merged or changed. Their existing dependency bases are not a current-main integration instruction.
+- Evidence branch `release/gh-os-final-gate-evidence-20261229` is 2 commits ahead and 0 behind main. The compare reports only this release document changed (+58 lines in the comparison result). Keep it isolated for review.
+
+### Exact Preview verification
+- Vercel project `ghoulhouse-os-v1`, project ID `prj_f86feo3wOFg6YrqEsyZLExs0reXq`, is the linked project for the canonical repository.
+- The evidence branch commit `29e5682ffb474773529e334dbcd4347f3f154b79` now has a READY Preview: deployment `dpl_ttWGoNDrshxV8ejdCwkJoGcfu6bk`, URL https://ghoulhouse-os-v1-ci606hld3-ghoulhouse.vercel.app.
+- GitHub combined commit status for that exact SHA reports one successful Vercel status. No separate GitHub Actions application test result was returned by this status lookup. READY is build/deployment evidence only, not authenticated E2E or application acceptance.
+- Production remains READY on main SHA `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`, deployment `dpl_FB5pagH7mBGbCH9WkY6DXj4C7RCa`. No production promotion or alias change occurred.
+
+### Remaining first technical blocker
+- Supabase skill discovery returned no available skills in this run; therefore no Supabase connector operation was attempted. Last independently observed migration count remains 34, not freshly verified in this run. The previously observed source/ledger mismatches remain unresolved.
+- No Google Drive connector tools were exposed. Material-library ACLs, version history, and Drive/Canva links were not checked.
+- The next gate remains read-only canonical Supabase ledger/schema/source reconciliation, followed by authorized Auth/CRM/commercial acceptance. Do not replay migrations, edit the ledger, or use production fixtures.
+
+### Gate
+**NO-GO.** Preview readiness for the documentation-only commit does not complete release consolidation or authorize a production release. No main merge, production deployment, database write, migration, user login, customer contact, or public file sharing was performed.
