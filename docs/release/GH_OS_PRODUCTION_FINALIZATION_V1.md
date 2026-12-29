@@ -226,3 +226,39 @@ Project `twrpjexrsicaifnleewa` (`ghoulhouse-os-v1-eu`) is `ACTIVE_HEALTHY`, regi
 **NO-GO.** PR #23/#24 code is already in main history, but the branch protection gate is absent, live migration provenance remains incomplete, the three no-policy tables and ten callable SECURITY DEFINER functions need authorization review, and authenticated live E2E is not proven. The 16 current migration sources are internally consistent with their manifest; the 34-row live ledger is not yet fully reconciled to source history.
 
 Next safe work remains within release consolidation: recover exact historical SQL provenance for the 18 unmatched live entries and explain the 11 version differences using Git history/PR artifacts; review branch protection requirements. No DB changes, Auth changes, main merge, production deployment, or public Drive sharing.
+
+
+---
+
+## Live gate refresh — 2026-12-29 17:10 EET
+
+This update supersedes earlier release-branch ahead/behind counts and PR inventory statements where newer GitHub/Vercel evidence below differs. Evidence-only update; no release authorization.
+
+### GitHub state
+
+- Canonical repo: `Jambovisuaalit/ghoulhouse-os-v1`; default branch `main`.
+- Main remains `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`.
+- Release evidence branch `release/gh-os-final-gate-evidence-20261229` is **4 commits ahead / 0 behind** main, changing only this release document. Earlier text saying 3 ahead is superseded.
+- PR #68 remains OPEN / DRAFT, mergeable, base main, head `f4bbe098fcf91fcf980ddd81c8592c43b72dd7a0`, one changed file. No merge performed.
+- PR #23 head `b4745611d344ebbac99acc396f32a2e3ae157ac8` is 0 ahead / 92 behind main; PR #24 head `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74` is 0 ahead / 90 behind main. Both are OPEN / DRAFT but have no commits to replay into main. Their PR base branches describe historical stacking, not a current merge order.
+- Current open-PR search returned **40** items. The old five-PR dependency chain is not the complete active integration backlog; release consolidation must inventory and prioritize the current open work rather than treating #21–#25 as the whole queue.
+- Branch-protection endpoint returned HTTP 403 (integration lacks access). Therefore this run cannot independently confirm current protection rules. Earlier evidence recorded both main and the release branch as unprotected; that finding remains unresolved, not cleared. No repository settings were changed.
+
+### Historical migration provenance lead
+
+- PR #6, `GH_OS_MIGRATION_HISTORY_SYNC_COMPLETION_V1`, remains OPEN / DRAFT, head `7224054811d2d8df48f8d204d2b3d076006e6049`, based on historical `feat/database-foundation-v1`.
+- Its patch documents two byte-preserving filename renames: RBAC foundation (repository timestamp `20261225225813` to applied timestamp `20261226021432`) and database foundation (`20261226004501` to `20261226021439`). It does not contain the 18 later live-ledger SQL sources. PR #6 is a provenance lead only; do not merge it or apply its migrations.
+
+### Exact deployment evidence for current evidence commit
+
+- Vercel project `ghoulhouse-os-v1`, linked repo `Jambovisuaalit/ghoulhouse-os-v1`.
+- Latest evidence deployment: `dpl_9anFdrq56atRCuJT9tVkPduhR37d`, READY, source branch `release/gh-os-final-gate-evidence-20261229`, exact SHA `f4bbe098fcf91fcf980ddd81c8592c43b72dd7a0`.
+- SSO protection is enabled for all non-custom-domain deployments (`all_except_custom_domains`).
+- Combined GitHub commit status contains Vercel success only; push-event GitHub Actions lookup returned no runs. Preview READY is not application test approval.
+- Production remains READY at main SHA `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`; no production promotion occurred.
+
+### Gate decision
+
+**NO-GO.** The current open PR inventory is larger than the historical release chain; branch-protection state cannot be re-read through the connected integration; migration provenance remains incomplete (18 live-only ledger entries and 11 version/name mismatches from the prior read-only audit). PR #6 explains only two early timestamp renames and does not resolve the later discrepancies. No SQL writes, migrations, ledger repairs, Auth changes, main merge, production deployment, or public Drive sharing were performed.
+
+Next safe action remains source recovery and exact provenance mapping from historical commits/PR patches, while retaining the existing production ledger unchanged. Do not merge #6, #23, #24, or #68 as a shortcut.
