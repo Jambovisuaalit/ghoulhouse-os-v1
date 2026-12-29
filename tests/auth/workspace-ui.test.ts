@@ -12,6 +12,8 @@ import {
   routeTitle,
   salesNavigation,
 } from "../../src/lib/workspace/navigation";
+import { parseResearchBatch, uniqueResearchBatches } from "../../src/lib/workspace/research";
+import { loadResearchBatches } from "../../src/lib/workspace/research-data";
 import { ownTasks, searchSales, taskId } from "../../src/lib/workspace/sales-data";
 import { startAuthFixture } from "./fixture";
 import assert from "node:assert/strict";
@@ -64,7 +66,7 @@ test("sales navigation exposes existing work routes but not HR or finance", () =
     false,
   );
 });
-test("full permissions expose six ordered menus and all 28 operational destinations, exactly once", () => {
+test("full permissions expose six ordered menus and all 29 operational destinations, exactly once", () => {
   const groups = permittedMenuGroups(PERMISSIONS);
   assert.deepEqual(
     groups.map((g) => g.title),
@@ -72,10 +74,10 @@ test("full permissions expose six ordered menus and all 28 operational destinati
   );
   assert.deepEqual(
     groups.map((g) => g.routes.length),
-    [4, 8, 5, 2, 2, 7],
+    [5, 8, 5, 2, 2, 7],
   );
   const paths = groups.flatMap((group) => group.routes.map((route) => route.href));
-  assert.equal(new Set(paths).size, 28);
+  assert.equal(new Set(paths).size, 29);
   assert.ok(permittedRoutes(["management.read"]).some((r) => r.href === "/workspace/content"));
   assert.ok(!permittedRoutes(["sales.read"]).some((r) => r.href === "/workspace/content"));
   assert.ok(
@@ -222,4 +224,34 @@ test("legacy PostgreSQL task IDs remain valid without accepting malformed input"
   const legacy = "00000000-0000-0000-0000-000000000123";
   assert.equal(taskId.parse(legacy), legacy);
   assert.equal(taskId.safeParse("not-a-task-id").success, false);
+});
+
+test("research is read-only and available to management rather than sales-only accounts", async () => {
+  assert.ok(permittedRoutes(["management.read"]).some((r) => r.href === "/workspace/research"));
+  assert.ok(!permittedRoutes(["sales.read"]).some((r) => r.href === "/workspace/research"));
+  const { sdk, account } = await client();
+  calls.length = 0;
+  await assert.rejects(loadResearchBatches(sdk, account.orgA));
+  assert.equal(calls.length, 0);
+  await fetch(fixture.url + "/_control", { method: "POST", body: JSON.stringify({ permissions: ["management.read"] }) });
+  assert.deepEqual(await loadResearchBatches(sdk, account.orgA), []);
+  assert.equal(calls.length, 1);
+  assert.ok(calls[0].pathname.endsWith("/work_tasks"));
+  assert.equal(calls[0].searchParams.get("assigned_to"), "eq." + account.userId);
+  assert.equal(calls[0].searchParams.get("organization_id"), "eq." + account.orgA);
+  assert.equal(calls[0].searchParams.get("limit"), "100");
+});
+test("research parses only marked company rows, omits free text and deduplicates", () => {
+  const description =
+    "GH_CALL50_20270101_B1 · Example\n1. Example Oy | 1234567-8 | P\n2. Example Oy | 1234567-8 | ?\n3. Other Oy | 2345678-9 | ?\n4. hidden@example.com | 3456789-0 | P\nFree text: 040 1234567";
+  const parsed = parseResearchBatch(description);
+  assert.ok(parsed);
+  assert.deepEqual(parsed.companies, [
+    { name: "Example Oy", businessId: "1234567-8", phoneCandidate: true },
+    { name: "Other Oy", businessId: "2345678-9", phoneCandidate: false },
+  ]);
+  assert.equal(parseResearchBatch("Unrelated task\n" + description), null);
+  const unique = uniqueResearchBatches([parsed, parsed, { ...parsed, batch: 2 }]);
+  assert.equal(unique.length, 2);
+  assert.equal(unique[1].companies.length, 0);
 });

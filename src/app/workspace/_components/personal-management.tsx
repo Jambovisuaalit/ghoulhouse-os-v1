@@ -72,8 +72,8 @@ const focusedGuides = [
     title: "Myynnin tuki",
     icon: ClipboardList,
     text: "Osallistu myyntiin sovitusti: tutkimus, vastaukset ja kartoituksiin valmistautuminen. Kirjaa varmennetut ja epäselvät erikseen. Älä ohita kontaktointikieltoja.",
-    href: "#omat-tyotehtavat",
-    label: "Katso myynnin tukitehtävät työlistalta",
+    href: "/workspace/research",
+    label: "Avaa oma yritystutkimus",
   },
 ] as const;
 
