@@ -106,3 +106,30 @@ This section supersedes earlier environment-availability statements in this docu
 **NO-GO remains.** Do not merge PR #21–#25, do not apply migrations, and do not deploy a release candidate from the stale chain. First reconcile the release candidate against current `main` and the complete live migration ledger using reviewed source evidence. Do not infer missing SQL or recreate migration versions from names. Keep the three no-policy tables fail-closed until their intended access contract is explicitly reviewed.
 
 Google Drive access was not available among the connected tools in this run; material-library file permissions, versions and Drive/Canva links were not verified. A live authenticated user session was not exercised. Production deployment remains subject to Jami's separate approval.
+
+
+## Run update — 2026-12-29 12:13 Europe/Helsinki
+
+### GitHub / release consolidation
+
+- Current `main`: `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`. PR #67 is merged; it added the assigned research workspace. The current production deployment below is built from this exact main SHA.
+- PR #23 remains open/draft (head `b4745611d344ebbac99acc396f32a2e3ae157ac8`, base `feat/commercial-persistence-v1`). PR #24 remains open/draft (head `41cfb1dfe46bb6a5fce52f8b0e1e528760d61b74`, base `fix/auth-password-reauthentication-v1`). Both base branches still exist.
+- Direct GitHub compare against current main reports PR #23 head **0 commits ahead / 92 behind** and PR #24 head **0 ahead / 90 behind**. Their heads are already ancestors of current main. They are superseded historical PRs, not a merge sequence to execute. Do not merge them or use their old previews as release candidates.
+- This release-evidence branch is exactly **one documentation commit ahead of current main and zero behind**. Compare reports only `docs/release/GH_OS_PRODUCTION_FINALIZATION_V1.md` changed. No application source or migration changed.
+
+### Vercel evidence
+
+- Project `ghoulhouse-os-v1` is linked to `Jambovisuaalit/ghoulhouse-os-v1`, project ID `prj_f86feo3wOFg6YrqEsyZLExs0reXq`. Project aliases include `ghoulhouse.app` and `www.ghoulhouse.app`.
+- Production is READY on exact main SHA `89c0e4f11e3bb331250d7e6242bf8a341ad04da6`: deployment `dpl_FB5pagH7mBGbCH9WkY6DXj4C7RCa`.
+- This evidence branch Preview is READY on exact SHA `4d5ab1f240e0c345bd230a07c19695d6acbb5da9`: deployment `dpl_BMZqkKmaFJ7o75yGJUNcjg75oyjL`. GitHub combined status for both SHAs reports Vercel success only; that is not a substitute for application test suites or signed-in E2E.
+- PR #24's old Preview remains READY on exact `41cfb1d`, but it is a historical SHA and not the current release candidate. No login or form submission was performed.
+
+### Database and connected-source limitations
+
+- The previous read-only Supabase audit found **34** live migration ledger rows, while this document's earlier snapshot said 33. This run could not refresh Supabase metadata: the Supabase skill required by the connector is absent from the currently available skill list. No Supabase operation, SQL, migration, ledger repair, or production write was attempted. Treat 34 as the last observed value, not a new verification.
+- Google Drive connector tools were not exposed in this run. Material-library permissions, versions, and Drive/Canva links remain unverified.
+- The prior migration-to-source mismatch remains open. Do not infer missing SQL, edit the ledger, replay migrations, or treat a matching table count as equivalence.
+
+### Gate decision
+
+**NO-GO remains.** The old #23/#24 merge chain is obsolete because both heads are already contained in current main. The release-evidence branch is documentation-only and does not authorize deployment. Continue with the first unresolved technical gate: refresh read-only Supabase ledger/schema evidence, reconcile every live migration to exact source/hash/history, then validate Auth and role-scoped CRM/commercial behavior using an authorized test identity without production data mutation. No production deployment, merge, database write, migration, customer contact, or public file sharing was performed by this run.
