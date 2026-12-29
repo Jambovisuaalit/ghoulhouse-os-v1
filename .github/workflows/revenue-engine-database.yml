@@ -11,6 +11,8 @@ on:
       - 'playwright.company.config.ts'
       - 'package.json'
       - 'supabase/migrations/**'
+      - 'supabase/candidates/gh_contact_eligibility_v1.sql'
+      - 'scripts/contact-eligibility-test.mjs'
       - 'supabase/tests/revenue/**'
       - 'supabase/tests/commercial/**'
       - 'tests/commercial/**'
@@ -85,6 +87,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run db:test
+      - run: node scripts/contact-eligibility-test.mjs
       - run: npm run db:types:check
       - run: node scripts/content-workspace-db-test.mjs
       - run: npm run test:commercial

@@ -276,7 +276,6 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
               .eq("organization_id", org)
               .eq("assigned_to", userId)
               .eq("status", "OK")
-              .eq("icp_score", 100)
               .order("icp_score", { ascending: false, nullsFirst: false })
               .order("id")
               .limit(limit),

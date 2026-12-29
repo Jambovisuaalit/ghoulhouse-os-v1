@@ -113,7 +113,12 @@ export default async function CrmPage({
       if (company.error) throw new Error("Data unavailable");
       const details = companyCardSchema.parse(company.data);
       const [ready, reviewAllowed, owner, work] = await Promise.all([
-        client.rpc("gh_crm_ready", { p_org: org, p_company: companyId }),
+        client
+          .from("crm_contactable_companies")
+          .select("id")
+          .eq("organization_id", org)
+          .eq("id", companyId)
+          .maybeSingle(),
         requirePermission(client, org, "management.write").then(
           () => true,
           () => false,
@@ -134,7 +139,7 @@ export default async function CrmPage({
           userId={userId}
           create={create}
           update={update}
-          contactReady={ready.error || typeof ready.data !== "boolean" ? null : ready.data}
+          contactReady={ready.error ? null : ready.data?.id === companyId}
           canReview={reviewAllowed}
           work={<CompanyWork data={work} />}
           opportunityOptions={work.opportunities?.rows.map((row) => ({ id: row.id, title: row.title })) ?? []}

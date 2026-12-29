@@ -15,7 +15,7 @@ export const queueRow = z.object({
   business_id: z.string(),
   assigned_to: z.uuid(),
   status: z.literal("OK"),
-  icp_score: z.literal(100),
+  icp_score: z.union([z.literal(60), z.literal(80), z.literal(100)]),
   next_action: z.string(),
   prospect_id: z.uuid(),
   task_title: z.string().nullable(),

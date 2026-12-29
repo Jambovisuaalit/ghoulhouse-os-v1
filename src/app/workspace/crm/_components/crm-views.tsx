@@ -212,7 +212,7 @@ export function CompanyCard({
             : eligible
               ? "Ajantasainen kontaktointikelpoisuus varmennettu järjestelmästä. Tarkista toimivaltasi ennen yhteydenottoa."
               : "Ei kontaktointikelpoinen."}{" "}
-          {mine ? "Omassa jonossasi." : ""}
+          {mine ? "Omassa jonossasi." : ""} Kontaktointihyväksyntä ei tarkoita myyntikvalifiointia.
         </p>
         <p className="text-muted-foreground text-xs">
           Rekisteriin kirjattuja perustietoja ei esitetä viranomaisen vahvistamina. Tarkistusstatus ja lähdeperuste ovat
