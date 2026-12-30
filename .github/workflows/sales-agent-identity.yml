@@ -1,0 +1,77 @@
+name: Sales Agent Identity (isolated)
+on:
+  pull_request:
+    paths:
+      - 'supabase/candidates/gh_sales_agent_identity_v1.sql'
+      - 'supabase/tests/agent/**'
+      - 'scripts/sales-agent-identity-test.mjs'
+      - 'src/lib/sales-agent/**'
+      - 'src/app/api/sales-agent/**'
+      - 'tests/sales-agent/**'
+      - 'package*.json'
+      - '.github/workflows/sales-agent-identity.yml'
+permissions:
+  contents: read
+jobs:
+  postgres17:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
+        env:
+          POSTGRES_DB: gh_agent_fixture
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d gh_agent_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/sales-agent-identity-test.mjs --pg17
+      - run: node scripts/sales-agent-identity-test.mjs
+      - run: npm run db:test
+      - run: node scripts/contact-eligibility-test.mjs
+      - run: node scripts/research-workspace-test.mjs
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      GH_OS_SALES_AGENT_PREVIEW_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --import tsx --test tests/sales-agent/gateway.test.ts
+      - run: npx --no-install tsc --noEmit
+      - run: npm run build
+      - name: Disabled HTTP endpoint smoke (no integration secrets)
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/agent-next.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            code="$(curl -s -o /tmp/agent-response.json -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{}' http://127.0.0.1:3000/api/sales-agent || true)"
+            if [ "$code" = 404 ]; then
+              grep -q '"error":"not_found"' /tmp/agent-response.json
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/agent-next.log
+          exit 1
