@@ -156,3 +156,45 @@ test("responsive workspace, profile and settings are labelled and accessible", a
     }
   }
 });
+
+test("member directory displays active names and denies sales and foreign cards", async ({ page }) => {
+  await control({ directoryData: true, permissions: ["organization.members_read", "management.read"] });
+  const account = await signIn(page);
+  await page.getByLabel("Organisaatio", { exact: true }).selectOption(account.orgA);
+  await page.getByRole("button", { name: "Vaihda organisaatio" }).click();
+  await page.goto("/workspace/organization/members");
+  const table = page.getByRole("table");
+  await expect(table.getByRole("row")).toHaveCount(5);
+  for (const [id, name] of [
+    [account.userId, account.displayName],
+    [account.directoryPeer, "Testijäsen Myynti"],
+    [account.directoryPeer2, "Testijäsen Johto"],
+  ]) {
+    await expect(table.getByRole("row").filter({ hasText: id })).toContainText(name);
+    await table.getByRole("link", { name: id, exact: true }).click();
+    await expect(page.locator("dl").getByText(name, { exact: true })).toBeVisible();
+    await page.goto("/workspace/organization/members");
+  }
+  await expect(table.getByRole("row").filter({ hasText: account.directorySuspended })).toContainText("Ei saatavilla");
+  await table.getByRole("link", { name: account.directorySuspended, exact: true }).click();
+  await expect(page.locator("dl").getByText("Ei saatavilla", { exact: true })).toBeVisible();
+  await page.goto(`/workspace/organization/member/${account.directoryForeign}`);
+  await expect(page).toHaveURL(/\/404$/);
+  await control({ directoryUnavailable: true });
+  await page.goto("/workspace/organization/members");
+  await expect(page.getByRole("alert")).toContainText("Tietoja ei voitu ladata");
+  await control({
+    directoryUnavailable: false,
+    permissions: ["organization.members_read", "management.read", "sales.read", "sales.create"],
+  });
+  await page.goto("/workspace/organization/members");
+  await expect(table.getByText("Testijäsen Myynti", { exact: true })).toBeVisible();
+  await expect(table.getByText("Testijäsen Johto", { exact: true })).toBeVisible();
+  await control({ permissions: ["sales.read", "sales.create"] });
+  await page.goto("/workspace/organization/members");
+  await expect(page).toHaveURL(/\/403$/);
+  await page.goto(`/workspace/organization/member/${account.directoryPeer}`);
+  await expect(page).toHaveURL(/\/403$/);
+  await page.goto("/workspace/profile");
+  await expect(page.getByLabel("Näyttönimi", { exact: true })).toHaveValue(account.displayName);
+});

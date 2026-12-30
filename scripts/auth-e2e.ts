@@ -7,7 +7,8 @@ async function main() {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const httpOnly = process.argv.includes("--navigation-http");
   const roleHomeOnly = process.argv.includes("--role-home");
-  const navigationOnly = httpOnly || roleHomeOnly || process.argv.includes("--navigation");
+  const memberDirectoryOnly = process.argv.includes("--member-directory");
+  const navigationOnly = httpOnly || roleHomeOnly || memberDirectoryOnly || process.argv.includes("--navigation");
   const fixture = await startAuthFixture();
   const env = {
     ...process.env,
@@ -52,11 +53,13 @@ async function main() {
     await run(["node_modules/next/dist/bin/next", "build", ...(navigationOnly ? ["--webpack"] : [])]);
     await start(true);
     if (navigationOnly) {
-      const files = httpOnly
-        ? ["navigation-http.spec.ts"]
-        : roleHomeOnly
-          ? ["role-home-http.spec.ts", "--grep", "role homes show scoped|management overview shows"]
-          : [
+      const files = memberDirectoryOnly
+        ? ["workspace.spec.ts", "--grep", "member directory displays active names"]
+        : httpOnly
+          ? ["navigation-http.spec.ts"]
+          : roleHomeOnly
+            ? ["role-home-http.spec.ts", "--grep", "role homes show scoped|management overview shows"]
+            : [
               "navigation-http.spec.ts",
               "role-home-http.spec.ts",
               "workspace-shell.spec.ts",

@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { PageHeader } from "@/components/ghoulhouse/patterns";
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { organizationNavigation } from "@/lib/workspace/navigation";
+import { activeMemberNames } from "@/lib/workspace/member-directory";
 import { workspaceContext } from "@/lib/workspace/server";
 
 const sections = [
@@ -58,13 +59,15 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
         .order("profile_id")
         .limit(100);
       if (result.error) throw new Error();
+      const names = await activeMemberNames(context.client, result.data);
       body = (
         <>
-          <p className="text-sm">Enintään 100 tietuetta. Profiilinimiä ei ole käytettävissä.</p>
+          <p className="text-sm">Enintään 100 tietuetta. Nimet näytetään aktiivisille jäsenille.</p>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr>
+                  <th scope="col">Profiilinimi</th>
                   <th scope="col">Jäsentunniste</th>
                   <th scope="col">Tila</th>
                   <th scope="col">Luotu</th>
@@ -73,6 +76,7 @@ export default async function OrganizationPage({ params }: { params: Promise<{ s
               <tbody>
                 {result.data.map((row) => (
                   <tr key={row.profile_id} className="border-t">
+                    <td>{names.get(row.profile_id) ?? "Ei saatavilla"}</td>
                     <td className="py-3">
                       <Link className="underline" href={`/workspace/organization/member/${row.profile_id}`}>
                         {row.profile_id}
