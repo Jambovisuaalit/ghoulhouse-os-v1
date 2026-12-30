@@ -64,6 +64,10 @@
     {
       "file": "20261228203818_gh_os_content_workspace_v1.sql",
       "sha256": "84b321ccf22e6b5459443928d4b1092911557e3839a6906614c9f3078aa5794d"
+    },
+    {
+      "file": "20261230060636_gh_os_org_directory_profile_names.sql",
+      "sha256": "1ae006839003d73c6a7dc4db9f4b558e4ddd12683a00e18f14f2116c666c8a28"
     }
   ]
 }
