@@ -59,21 +59,35 @@ export async function POST(request: NextRequest) {
       if (prospect_id && (!existing?.data || existing.error)) throw new WorkspaceDenied();
       let result: { data: { id: string } | null; error: { code?: string } | null };
       switch (action) {
-        case "prospect":
+        case "prospect": {
+          const company_id = id.parse(form.company_id);
+          const next_action = z.string().trim().max(500).parse(form.next_action ?? "");
+          const findLinked = () =>
+            client
+              .from("prospects")
+              .select("id")
+              .eq("organization_id", organization_id)
+              .eq("company_id", company_id)
+              .maybeSingle();
+          const linked = await findLinked();
+          if (linked.error) throw new WorkspaceUnavailable();
+          if (linked.data) {
+            result = linked;
+            break;
+          }
           result = await client
             .from("prospects")
-            .insert({
-              organization_id,
-              company_id: id.parse(form.company_id),
-              next_action: z
-                .string()
-                .trim()
-                .max(500)
-                .parse(form.next_action ?? ""),
-            })
+            .insert({ organization_id, company_id, next_action })
             .select("id")
             .single();
+          // A concurrent request may have already created the unique company prospect.
+          // Reuse it without changing its history, ownership, or next action.
+          if (result.error?.code === "23505") {
+            const concurrent = await findLinked();
+            if (!concurrent.error && concurrent.data) result = concurrent;
+          }
           break;
+        }
         case "research":
           result = await client
             .from("prospect_research")
