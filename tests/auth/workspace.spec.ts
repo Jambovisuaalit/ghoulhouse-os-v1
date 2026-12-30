@@ -182,7 +182,7 @@ test("member directory displays active names and denies sales and foreign cards"
   await expect(page).toHaveURL(/\/404$/);
   await control({ directoryUnavailable: true });
   await page.goto("/workspace/organization/members");
-  await expect(page.getByRole("alert")).toContainText("Tietoja ei voitu ladata");
+  await expect(page.getByRole("alert").filter({ hasText: "Tietoja ei voitu ladata" })).toBeVisible();
   await control({
     directoryUnavailable: false,
     permissions: ["organization.members_read", "management.read", "sales.read", "sales.create"],
