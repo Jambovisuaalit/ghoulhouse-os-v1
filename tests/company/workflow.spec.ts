@@ -135,10 +135,32 @@ test("persistent company, evidence, checks, approval, opportunity and task workf
     );
   const targetId = target.find((option) => option.text?.trim() === "Tutkimusyritys")?.value;
   expect(targetId).toBeTruthy();
+  const search = page.getByRole("form", { name: "Hae prospektin yritys", exact: true });
+  await search.getByLabel("Hae yrityksen nimellä").fill("Tutkimusyritys");
+  await search.getByRole("button", { name: "Hae", exact: true }).click();
+  await expect(companySelect.locator("option")).toHaveCount(2);
   await companySelect.selectOption(targetId ?? "", { timeout: 5000 });
   await prospectForm.getByRole("button", { name: "Tallenna", exact: true }).click();
   const selected = new URL(page.url()).searchParams.get("id");
   expect(selected).toBeTruthy();
+  const repeated = await page.request.post("/workspace/crm/revenue/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: { action: "prospect", company_id: targetId ?? "", next_action: "Must not overwrite existing prospect" },
+    maxRedirects: 0,
+  });
+  expect(repeated.status()).toBeGreaterThanOrEqual(300);
+  expect(repeated.status()).toBeLessThan(400);
+  const repeatedLocation = new URL(repeated.headers().location ?? "", page.url());
+  expect(repeatedLocation.searchParams.get("id")).toBe(selected);
+  await search.getByLabel("Hae yrityksen nimellä").fill("Tutkimusyritys");
+  await search.getByRole("button", { name: "Hae", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Avaa olemassa oleva prospekti: Tutkimusyritys" })).toHaveAttribute(
+    "href",
+    `/workspace/crm/revenue?id=${selected}`,
+  );
+  await expect(companySelect).toHaveCount(0);
+  await expect(page.getByText("Must not overwrite existing prospect")).toHaveCount(0);
+  await page.getByRole("link", { name: "Avaa olemassa oleva prospekti: Tutkimusyritys" }).click();
   const formNames: Record<string, string> = {
     research: "Tutkimuslähde",
     verification: "Kriteerin varmennus",
