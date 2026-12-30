@@ -60,7 +60,7 @@ function Form({ action, prospect, children }: { action: string; prospect?: strin
 export default async function RevenuePage({
   searchParams,
 }: {
-  searchParams: Promise<{ saved?: string; id?: string; company?: string }>;
+  searchParams: Promise<{ saved?: string; id?: string; company?: string; companyQuery?: string; companyPage?: string }>;
 }) {
   const params = await searchParams;
   const context = await workspaceContext().catch(() => null);
@@ -86,6 +86,13 @@ export default async function RevenuePage({
       () => false,
     ),
   ]);
+  const query = typeof params.companyQuery === "string" ? params.companyQuery.trim().slice(0, 100) : "";
+  const requestedPage = Number(params.companyPage ?? "1");
+  const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 10000 ? requestedPage : 1;
+  const pageSize = 100;
+  const start = (page - 1) * pageSize;
+  let companyQuery = client.from("crm_companies").select("id,name").eq("organization_id", org);
+  if (query) companyQuery = companyQuery.ilike("name", `%${query.replace(/[\\%_]/g, "\\$&")}%`);
   const [prospects, companies, opportunities, stages] = await Promise.all([
     client
       .from("prospects")
@@ -93,12 +100,7 @@ export default async function RevenuePage({
       .eq("organization_id", org)
       .order("updated_at", { ascending: false })
       .limit(50),
-    client
-      .from("crm_companies")
-      .select("id,name,status,icp_score,assigned_to,customer_check,contact_check,marketing_check")
-      .eq("organization_id", org)
-      .order("name")
-      .limit(200),
+    companyQuery.order("name").order("id").range(start, start + pageSize),
     client
       .from("sales_opportunities")
       .select("id,title,stage_id,next_action,prospect_id,assigned_to")
@@ -124,12 +126,13 @@ export default async function RevenuePage({
       : null;
   if (selection?.error) return <p role="alert">Prospektin valintaa ei voitu varmentaa.</p>;
   const selected = selection?.data ?? null;
-  const selectedCompany = selected?.company_id
+  const selectedCompanyId = selected?.company_id ?? (selected ? null : params.company);
+  const selectedCompany = selectedCompanyId
     ? await client
         .from("crm_companies")
         .select("id,name,status,icp_score,assigned_to,customer_check,contact_check,marketing_check")
         .eq("organization_id", org)
-        .eq("id", selected.company_id)
+        .eq("id", selectedCompanyId)
         .maybeSingle()
     : null;
   if (selectedCompany?.error) return <p role="alert">Yritystietoja ei voitu varmentaa.</p>;
@@ -207,7 +210,31 @@ export default async function RevenuePage({
     company.marketing_check === "clear";
   const contactReviewable = !contactReviewability?.error && contactReviewability?.data === true;
   const reviewable = contactReviewable || qualificationReviewable;
-  const availableCompanies = companies.data.filter((item) => !prospects.data.some((p) => p.company_id === item.id));
+  const candidates = companies.data.slice(0, pageSize);
+  if (!selected && company && !candidates.some((item) => item.id === company.id)) {
+    candidates.unshift({ id: company.id, name: company.name });
+  }
+  const candidateIds = candidates.map((item) => item.id);
+  // Keep the duplicate check independent of the 50 newest prospects.
+  const recentCompanyIds = [...new Set(prospects.data.flatMap((item) => (item.company_id ? [item.company_id] : [])))];
+  const [linked, recentCompanies] = await Promise.all([
+    candidateIds.length
+      ? client.from("prospects").select("id,company_id").eq("organization_id", org).in("company_id", candidateIds)
+      : null,
+    recentCompanyIds.length
+      ? client.from("crm_companies").select("id,name").eq("organization_id", org).in("id", recentCompanyIds)
+      : null,
+  ]);
+  if (linked?.error || recentCompanies?.error) return <p role="alert">Yritysvalintaa ei voitu varmentaa.</p>;
+  const linkedByCompany = new Map((linked?.data ?? []).map((item) => [item.company_id, item.id]));
+  const availableCompanies = candidates.filter((item) => !linkedByCompany.has(item.id));
+  const companyPageHref = (number: number) => {
+    const next = new URLSearchParams({ companyPage: String(number) });
+    if (query) next.set("companyQuery", query);
+    if (params.id) next.set("id", params.id);
+    else if (params.company) next.set("company", params.company);
+    return `/workspace/crm/revenue?${next.toString()}`;
+  };
   return (
     <section className="space-y-6">
       <h1 className="text-2xl font-semibold">Myynnin työtila</h1>
@@ -215,12 +242,57 @@ export default async function RevenuePage({
         <p role="status">Tallennuspyyntö käsitelty. Tarkista tallennettu tietue historiasta.</p>
       )}
       {!canCreate && !canReview && <p>Vain luku: sinulla ei ole kirjoitusoikeuksia.</p>}
+      {canCreate && (
+        <section className="space-y-3 rounded-lg border p-4">
+          <form aria-label="Hae prospektin yritys" method="get" action="/workspace/crm/revenue" className="space-y-2">
+            {params.id && <input type="hidden" name="id" value={params.id} />}
+            {!params.id && params.company && <input type="hidden" name="company" value={params.company} />}
+            <label className="block">
+              Hae yrityksen nimellä
+              <input className={field} name="companyQuery" defaultValue={query} maxLength={100} type="search" />
+            </label>
+            <button type="submit" className="rounded-md border px-4 py-2">
+              Hae
+            </button>
+          </form>
+          <p>Yritysten sivu {page}. Hae nimellä tai selaa kaikkia yrityksiä.</p>
+          <nav aria-label="Yritysvalitsimen sivut" className="flex gap-4">
+            {page > 1 && (
+              <a className="underline" href={companyPageHref(page - 1)}>
+                Edellinen
+              </a>
+            )}
+            {companies.data.length > pageSize && (
+              <a className="underline" href={companyPageHref(page + 1)}>
+                Seuraava
+              </a>
+            )}
+          </nav>
+          {candidates
+            .filter((item) => linkedByCompany.has(item.id))
+            .map((item) => (
+              <a
+                key={item.id}
+                className="block underline"
+                href={`/workspace/crm/revenue?id=${linkedByCompany.get(item.id)}`}
+              >
+                Avaa olemassa oleva prospekti: {item.name}
+              </a>
+            ))}
+          {!availableCompanies.length && <p>Tällä sivulla ei ole uusia prospektiksi valittavia yrityksiä.</p>}
+        </section>
+      )}
       {canCreate && availableCompanies.length > 0 && (
         <Form action="prospect">
           <h2 className="font-semibold">Uusi prospekti</h2>
           <label className="block">
             Yritys
-            <select className={field} name="company_id" required defaultValue="">
+            <select
+              className={field}
+              name="company_id"
+              required
+              defaultValue={!selected && company && availableCompanies.some((item) => item.id === company.id) ? company.id : ""}
+            >
               <option value="" disabled>
                 Valitse yritys
               </option>
@@ -242,7 +314,7 @@ export default async function RevenuePage({
         {prospects.data.length === 0 && <p>Ei prospekteja.</p>}
         {prospects.data.map((item) => (
           <a className="block rounded-md border p-3" key={item.id} href={`/workspace/crm/revenue?id=${item.id}`}>
-            {companies.data.find((c) => c.id === item.company_id)?.name ?? item.company_id ?? "Tunnistus avoinna"} —{" "}
+            {recentCompanies?.data?.find((c) => c.id === item.company_id)?.name ?? item.company_id ?? "Tunnistus avoinna"} —{" "}
             {item.next_action || "Ei seuraavaa toimenpidettä"}
           </a>
         ))}
