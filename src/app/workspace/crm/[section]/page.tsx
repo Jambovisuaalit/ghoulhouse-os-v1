@@ -112,7 +112,7 @@ export default async function CrmPage({
       ]);
       if (company.error) throw new Error("Data unavailable");
       const details = companyCardSchema.parse(company.data);
-      const [ready, reviewAllowed, owner, work] = await Promise.all([
+      const [ready, reviewAllowed, owner, work, activeOpportunity] = await Promise.all([
         client
           .from("crm_contactable_companies")
           .select("id")
@@ -125,12 +125,25 @@ export default async function CrmPage({
         ),
         loadCompanyOwnerLabels(client, org, details.assigned_to ? [companyId] : []),
         loadCompanyWork(client, org, companyId),
+        create
+          ? client
+              .from("crm_active_opportunities")
+              .select("id")
+              .eq("organization_id", org)
+              .eq("company_id", companyId)
+              .eq("assigned_to", userId)
+              .order("id")
+              .limit(1)
+              .maybeSingle()
+          : null,
       ]);
       const contactRows = z.array(contactSchema).safeParse(contacts.data);
       const historyRows = z.array(historySchema).safeParse(history.data);
       content = (
         <CompanyCard
           company={details}
+          activeOpportunityId={!activeOpportunity?.error ? (activeOpportunity?.data?.id ?? null) : null}
+          prospectId={work.prospectId ?? null}
           ownerName={owner.names.get(companyId) ?? null}
           contacts={!contacts.error && contactRows.success ? contactRows.data : null}
           contactCount={contacts.count}

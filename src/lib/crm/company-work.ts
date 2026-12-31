@@ -133,5 +133,5 @@ export async function loadCompanyWork(client: SupabaseClient, organization: stri
       ? new Map(stagesParsed.data.map((row) => [row.id, row]))
       : new Map<string, z.infer<typeof stageRow>>();
   const tasks = prospectAvailable ? (tasksResult ? section(taskRow, tasksResult) : { rows: [], count: 0 }) : null;
-  return { offers, contracts, opportunities, events, approvals, stages, tasks, limit: LIMIT };
+  return { offers, contracts, opportunities, events, approvals, stages, tasks, prospectId, limit: LIMIT };
 }

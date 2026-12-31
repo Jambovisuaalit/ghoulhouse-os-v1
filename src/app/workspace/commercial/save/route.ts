@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth/authorization";
 import { contractEvidence } from "@/lib/commercial/contract-lifecycle";
 import { lineInput, productInput, text, uuid } from "@/lib/commercial/persistence";
+import { signatureInstant } from "@/lib/commercial/signature-time";
 import { WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
 
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
         result = await client.rpc("gh_record_contract_signature", {
           p_org: org,
           p_contract: uuid.parse(form.contract_id),
-          p_signed_at: z.iso.datetime({ offset: true }).parse(form.signed_at),
+          p_signed_at: signatureInstant(form),
           p_reference: evidence.evidence_reference,
           p_verified: evidence.verified,
         });

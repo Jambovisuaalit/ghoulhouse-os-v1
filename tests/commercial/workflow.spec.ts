@@ -30,6 +30,17 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
   page,
 }, info) => {
   await login(page);
+  const switcher = page.getByRole("button", { name: /Siirry näkymään Ctrl/ });
+  await expect(switcher).toBeVisible();
+  await switcher.click();
+  const command = page.getByRole("dialog", { name: "Siirry näkymään", exact: true });
+  await command.getByLabel("Hae näkymää").fill("uusi tarjous");
+  await expect(command.getByRole("link", { name: "Uusi tarjous", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(switcher).toBeFocused();
+  await page.keyboard.press("Control+k");
+  await expect(command).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.goto("/workspace/commercial/catalog");
   const catalog = page.getByRole("form", { name: "Tallenna uusi katalogiversio" });
   await catalog.getByLabel("Katalogikoodi").fill("synthetic");
@@ -49,12 +60,24 @@ test("phase1 catalog release, immutable offer persistence, self approval denied 
   const id = productText?.match(/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}/)?.[0];
   expect(id).toBeTruthy();
   await page.getByRole("button", { name: "Hyväksy katalogi ja hinnasto" }).click();
+  await page.goto("/workspace/sales/kanban");
+  const pipelineAction = page.getByRole("link", { name: "Luo tarjous", exact: true });
+  await expect(pipelineAction).toHaveAttribute("href", /generator\?company=.+&opportunity=.+/);
+  await pipelineAction.click();
+  await expect(page.getByText(/Asiakas: Tutkimusyritys/)).toBeVisible();
   await page.goto("/workspace/crm/companies");
   await page
     .getByRole("table", { name: "Yritysrekisterin taulukko" })
     .getByRole("link", { name: "Tutkimusyritys", exact: true })
     .click();
-  await page.getByRole("link", { name: "Luo tarjous yritykselle", exact: true }).click();
+  const nextAction = page.getByRole("region", { name: "Seuraava toimenpide", exact: true });
+  await expect(nextAction.getByRole("link", { name: "Luo tarjous", exact: true })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("company-next-action-desktop.png"), fullPage: true });
+  await page.setViewportSize({ width: 320, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("company-next-action-mobile.png"), fullPage: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await nextAction.getByRole("link", { name: "Luo tarjous", exact: true }).click();
   await expect(page.getByText(/Asiakas: Tutkimusyritys/)).toBeVisible();
   await expect(page.getByLabel("Tarjouksen nimi")).toHaveValue(/Tutkimusyritys/);
   const offer = page.getByRole("form", { name: "Tallenna tarjousversio" });
@@ -89,6 +112,8 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   await page.getByRole("button", { name: "Muodosta sopimusluonnos" }).click();
   await page.goto("/workspace/commercial/contracts");
   await expect(page.getByRole("link", { name: "Lataa sopimusluonnos-PDF" })).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Tutkimusyritys", exact: true })).toBeVisible();
+  await expect(page.getByText(/^SOP-(?:[0-9A-Z]{5}-){4}[0-9A-Z]{5}$/)).toBeVisible();
   await pdfDownload(page, "Lataa sopimusluonnos-PDF", info.outputPath("contract-draft.pdf"));
   await expect(page.getByText("Tila: Luonnos", { exact: false })).toBeVisible();
   const sent = page.getByRole("button", { name: "Kirjaa tila: Lähetetty" }).locator("..");
@@ -114,6 +139,24 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
   ).toBeVisible();
   await page.goto("/workspace/commercial/contracts");
 
+  const accepted = page.getByRole("form", { name: "Kirjaa tila: Hyväksytty", exact: true });
+  await accepted.getByLabel("Asiakkaan kirjallinen hyväksyntä (HTTPS-linkki)").fill("https://example.invalid/accepted");
+  await accepted.getByLabel("Todenteen kuvaus").fill("Synteettinen asiakkaan hyväksyntä");
+  await accepted.getByLabel(/Olen tarkastanut todisteen itse/).check();
+  await accepted.getByRole("button").click();
+  const signature = page.getByRole("form", { name: "Varmenna allekirjoitus", exact: true });
+  await signature.getByLabel("Allekirjoituspäivä", { exact: true }).fill("2026-10-25");
+  await signature.getByLabel("Kellonaika Suomessa", { exact: true }).fill("03:30");
+  expect(
+    await signature.locator('[name="signed_time"]').evaluate((input: HTMLInputElement) => input.validity.valid),
+  ).toBe(false);
+  await signature.getByLabel("Syksyn kellonsiirron toistuva tunti").selectOption("later");
+  expect(
+    await signature.locator('[name="signed_time"]').evaluate((input: HTMLInputElement) => input.validity.valid),
+  ).toBe(true);
+  await signature.getByLabel("Allekirjoitetun asiakirjan HTTPS-todenne").fill("https://example.invalid/signed");
+  await signature.getByLabel(/Olen tarkastanut todennettavan osapuolten/).check();
+
   for (const [width, height] of [
     [1280, 800],
     [320, 568],
@@ -134,4 +177,28 @@ test("phase2 independent approval, idempotent contract conversion and guarded PD
       await page.screenshot({ path: info.outputPath(`${width}-${theme}-contract.png`), fullPage: true });
     }
   }
+  const contractId = await signature.locator('input[name="contract_id"]').inputValue();
+  const invalid = await page.request.post("/workspace/commercial/save", {
+    headers: { Origin: "http://127.0.0.1:3100" },
+    form: {
+      action: "contract-signature",
+      contract_id: contractId,
+      signed_date: "2026-03-29",
+      signed_time: "03:30",
+      signed_occurrence: "earlier",
+      evidence_reference: "https://example.invalid/signed",
+      verified: "on",
+    },
+    maxRedirects: 0,
+  });
+  expect(invalid.status()).toBe(400);
+  await signature.getByLabel("Allekirjoituspäivä", { exact: true }).fill("2026-10-25");
+  await signature.getByLabel("Kellonaika Suomessa", { exact: true }).fill("03:30");
+  await signature.getByLabel("Syksyn kellonsiirron toistuva tunti").selectOption("later");
+  await signature.getByLabel("Allekirjoitetun asiakirjan HTTPS-todenne").fill("https://example.invalid/signed");
+  await signature.getByLabel(/Olen tarkastanut todennettavan osapuolten/).check();
+  const saved = page.waitForResponse((response) => response.url().endsWith("/workspace/commercial/save"));
+  await signature.getByRole("button", { name: "Varmenna allekirjoitus", exact: true }).click();
+  expect((await saved).status()).toBe(303);
+  await expect(page.getByText(/Allekirjoitus varmennettu: 25.10.2026/)).toBeVisible();
 });

@@ -23,14 +23,14 @@ test("grouped permission nav and command palette close with Escape and restore t
   await nav.getByRole("button", { name: "CRM", exact: true }).click();
   await expect(nav.getByRole("link", { name: "Yritysrekisteri", exact: true })).toBeVisible();
   await expect(nav.locator('a[href^="/workspace/finance/"]')).toHaveCount(0);
-  await page.getByRole("button", { name: /Haku Ctrl/ }).click();
+  await page.getByRole("button", { name: /Siirry näkymään Ctrl/ }).click();
   const command = page.getByRole("dialog", { name: "Siirry näkymään" });
   await expect(command).toBeVisible();
   await command.getByLabel("Hae näkymää").fill("sopim");
   await expect(command.getByRole("link", { name: "Sopimusluonnokset", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(command).not.toBeVisible();
-  await expect(page.getByRole("button", { name: /Haku Ctrl/ })).toBeFocused();
+  await expect(page.getByRole("button", { name: /Siirry näkymään Ctrl/ })).toBeFocused();
 });
 test("mobile drawer closes with Escape and moves focus to content after actual link navigation", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });

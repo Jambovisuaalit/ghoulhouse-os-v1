@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { contractLabels } from "@/lib/commercial/contract-lifecycle";
+import { contractReference } from "@/lib/commercial/contract-reference";
 import { money } from "@/lib/commercial/persistence";
 import type { loadCompanyWork } from "@/lib/crm/company-work";
 import { dateTime } from "@/lib/workspace/sales-data";
@@ -141,6 +142,7 @@ export function CompanyWork({ data }: { data: Awaited<ReturnType<typeof loadComp
         <ul className="divide-y">
           {contracts?.rows.map((draft) => (
             <li key={draft.id} className="py-2">
+              <p className="font-medium break-all">{contractReference(draft.id)}</p>
               <a
                 className="inline-flex min-h-11 items-center underline"
                 href={`/workspace/commercial/pdf?kind=contract&id=${draft.id}`}

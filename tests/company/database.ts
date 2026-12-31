@@ -122,6 +122,7 @@ export async function companyDatabase() {
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              "rpc/gh_record_contract_signature": ["p_org", "p_contract", "p_signed_at", "p_reference", "p_verified"],
               "rpc/gh_commercial_contract_status": [
                 "p_org",
                 "p_contract",

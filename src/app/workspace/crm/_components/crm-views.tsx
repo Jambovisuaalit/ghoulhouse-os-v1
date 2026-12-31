@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import Link from "next/link";
 
+import { companyNextAction } from "@/lib/crm/next-action";
 import { contactStateLabels } from "@/lib/crm/presentation";
 import type { CompanyCardDetails, Contact } from "@/lib/crm/production";
 import { statuses } from "@/lib/crm/production";
@@ -98,6 +99,8 @@ export function CompanyCard({
   historyCount,
   ownerName,
   opportunityOptions,
+  activeOpportunityId,
+  prospectId,
   work,
   userId,
   create,
@@ -112,6 +115,8 @@ export function CompanyCard({
   historyCount: number | null;
   ownerName: string | null;
   opportunityOptions: { id: string; title: string }[];
+  activeOpportunityId: string | null;
+  prospectId: string | null;
   work: ReactNode;
   userId: string;
   create: boolean;
@@ -122,23 +127,36 @@ export function CompanyCard({
 }) {
   const mine = company.assigned_to === userId;
   const eligible = contactReady === true;
+  const nextAction = companyNextAction({
+    companyId: company.id,
+    prospectId,
+    activeOpportunityId,
+    mine,
+    eligible,
+    create,
+    update,
+    hasContact: history === null ? null : history.some((event) => ["contact", "followup"].includes(event.kind)),
+  });
   const checks = { unknown: "Vahvistamatta", clear: "Tarkistuksessa ei estettä", blocked: "Este havaittu" } as const;
   const industry = { remodeling: "Remontointi", other: "Muu", unknown: "Vahvistamatta" } as const;
   return (
     <div className="space-y-5">
       <div className={panelClass}>
         <h2 className="text-xl font-semibold">{company.name}</h2>
-        <Link className="underline" href={`/workspace/crm/revenue?company=${company.id}`}>
-          Avaa tutkimus- ja hyväksyntätyötila
-        </Link>
-        {create && (
-          <Link
-            className="inline-flex min-h-11 items-center rounded-md border px-4 font-medium"
-            href={`/workspace/commercial/generator?company=${company.id}`}
-          >
-            Luo tarjous yritykselle
-          </Link>
-        )}
+        <section aria-label="Seuraava toimenpide" className="flex flex-col gap-3">
+          <p>Seuraavaksi: {company.next_action || "Valitse seuraava toimenpide yrityksen tilanteen mukaan."}</p>
+          <div className="flex flex-wrap gap-3">
+            <Link className="gh-primary-action" href={nextAction.href}>
+              {nextAction.label}
+            </Link>
+            {nextAction.label !== "Tarkista yrityksen kelpoisuus" && (
+              <Link className="gh-secondary-action" href={`/workspace/crm/revenue?company=${company.id}`}>
+                Tutkimus ja hyväksynnät
+              </Link>
+            )}
+          </div>
+          <p className="text-muted-foreground text-sm">{nextAction.description}</p>
+        </section>
         <dl className="grid gap-3 sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground text-sm">Y-tunnus</dt>
@@ -218,7 +236,6 @@ export function CompanyCard({
           Rekisteriin kirjattuja perustietoja ei esitetä viranomaisen vahvistamina. Tarkistusstatus ja lähdeperuste ovat
           erillisiä.
         </p>
-        <p>Seuraava toimenpide: {company.next_action || "Ei määritetty"}</p>
         <nav aria-label="Yrityskortin osiot" className="flex flex-wrap gap-3">
           <a className="underline" href="#company-contacts">
             Yhteyshenkilöt
@@ -296,55 +313,57 @@ export function CompanyCard({
           </p>
         )}
         {update && (
-          <ActionForm company={company.id} action="history" label="Kirjaa tapahtuma">
-            <label className="block">
-              Tapahtuma
-              <select className={fieldClass} name="kind">
-                {mine && eligible && (
-                  <>
-                    <option value="contact">Yhteydenotto</option>
-                    <option value="followup">Seurantayhteydenotto</option>
-                  </>
-                )}
-                <option value="history">Aiempi historia / avoin keskustelu</option>
-                <option value="opt_out">Markkinointikielto (ESTO)</option>
-              </select>
-            </label>
-            <label className="block">
-              Kanava
-              <select name="channel" className={fieldClass}>
-                <option value="phone">Puhelu</option>
-                <option value="email">Sähköposti</option>
-                <option value="whatsapp">WhatsApp</option>
-                <option value="other">Muu</option>
-              </select>
-            </label>
-            <label className="block">
-              Myyntimahdollisuus (valinnainen)
-              <select name="opportunity_id" className={fieldClass} defaultValue="">
-                <option value="">Yrityksen yleinen tapahtuma</option>
-                {opportunityOptions.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              Muistiinpano
-              <textarea
-                name="note"
-                required
-                maxLength={1000}
-                rows={3}
-                className="bg-background block w-full rounded-md border p-3"
-              />
-            </label>
-            <p className="text-muted-foreground text-sm">
-              Kirjaus siirtää yrityksen Seurannassa-tilaan (HOLD). Markkinointikielto estää kontaktoinnin (ESTO) ja
-              poistaa yrityksen aktiivisesta jonosta.
-            </p>
-          </ActionForm>
+          <div id="company-contact-action" tabIndex={-1} className="scroll-mt-24">
+            <ActionForm company={company.id} action="history" label="Kirjaa tapahtuma">
+              <label className="block">
+                Tapahtuma
+                <select className={fieldClass} name="kind">
+                  {mine && eligible && (
+                    <>
+                      <option value="contact">Yhteydenotto</option>
+                      <option value="followup">Seurantayhteydenotto</option>
+                    </>
+                  )}
+                  <option value="history">Aiempi historia / avoin keskustelu</option>
+                  <option value="opt_out">Markkinointikielto (ESTO)</option>
+                </select>
+              </label>
+              <label className="block">
+                Kanava
+                <select name="channel" className={fieldClass}>
+                  <option value="phone">Puhelu</option>
+                  <option value="email">Sähköposti</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="other">Muu</option>
+                </select>
+              </label>
+              <label className="block">
+                Myyntimahdollisuus (valinnainen)
+                <select name="opportunity_id" className={fieldClass} defaultValue="">
+                  <option value="">Yrityksen yleinen tapahtuma</option>
+                  {opportunityOptions.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                Muistiinpano
+                <textarea
+                  name="note"
+                  required
+                  maxLength={1000}
+                  rows={3}
+                  className="bg-background block w-full rounded-md border p-3"
+                />
+              </label>
+              <p className="text-muted-foreground text-sm">
+                Kirjaus siirtää yrityksen Seurannassa-tilaan (HOLD). Markkinointikielto estää kontaktoinnin (ESTO) ja
+                poistaa yrityksen aktiivisesta jonosta.
+              </p>
+            </ActionForm>
+          </div>
         )}
       </section>
       {work}
