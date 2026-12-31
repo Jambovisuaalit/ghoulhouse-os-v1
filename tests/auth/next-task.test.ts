@@ -1,4 +1,4 @@
-import { pickNextTask, type TaskBucket } from "../../src/lib/dashboard/next-task";
+import { pickFocusTasks, pickNextTask, type TaskBucket } from "../../src/lib/dashboard/next-task";
 import type { HomeTask } from "../../src/lib/dashboard/role-home.server";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -136,4 +136,88 @@ test("all verified empty buckets mean there is no next task", () => {
   assert.equal(selected.state, "empty");
   assert.equal(selected.next, null);
   assert.equal(selected.incomplete, false);
+});
+
+test("focus keeps the two current priorities and queues the rest with a verified total", () => {
+  const selection = pickFocusTasks(
+    [
+      bucket("overdue", [work("a", "2026-12-30T08:00:00.000Z", 2)]),
+      bucket("today", [work("b", "2026-12-31T07:00:00.000Z", 1), work("c", "2026-12-31T09:00:00.000Z", 1)]),
+      bucket("upcoming", [work("d", "2027-01-02T08:00:00.000Z", 5)]),
+      empty("undated"),
+    ],
+    null,
+  );
+  assert.equal(selection.state, "ready");
+  assert.deepEqual(
+    selection.current.map((item) => item.task.id),
+    ["a", "b"],
+  );
+  assert.deepEqual(
+    selection.queued.map((item) => item.task.id),
+    ["c", "d"],
+  );
+  assert.equal(selection.openTotal, 4);
+  assert.equal(selection.incomplete, false);
+});
+
+test("focus includes personal sales tasks in the same priority order", () => {
+  const selection = pickFocusTasks(
+    [
+      bucket("overdue", [work("a", "2026-12-30T08:00:00.000Z", 2)]),
+      empty("today"),
+      empty("upcoming"),
+      empty("undated"),
+    ],
+    [bucket("today", [sales("s1", "2026-12-31T09:00:00.000Z")]), empty("overdue"), empty("upcoming"), empty("undated")],
+  );
+  assert.equal(selection.openTotal, 2);
+  assert.deepEqual(
+    selection.current.map((item) => `${item.source}:${item.task.id}`),
+    ["work:a", "sales:s1"],
+  );
+  assert.equal(selection.queued.length, 0);
+});
+
+test("focus queue total is unknown when a bucket cannot be verified", () => {
+  const selection = pickFocusTasks(
+    [
+      unloaded("overdue"),
+      bucket("today", [work("b", "2026-12-31T08:00:00.000Z", 2)]),
+      empty("upcoming"),
+      empty("undated"),
+    ],
+    null,
+  );
+  assert.equal(selection.state, "ready");
+  assert.equal(selection.openTotal, null);
+  assert.equal(selection.incomplete, true);
+  assert.equal(selection.current.length, 1);
+});
+
+test("bounded buckets keep the counted total but mark the focus provisional", () => {
+  const selection = pickFocusTasks(
+    [
+      empty("overdue"),
+      empty("today"),
+      bucket("upcoming", [work("x", "2027-01-01T08:00:00.000Z", 3)], 12),
+      empty("undated"),
+    ],
+    null,
+  );
+  assert.equal(selection.openTotal, 12);
+  assert.equal(selection.incomplete, true);
+  assert.equal(selection.current.length, 1);
+  assert.equal(selection.queued.length, 0);
+});
+
+test("focus reports empty only when every bucket is verified empty", () => {
+  const selection = pickFocusTasks(
+    [empty("overdue"), empty("today"), empty("upcoming"), empty("undated")],
+    [empty("overdue"), empty("today"), empty("upcoming"), empty("undated")],
+  );
+  assert.equal(selection.state, "empty");
+  assert.equal(selection.current.length, 0);
+  assert.equal(selection.openTotal, 0);
+  assert.equal(selection.incomplete, false);
 });

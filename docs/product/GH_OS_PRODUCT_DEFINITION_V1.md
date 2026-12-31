@@ -19,7 +19,30 @@ The workspace home opens with **Seuraava tehtäväsi** (`NextTaskPanel`, `/works
 - **What to do next** — the single next task title and its instruction; the rest of the day sits below in the existing lists.
 - **Who owns it** — shown as `Vastuu: Sinä`. Only the signed-in user's own assigned rows are candidates; organization-wide team lists remain separate and never leak into the personal pick.
 - **When it must be done** — the verified due time in Europe/Helsinki, labelled as overdue, today, scheduled, or undated.
-- **Complete and record** — the primary action posts the existing guarded `work-task/save` transition, which records `completed_at`; the completed row then appears under `Valmiit omat työtehtävät`. A sales task links to its guarded task view instead.
+- **Complete and record** — the primary action posts the guarded `work-task/save` transition, which records `completed_at`; the completed row then appears under `Valmiit omat työtehtävät`. A sales task links to its guarded task view instead.
+
+### Focus Mode
+
+The home opens with the two current priorities in front of the employee (`Nyt` and `Seuraavaksi`), ranked by the ordering rule below. Every other verified open task waits in a collapsed queue (`Jonossa N tehtävää`) with its own due label, so the next action is never buried under the full list. The queue total comes only from verified bucket counts; when a bucket could not be verified the panel says the count can change and never shows a fabricated number.
+
+`/workspace?focus=1` (`Fokusnäkymä`) is the distraction-free variant: only the two priorities, the queue and a link back to the full working day. It renders nothing else from the role home. The default `/workspace` stays complete, so every existing anchor and role panel keeps working.
+
+### Smart Task Completion
+
+Marking a work task done requires a recorded result, not just a checkbox:
+
+- `outcome` — what was actually finished (3–500 characters after trimming).
+- `evidence` — a link (`http`/`https` only) or a plain reference such as a customer approval note (2–500 characters). Other URL schemes are refused.
+
+Both the focus cards and the personal task list use the same guarded form (`WorkTaskActions`). The server validates the fields and stores them in the same guarded update as `status`/`completed_at`; a refused attempt leaves the task untouched.
+
+The completion columns live in `supabase/candidates/gh_os_work_task_completion_v1.sql` (`work_tasks.completion_outcome`, `work_tasks.completion_evidence`), because production `public.work_tasks` is not created by `supabase/migrations`. The save route and the role home probe for these columns:
+
+- columns absent → the basic one-click completion path stays exactly as before;
+- columns present → `done` requires outcome and evidence, and the completed list shows the recorded result and evidence;
+- probe failed for another reason → completion fails closed (`WorkspaceUnavailable`), never marks a task done without a record.
+
+Applying the candidate SQL switches the gate on without further code changes.
 
 ### Ordering rule
 
@@ -38,6 +61,8 @@ The pick is presentation only: it reuses the already loaded, tenant- and assigne
 
 ## Where it lives
 
-- Selection rule: `src/lib/dashboard/next-task.ts`
-- Surface: `src/app/workspace/_components/next-task.tsx`, rendered by `src/app/workspace/_components/role-home-view.tsx` on every role home
-- Tests: `tests/auth/next-task.test.ts`
+- Selection rule: `src/lib/dashboard/next-task.ts` (`pickFocusTasks`, `pickNextTask`)
+- Surface: `src/app/workspace/_components/next-task.tsx`, rendered by `src/app/workspace/_components/role-home-view.tsx` on every role home; focus-only view through `/workspace?focus=1`
+- Completion gate: `src/app/workspace/_components/work-task-actions.tsx`, `src/app/workspace/work-task/save/route.ts`, `src/lib/dashboard/task-completion.ts`
+- Completion schema candidate: `supabase/candidates/gh_os_work_task_completion_v1.sql`
+- Tests: `tests/auth/next-task.test.ts`, `tests/auth/smart-completion.test.ts`

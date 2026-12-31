@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { KpiCard, PageHeader, StatusBadge } from "@/components/ghoulhouse/patterns";
 import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.server";
+import type { TaskCompletionMode } from "@/lib/dashboard/task-completion";
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
@@ -41,6 +42,7 @@ function TaskGroup({
   userId,
   showOwner,
   personalActions,
+  completion = "basic",
   compact,
   hideHeading,
 }: {
@@ -49,6 +51,7 @@ function TaskGroup({
   userId: string;
   showOwner?: boolean;
   personalActions?: boolean;
+  completion?: TaskCompletionMode;
   compact?: boolean;
   hideHeading?: boolean;
 }) {
@@ -96,7 +99,9 @@ function TaskGroup({
                   {!compact && "priority" in task && <span>Prioriteetti {task.priority}/5</span>}
                   {showOwner && <span>{ownerLabel(task.assigned_to, userId)}</span>}
                 </div>
-                {personalActions && task.assigned_to === userId && <PersonalTaskActions task={task} />}
+                {personalActions && task.assigned_to === userId && (
+                  <PersonalTaskActions task={task} completion={completion} />
+                )}
               </li>
             ))}
           </ul>
@@ -118,6 +123,7 @@ function TaskPanel({
   showOwner,
   sales,
   personalActions,
+  completion = "basic",
   id,
 }: {
   title: string;
@@ -126,6 +132,7 @@ function TaskPanel({
   showOwner?: boolean;
   sales?: boolean;
   personalActions?: boolean;
+  completion?: TaskCompletionMode;
   id?: string;
 }) {
   return (
@@ -148,6 +155,7 @@ function TaskPanel({
             userId={userId}
             showOwner={showOwner}
             personalActions={personalActions}
+            completion={completion}
           />
         ))}
       </div>
@@ -176,6 +184,18 @@ function CompletedWork({ data }: { data: RoleHomeData["completedWork"] }) {
                   {task.completed_at ? dateTime(task.completed_at) : "Valmistumisaikaa ei ole kirjattu"}
                 </span>
               </div>
+              {task.completion_outcome && (
+                <p className="text-sm break-words">
+                  <span className="font-medium">Tulos: </span>
+                  {task.completion_outcome}
+                </p>
+              )}
+              {task.completion_evidence && (
+                <p className="text-muted-foreground text-sm break-words">
+                  <span className="font-medium">Todiste: </span>
+                  {task.completion_evidence}
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -198,7 +218,15 @@ const workDayLabel = new Intl.DateTimeFormat("fi-FI", {
 });
 
 // Personal work list, not a second registry. The original verified request-scoped buckets remain the source.
-function FocusTaskPanel({ work, userId }: { work: RoleHomeData["work"]; userId: string }) {
+function FocusTaskPanel({
+  work,
+  userId,
+  completion,
+}: {
+  work: RoleHomeData["work"];
+  userId: string;
+  completion: TaskCompletionMode;
+}) {
   const upcoming = work.find((bucket) => bucket.period === "upcoming")?.result ?? null;
   const immediate = work.filter(
     (bucket) => bucket.period !== "upcoming" && (bucket.result === null || bucket.result.count > 0),
@@ -221,7 +249,15 @@ function FocusTaskPanel({ work, userId }: { work: RoleHomeData["work"]; userId: 
       </p>
       <PersonalTaskCreate />
       {immediate.map(({ period, result }) => (
-        <TaskGroup key={period} title={periodLabels[period]} result={result} userId={userId} personalActions compact />
+        <TaskGroup
+          key={period}
+          title={periodLabels[period]}
+          result={result}
+          userId={userId}
+          personalActions
+          completion={completion}
+          compact
+        />
       ))}
       {upcoming === null ? (
         <ReloadNotice>Tehtäviä ei voitu ladata.</ReloadNotice>
@@ -237,6 +273,7 @@ function FocusTaskPanel({ work, userId }: { work: RoleHomeData["work"]; userId: 
                 result={{ rows, count: rows.length }}
                 userId={userId}
                 personalActions
+                completion={completion}
                 compact
                 hideHeading
               />
@@ -454,7 +491,15 @@ function OpportunityPanel({ data }: { data: RoleHomeData }) {
   );
 }
 
-export function RoleHomeView({ data, organization }: { data: RoleHomeData; organization: string }) {
+export function RoleHomeView({
+  data,
+  organization,
+  focusOnly = false,
+}: {
+  data: RoleHomeData;
+  organization: string;
+  focusOnly?: boolean;
+}) {
   const {
     role,
     roles,
@@ -473,6 +518,20 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
   const count = (buckets: typeof work, period: (typeof work)[number]["period"]) =>
     buckets.find((bucket) => bucket.period === period)?.result?.count ?? null;
 
+  if (focusOnly) {
+    return (
+      <div className="space-y-4" data-workspace="focus">
+        <p role="status" className="sr-only">
+          Nykyinen organisaatio: {organization}
+        </p>
+        <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} focusOnly />
+        <Link href="/workspace" className="gh-secondary-action">
+          Näytä koko työpäivä
+        </Link>
+      </div>
+    );
+  }
+
   const focusedManagement = role?.id === "management" && teamAllowed && !data.salesAllowed && roles.length === 1;
   if (focusedManagement) {
     return (
@@ -480,12 +539,12 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
-        <NextTaskPanel work={work} salesTasks={salesTasks} />
+        <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} />
         <PersonalOverview data={data} />
         <OperationsWorkflow data={data} mode="operations" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
           <div className="space-y-4 min-w-0">
-            <FocusTaskPanel work={work} userId={userId} />
+            <FocusTaskPanel work={work} userId={userId} completion={data.taskCompletion} />
             <CompletedWork data={data.completedWork} />
           </div>
           <div id="tyoaikataulu" className="min-w-0 scroll-mt-24">
@@ -528,10 +587,10 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           ))}
         </nav>
       )}
-      <NextTaskPanel work={work} salesTasks={salesTasks} />
+      <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} />
       {role?.id === "management" && <ManagementStart data={data} />}
       {leadWorkspace && <OperationsWorkflow data={data} mode="lead" />}
-      {leadWorkspace && <FocusTaskPanel work={work} userId={userId} />}
+      {leadWorkspace && <FocusTaskPanel work={work} userId={userId} completion={data.taskCompletion} />}
       {role?.id === "management" && !leadWorkspace && (
         <TaskPanel
           title="Omat työtehtävät"
@@ -539,6 +598,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           userId={userId}
           id="omat-tyotehtavat"
           personalActions={teamAllowed}
+          completion={data.taskCompletion}
         />
       )}
       {data.salesAllowed && (

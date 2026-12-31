@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { requirePermission } from "@/lib/auth/authorization.server";
 import { helsinkiDay } from "@/lib/dashboard/role-home";
+import { taskCompletionMode } from "@/lib/dashboard/task-completion";
 import { WorkspaceConflict, WorkspaceDenied, WorkspaceUnavailable } from "@/lib/workspace/context";
 import { workspaceMutation } from "@/lib/workspace/mutation";
 
@@ -18,6 +19,22 @@ const creation = z.object({
 const transition = z
   .object({ id: taskId, status: z.enum(["open", "in_progress"]), next: z.enum(["in_progress", "done"]) })
   .refine((value) => value.status !== value.next);
+
+// Evidence is a plain reference (message, approval note) or an http(s) link; other schemes are refused.
+function evidenceReference(value: string) {
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) return true;
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    new URL(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const completionRecord = z.object({
+  outcome: z.string().trim().min(3).max(500),
+  evidence: z.string().trim().min(2).max(500).refine(evidenceReference),
+});
 
 export async function POST(request: NextRequest) {
   return workspaceMutation(
@@ -65,9 +82,23 @@ export async function POST(request: NextRequest) {
       }
       if (form.action !== "transition") throw new WorkspaceDenied();
       const { id, status, next } = transition.parse(form);
+      const update: Record<string, unknown> = {
+        status: next,
+        completed_at: next === "done" ? new Date().toISOString() : null,
+      };
+      if (next === "done") {
+        const mode = await taskCompletionMode(client, org);
+        if (mode === null) throw new WorkspaceUnavailable();
+        // No false completion: when the database holds completion records, done requires them.
+        if (mode === "outcome") {
+          const record = completionRecord.parse(form);
+          update.completion_outcome = record.outcome;
+          update.completion_evidence = record.evidence;
+        }
+      }
       const result = await client
         .from("work_tasks")
-        .update({ status: next, completed_at: next === "done" ? new Date().toISOString() : null })
+        .update(update)
         .eq("id", id)
         .eq("organization_id", org)
         .eq("assigned_to", user)

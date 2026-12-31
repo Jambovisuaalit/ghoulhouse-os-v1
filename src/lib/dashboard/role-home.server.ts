@@ -16,6 +16,7 @@ import {
   permittedRoleHomes,
   type RoleHome,
 } from "./role-home";
+import { completionColumns, type TaskCompletionMode, taskCompletionMode } from "./task-completion";
 
 type Context = Awaited<ReturnType<typeof workspaceContext>>;
 type Day = ReturnType<typeof helsinkiDay>;
@@ -36,6 +37,8 @@ const completedWorkRow = scope.extend({
   title: z.string(),
   status: z.literal("done"),
   completed_at: timestamp.nullable(),
+  completion_outcome: z.string().nullable().optional(),
+  completion_evidence: z.string().nullable().optional(),
 });
 const salesRow = scope.extend({
   id: z.guid(),
@@ -241,50 +244,68 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
   const salesScope = isManager ? undefined : userId;
   // All reads use the authenticated request client. Work data is permitted for one's own active
   // membership; the live RLS policy grants organization-wide work reads only to management.write.
-  const [work, salesTasks, team, teamSalesTasks, shifts, teamShifts, targets, teamTargets, opportunities, queue] =
-    await Promise.all([
-      taskBuckets(client, org, userId, day, "work_tasks"),
-      salesAllowed ? taskBuckets(client, org, userId, day, "sales_tasks") : null,
-      teamAllowed ? taskBuckets(client, org, undefined, day, "work_tasks") : null,
-      teamAllowed && salesAllowed ? taskBuckets(client, org, undefined, day, "sales_tasks") : null,
-      loadShifts(client, org, window, userId),
-      teamAllowed ? loadShifts(client, org, window) : null,
-      loadTargets(client, org, window.day, userId),
-      teamAllowed ? loadTargets(client, org, window.day) : null,
-      salesAllowed
-        ? (() => {
-            let query = client
-              .from("crm_active_opportunities")
-              .select("id,organization_id,assigned_to,prospect_id,title,estimated_monthly_value_cents,next_action", {
-                count: "exact",
-              })
-              .eq("organization_id", org);
-            if (salesScope) query = query.eq("assigned_to", salesScope);
-            return scopedList(
-              query.order("updated_at", { ascending: false }).order("id").limit(limit),
-              opportunity,
-              org,
-              salesScope,
-            );
-          })()
-        : null,
-      salesAllowed && role?.id === "sales"
-        ? scopedList(
-            client
-              .from("crm_contactable_companies")
-              .select("id,organization_id,assigned_to,name,next_action", { count: "exact" })
-              .eq("organization_id", org)
-              .eq("assigned_to", userId)
-              .eq("status", "OK")
-              .order("icp_score", { ascending: false, nullsFirst: false })
-              .order("id")
-              .limit(limit),
-            contactable,
+  const [
+    work,
+    salesTasks,
+    team,
+    teamSalesTasks,
+    shifts,
+    teamShifts,
+    targets,
+    teamTargets,
+    opportunities,
+    queue,
+    completion,
+  ] = await Promise.all([
+    taskBuckets(client, org, userId, day, "work_tasks"),
+    salesAllowed ? taskBuckets(client, org, userId, day, "sales_tasks") : null,
+    teamAllowed ? taskBuckets(client, org, undefined, day, "work_tasks") : null,
+    teamAllowed && salesAllowed ? taskBuckets(client, org, undefined, day, "sales_tasks") : null,
+    loadShifts(client, org, window, userId),
+    teamAllowed ? loadShifts(client, org, window) : null,
+    loadTargets(client, org, window.day, userId),
+    teamAllowed ? loadTargets(client, org, window.day) : null,
+    salesAllowed
+      ? (() => {
+          let query = client
+            .from("crm_active_opportunities")
+            .select("id,organization_id,assigned_to,prospect_id,title,estimated_monthly_value_cents,next_action", {
+              count: "exact",
+            })
+            .eq("organization_id", org);
+          if (salesScope) query = query.eq("assigned_to", salesScope);
+          return scopedList(
+            query.order("updated_at", { ascending: false }).order("id").limit(limit),
+            opportunity,
             org,
-            userId,
-          )
-        : null,
-    ]);
+            salesScope,
+          );
+        })()
+      : null,
+    salesAllowed && role?.id === "sales"
+      ? scopedList(
+          client
+            .from("crm_contactable_companies")
+            .select("id,organization_id,assigned_to,name,next_action", { count: "exact" })
+            .eq("organization_id", org)
+            .eq("assigned_to", userId)
+            .eq("status", "OK")
+            .order("icp_score", { ascending: false, nullsFirst: false })
+            .order("id")
+            .limit(limit),
+          contactable,
+          org,
+          userId,
+        )
+      : null,
+    taskCompletionMode(client, org),
+  ]);
+  // An unverified probe renders the basic completion path; the save route still fails closed.
+  const taskCompletion: TaskCompletionMode = completion ?? "basic";
+  const completedSelection =
+    taskCompletion === "outcome"
+      ? `id,organization_id,assigned_to,title,status,completed_at,${completionColumns}`
+      : "id,organization_id,assigned_to,title,status,completed_at";
   const weeklyWindow = isFocusedOperations(permissions) && isManager ? helsinkiWeekWindow(now) : null;
   const [management, profile, weeklyShifts, completedWork] = await Promise.all([
     isManager ? loadManagementOverview(client, org, userId, now) : null,
@@ -293,7 +314,7 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
     scopedList(
       client
         .from("work_tasks")
-        .select("id,organization_id,assigned_to,title,status,completed_at", { count: "exact" })
+        .select(completedSelection, { count: "exact" })
         .eq("organization_id", org)
         .eq("assigned_to", userId)
         .eq("status", "done")
@@ -327,6 +348,7 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
     opportunities,
     queue,
     salesAllowed,
+    taskCompletion,
     userId,
   };
 }
