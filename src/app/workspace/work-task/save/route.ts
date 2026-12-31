@@ -20,9 +20,15 @@ const transition = z
   .object({ id: taskId, status: z.enum(["open", "in_progress"]), next: z.enum(["in_progress", "done"]) })
   .refine((value) => value.status !== value.next);
 
-// Evidence is a plain reference (message, approval note) or an http(s) link; other schemes are refused.
+// Evidence is a plain reference (message, approval note) or an http(s) link. A label such as
+// "Email: customer approved" is plain text, so only a scheme followed by "//" marks a link;
+// dangerous schemes are refused even without it.
+const dangerousScheme = /^(?:javascript|data|vbscript|file):/i;
+const schemeWithAuthority = /^[a-z][a-z0-9+.-]*:\/\//i;
+
 function evidenceReference(value: string) {
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) return true;
+  if (dangerousScheme.test(value)) return false;
+  if (!schemeWithAuthority.test(value)) return true;
   if (!/^https?:\/\//i.test(value)) return false;
   try {
     new URL(value);

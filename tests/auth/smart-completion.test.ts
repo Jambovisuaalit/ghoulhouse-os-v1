@@ -117,6 +117,22 @@ test("done requires a recorded outcome and evidence once the completion columns 
   assert.equal((await done({ outcome: "Toinen tulos", evidence: "https://example.com/todiste" })).status, 409);
 });
 
+test("plain references labelled with a colon are accepted as text", async () => {
+  const { post } = await workspace(true);
+  for (const evidence of ["Ref: 2025-01", "Email: customer approved", "Slack: message 123"]) {
+    const id = await startedTask(post);
+    const response = await post({
+      action: "transition",
+      id,
+      status: "in_progress",
+      next: "done",
+      outcome: "Toimitus luovutettu",
+      evidence,
+    });
+    assert.equal(response.status, 303, evidence);
+  }
+});
+
 test("an evidence link must be a valid http(s) URL and is stored as the reference", async () => {
   const { post, row } = await workspace(true);
   const id = await startedTask(post);
