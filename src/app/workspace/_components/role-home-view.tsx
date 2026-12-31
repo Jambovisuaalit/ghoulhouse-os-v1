@@ -6,7 +6,7 @@ import type { TaskCompletionMode } from "@/lib/dashboard/task-completion";
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
-import { NextTaskPanel } from "./next-task";
+import { NextTaskPanel, TaskCompletedNotice } from "./next-task";
 import { OperationsWorkflow } from "./operations-workflow";
 import {
   ManagementHelp,
@@ -495,10 +495,12 @@ export function RoleHomeView({
   data,
   organization,
   focusOnly = false,
+  justCompletedId = null,
 }: {
   data: RoleHomeData;
   organization: string;
   focusOnly?: boolean;
+  justCompletedId?: string | null;
 }) {
   const {
     role,
@@ -517,6 +519,9 @@ export function RoleHomeView({
   } = data;
   const count = (buckets: typeof work, period: (typeof work)[number]["period"]) =>
     buckets.find((bucket) => bucket.period === period)?.result?.count ?? null;
+  // The confirmation is derived from the user's own verified completed rows; an unknown id shows nothing.
+  const justCompleted =
+    justCompletedId === null ? null : (data.completedWork?.rows.find((task) => task.id === justCompletedId) ?? null);
 
   if (focusOnly) {
     return (
@@ -524,6 +529,7 @@ export function RoleHomeView({
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
+        {justCompleted && <TaskCompletedNotice task={justCompleted} />}
         <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} focusOnly />
         <Link href="/workspace" className="gh-secondary-action">
           Näytä koko työpäivä
@@ -539,6 +545,7 @@ export function RoleHomeView({
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
+        {justCompleted && <TaskCompletedNotice task={justCompleted} />}
         <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} />
         <PersonalOverview data={data} />
         <OperationsWorkflow data={data} mode="operations" />
@@ -587,6 +594,7 @@ export function RoleHomeView({
           ))}
         </nav>
       )}
+      {justCompleted && <TaskCompletedNotice task={justCompleted} />}
       <NextTaskPanel work={work} salesTasks={salesTasks} completion={data.taskCompletion} />
       {role?.id === "management" && <ManagementStart data={data} />}
       {leadWorkspace && <OperationsWorkflow data={data} mode="lead" />}

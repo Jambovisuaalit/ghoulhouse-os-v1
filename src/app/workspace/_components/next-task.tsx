@@ -30,11 +30,13 @@ function FocusWorkTask({
   period,
   rank,
   completion,
+  focus,
 }: {
   task: WorkTask;
   period: TaskPeriod;
   rank: number;
   completion: TaskCompletionMode;
+  focus: boolean;
 }) {
   return (
     <>
@@ -60,7 +62,7 @@ function FocusWorkTask({
         <span aria-hidden="true">·</span>
         <span>Prioriteetti {task.priority}/5</span>
       </p>
-      <WorkTaskActions task={task} completion={completion} />
+      <WorkTaskActions task={task} completion={completion} focus={focus} />
     </>
   );
 }
@@ -99,7 +101,17 @@ function FocusSalesTask({ task, period, rank }: { task: SalesTask; period: TaskP
   );
 }
 
-function FocusCard({ item, index, completion }: { item: NextTask; index: number; completion: TaskCompletionMode }) {
+function FocusCard({
+  item,
+  index,
+  completion,
+  focus,
+}: {
+  item: NextTask;
+  index: number;
+  completion: TaskCompletionMode;
+  focus: boolean;
+}) {
   const rank = index + 1;
   return (
     <article
@@ -115,7 +127,7 @@ function FocusCard({ item, index, completion }: { item: NextTask; index: number;
       {"prospect_id" in item.task ? (
         <FocusSalesTask task={item.task} period={item.period} rank={rank} />
       ) : (
-        <FocusWorkTask task={item.task} period={item.period} rank={rank} completion={completion} />
+        <FocusWorkTask task={item.task} period={item.period} rank={rank} completion={completion} focus={focus} />
       )}
     </article>
   );
@@ -162,12 +174,26 @@ function QueuedTasks({ selection, showAllHref }: { selection: FocusSelection; sh
 }
 
 // Focus Mode: the two current priorities stay actionable, everything else waits visibly in the queue.
-function FocusContent({ selection, completion }: { selection: FocusSelection; completion: TaskCompletionMode }) {
+function FocusContent({
+  selection,
+  completion,
+  focus,
+}: {
+  selection: FocusSelection;
+  completion: TaskCompletionMode;
+  focus: boolean;
+}) {
   if (selection.state === "ready") {
     return (
       <div className="grid gap-3 md:grid-cols-2">
         {selection.current.map((item, index) => (
-          <FocusCard key={`${item.source}:${item.task.id}`} item={item} index={index} completion={completion} />
+          <FocusCard
+            key={`${item.source}:${item.task.id}`}
+            item={item}
+            index={index}
+            completion={completion}
+            focus={focus}
+          />
         ))}
       </div>
     );
@@ -186,6 +212,31 @@ function FocusContent({ selection, completion }: { selection: FocusSelection; co
     <p role="alert" className="text-sm">
       Seuraavaa tehtävää ei voitu varmentaa. Tietojen puuttuminen ei tarkoita nollaa.
     </p>
+  );
+}
+
+type CompletedTask = NonNullable<RoleHomeData["completedWork"]>["rows"][number];
+
+// Shown only for a row found in the user's own verified completed work, never for an arbitrary id.
+export function TaskCompletedNotice({ task }: { task: CompletedTask }) {
+  return (
+    <section role="status" aria-label="Tallennettu työ" className="ghds-panel min-w-0 space-y-2 border-primary/40">
+      <p className="gh-eyebrow">Työ kirjattu valmiiksi</p>
+      <h2 className="text-lg font-semibold tracking-tight text-balance break-words">{task.title}</h2>
+      {task.completion_outcome && (
+        <p className="text-sm break-words">
+          <span className="font-medium">Tulos: </span>
+          {task.completion_outcome}
+        </p>
+      )}
+      {task.completion_evidence && (
+        <p className="text-muted-foreground text-sm break-words">
+          <span className="font-medium">Todiste: </span>
+          {task.completion_evidence}
+        </p>
+      )}
+      <p className="text-muted-foreground text-sm">Tehtävä poistui avoimista. Seuraava tehtäväsi on alla.</p>
+    </section>
   );
 }
 
@@ -215,7 +266,7 @@ export function NextTaskPanel({
           </Link>
         )}
       </div>
-      <FocusContent selection={selection} completion={completion} />
+      <FocusContent selection={selection} completion={completion} focus={focusOnly} />
       {selection.state === "ready" && (
         <QueuedTasks selection={selection} showAllHref={focusOnly ? null : "#omat-tyotehtavat"} />
       )}

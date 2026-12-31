@@ -7,13 +7,14 @@ type WorkTask = Extract<HomeTask, { priority: number }>;
 
 const inputStyle = "bg-background min-h-11 w-full rounded-md border px-3 py-2 text-sm";
 
-function TransitionFields({ task, next }: { task: WorkTask; next: "in_progress" | "done" }) {
+function TransitionFields({ task, next, focus }: { task: WorkTask; next: "in_progress" | "done"; focus?: boolean }) {
   return (
     <>
       <input type="hidden" name="action" value="transition" />
       <input type="hidden" name="id" value={task.id} />
       <input type="hidden" name="status" value={task.status} />
       <input type="hidden" name="next" value={next} />
+      {focus && <input type="hidden" name="from" value="focus" />}
     </>
   );
 }
@@ -23,10 +24,13 @@ export function WorkTaskActions({
   task,
   completion,
   variant = "default",
+  focus = false,
 }: {
   task: WorkTask;
   completion: TaskCompletionMode;
   variant?: "default" | "compact";
+  /** Rendered in Focus Mode: after completion the workspace returns to the focus view. */
+  focus?: boolean;
 }) {
   const quiet =
     variant === "compact"
@@ -48,7 +52,7 @@ export function WorkTaskActions({
       <div className="flex flex-wrap gap-2 pt-1">
         {start}
         <form action="/workspace/work-task/save" method="post">
-          <TransitionFields task={task} next="done" />
+          <TransitionFields task={task} next="done" focus={focus} />
           <button type="submit" className={variant === "compact" ? quiet : "gh-primary-action gap-2"}>
             <CheckCircle2 size={16} aria-hidden="true" />
             {variant === "compact" ? "Merkitse valmiiksi" : "Merkitse valmiiksi ja kirjaa"}
@@ -68,7 +72,7 @@ export function WorkTaskActions({
           <ChevronDown size={16} aria-hidden="true" className="ml-auto transition-transform group-open:rotate-180" />
         </summary>
         <form action="/workspace/work-task/save" method="post" className="gap-3 px-3 pt-2 pb-3">
-          <TransitionFields task={task} next="done" />
+          <TransitionFields task={task} next="done" focus={focus} />
           <label className="block text-sm font-medium">
             Mitä valmistui?
             <textarea

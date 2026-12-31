@@ -259,7 +259,7 @@ test("role homes show scoped personal management help and enforce own-task mutat
       await request.post("/workspace/organization", { headers, form: { organization_id: a.orgA }, maxRedirects: 0 })
     ).status(),
   ).toBe(303);
-  const home = async () => await (await request.get("/workspace")).text();
+  const home = async (url = "/workspace") => await (await request.get(url)).text();
   const initial = await home();
   expect(initial).toContain("Hei, Testikäyttäjä!");
   expect(initial).toContain('data-workspace="personal-operations"');
@@ -296,12 +296,21 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect((await post({ action: "transition", id: randomUUID(), status: "open", next: "done" })).status()).toBe(409);
   expect((await post({ action: "transition", id, status: "open", next: "in_progress" })).status()).toBe(303);
   expect((await post({ action: "transition", id, status: "open", next: "done" })).status()).toBe(409);
-  expect((await post({ action: "transition", id, status: "in_progress", next: "done" })).status()).toBe(303);
-  const completed = await home();
+  const finished = await post({ action: "transition", id, status: "in_progress", next: "done" });
+  expect(finished.status()).toBe(303);
+  const handoffURL = new URL(finished.headers().location ?? "", origin);
+  expect(handoffURL.pathname).toBe("/workspace");
+  expect(handoffURL.searchParams.get("valmis")).toBe(id);
+  const completed = await home(handoffURL.pathname + handoffURL.search);
   expect(completed).toContain("Valmiit omat työtehtävät");
   expect(completed).toContain(form.title);
   expect(completed.slice(completed.indexOf("Valmiit omat työtehtävät"))).toContain(form.title);
   expect(completed).not.toContain("Fixture: kollegan valmis tehtävä");
+  expect(completed).toContain("Työ kirjattu valmiiksi");
+  const notice = completed.slice(completed.indexOf('aria-label="Tallennettu työ"'));
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain(form.title);
+  // An id that is not one of the user's own completed rows never produces a confirmation.
+  expect(await home(`/workspace?valmis=${randomUUID()}`)).not.toContain("Työ kirjattu valmiiksi");
   await control({ permissions: ["management.read"] });
   expect(await home()).not.toContain("Lisää oma tehtävä");
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);

@@ -138,6 +138,56 @@ test("without the completion columns the basic completion path stays unchanged",
   assert.equal(completed?.completion_outcome ?? null, null);
 });
 
+test("a recorded completion hands off to the workspace naming the task, and keeps focus mode", async () => {
+  const { post } = await workspace(true);
+  const id = await startedTask(post);
+  const finished = await post({
+    action: "transition",
+    id,
+    status: "in_progress",
+    next: "done",
+    outcome: "Toimitus luovutettu",
+    evidence: "Asiakas hyväksyi",
+  });
+  assert.equal(finished.status, 303);
+  const handoff = new URL(finished.headers.get("location") ?? "", origin);
+  assert.equal(handoff.pathname, "/workspace");
+  assert.equal(handoff.searchParams.get("valmis"), id);
+  assert.equal(handoff.searchParams.get("focus"), null);
+
+  const focusId = randomUUID();
+  assert.equal(
+    (
+      await post({
+        action: "create",
+        id: focusId,
+        title: "Fokustehtävä",
+        description: "",
+        priority: "2",
+        due: "",
+      })
+    ).status,
+    303,
+  );
+  const started = await post({ action: "transition", id: focusId, status: "open", next: "in_progress" });
+  assert.equal(new URL(started.headers.get("location") ?? "", origin).search, "");
+
+  const focusFinished = await post({
+    action: "transition",
+    id: focusId,
+    status: "in_progress",
+    next: "done",
+    outcome: "Julkaisu valmistui",
+    evidence: "https://example.com/todiste",
+    from: "focus",
+  });
+  assert.equal(focusFinished.status, 303);
+  const focusHandoff = new URL(focusFinished.headers.get("location") ?? "", origin);
+  assert.equal(focusHandoff.pathname, "/workspace");
+  assert.equal(focusHandoff.searchParams.get("valmis"), focusId);
+  assert.equal(focusHandoff.searchParams.get("focus"), "1");
+});
+
 test("an unverified completion schema fails closed instead of completing blindly", async () => {
   const { post, row } = await workspace(true);
   const id = await startedTask(post);

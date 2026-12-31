@@ -36,6 +36,10 @@ Marking a work task done requires a recorded result, not just a checkbox:
 
 Both the focus cards and the personal task list use the same guarded form (`WorkTaskActions`). The server validates the fields and stores them in the same guarded update as `status`/`completed_at`; a refused attempt leaves the task untouched.
 
+### Completion handoff
+
+After a recorded completion the workspace returns with `?valmis=<task id>` (plus `focus=1` when the task was completed in Focus Mode, so the distraction-free view stays in place). The page looks the id up only among the signed-in user's own verified completed rows and shows a confirmation (`TaskCompletedNotice`) with the recorded outcome and evidence above **Seuraava tehtäväsi**. An id that is not in those rows shows no confirmation — the query parameter is presentation only and never a data source.
+
 The completion columns live in `supabase/candidates/gh_os_work_task_completion_v1.sql` (`work_tasks.completion_outcome`, `work_tasks.completion_evidence`), because production `public.work_tasks` is not created by `supabase/migrations`. The save route and the role home probe for these columns:
 
 - columns absent → the basic one-click completion path stays exactly as before;

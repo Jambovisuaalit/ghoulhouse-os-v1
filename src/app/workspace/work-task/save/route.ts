@@ -115,6 +115,14 @@ export async function POST(request: NextRequest) {
       )
         throw new WorkspaceUnavailable();
     },
-    "/workspace",
+    // A finished task hands off to the workspace with the recorded work named, in focus mode when started there.
+    (form) => {
+      if (form.action !== "transition" || form.next !== "done") return "/workspace";
+      const id = taskId.safeParse(form.id);
+      if (!id.success) return "/workspace";
+      const params = new URLSearchParams({ valmis: id.data });
+      if (form.from === "focus") params.set("focus", "1");
+      return `/workspace?${params.toString()}`;
+    },
   );
 }
