@@ -35,7 +35,7 @@ export function CommandMenu({ commands }: { commands: readonly Command[] }) {
         type="button"
         onClick={() => dialog.current?.showModal()}
       >
-        Haku <kbd>Ctrl/⌘ K</kbd>
+        Siirry näkymään <kbd>Ctrl/⌘ K</kbd>
       </button>
       <dialog
         ref={dialog}

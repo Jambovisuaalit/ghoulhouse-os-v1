@@ -100,7 +100,10 @@ export default async function RevenuePage({
       .eq("organization_id", org)
       .order("updated_at", { ascending: false })
       .limit(50),
-    companyQuery.order("name").order("id").range(start, start + pageSize),
+    companyQuery
+      .order("name")
+      .order("id")
+      .range(start, start + pageSize),
     client
       .from("sales_opportunities")
       .select("id,title,stage_id,next_action,prospect_id,assigned_to")
@@ -291,7 +294,9 @@ export default async function RevenuePage({
               className={field}
               name="company_id"
               required
-              defaultValue={!selected && company && availableCompanies.some((item) => item.id === company.id) ? company.id : ""}
+              defaultValue={
+                !selected && company && availableCompanies.some((item) => item.id === company.id) ? company.id : ""
+              }
             >
               <option value="" disabled>
                 Valitse yritys
@@ -314,8 +319,10 @@ export default async function RevenuePage({
         {prospects.data.length === 0 && <p>Ei prospekteja.</p>}
         {prospects.data.map((item) => (
           <a className="block rounded-md border p-3" key={item.id} href={`/workspace/crm/revenue?id=${item.id}`}>
-            {recentCompanies?.data?.find((c) => c.id === item.company_id)?.name ?? item.company_id ?? "Tunnistus avoinna"} —{" "}
-            {item.next_action || "Ei seuraavaa toimenpidettä"}
+            {recentCompanies?.data?.find((c) => c.id === item.company_id)?.name ??
+              item.company_id ??
+              "Tunnistus avoinna"}{" "}
+            — {item.next_action || "Ei seuraavaa toimenpidettä"}
           </a>
         ))}
       </section>
@@ -502,7 +509,9 @@ export default async function RevenuePage({
               Luonti edellyttää hyväksyntää, CRM-kelpoisuutta, omaa vastuuta, aktiivista vaihetta ja kirjoitusoikeutta.
             </p>
           )}
-          <h3 className="font-semibold">Vastuulliset tehtävät</h3>
+          <h3 id="followup-task" tabIndex={-1} className="scroll-mt-24 font-semibold">
+            Vastuulliset tehtävät
+          </h3>
           {canCreate && (
             <Form action="task" prospect={selected.id}>
               <label className="block">

@@ -12,11 +12,13 @@ import {
   evidenceLabels,
   nextContractStatus,
 } from "@/lib/commercial/contract-lifecycle";
+import { contractReference } from "@/lib/commercial/contract-reference";
 import { money } from "@/lib/commercial/persistence";
 import { dateTime } from "@/lib/workspace/sales-data";
 
 import { CatalogEditor } from "./catalog-editor";
 import { OfferBuilder } from "./offer-builder";
+import { SignatureTimeFields } from "./signature-time-fields";
 import { randomUUID } from "node:crypto";
 
 const input = "bg-background block min-h-11 w-full rounded-md border px-3";
@@ -134,9 +136,14 @@ export async function PersistentCommercial({
     if (!activeVerified) return "Hyväksytty; aktiivista versiota ei voitu varmentaa";
     return "Korvattu ja lukittu (historia)";
   };
-  const companyIds = [...new Set((opportunities.data ?? []).map((o) => o.company_id as string))];
+  const companyIds = [
+    ...new Set([
+      ...(opportunities.data ?? []).map((o) => o.company_id as string),
+      ...(contracts.data ?? []).map((c) => c.company_id as string),
+    ]),
+  ];
   const customers =
-    section === "generator" && companyIds.length
+    ["generator", "contracts", "contract"].includes(section) && companyIds.length
       ? await client.from("crm_companies").select("id,name,business_id").eq("organization_id", org).in("id", companyIds)
       : null;
   const customerRows = z
@@ -311,11 +318,24 @@ export async function PersistentCommercial({
                 historyRows.success && !history?.error ? historyRows.data.filter((e) => e.contract_id === c.id) : null;
               return (
                 <article className="space-y-3 rounded-lg border p-4 break-words" key={c.id}>
-                  <h3>Sopimus {c.id}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {customerMap.get(c.company_id)?.name ?? "Asiakkaan nimi ei saatavilla"}
+                  </h3>
+                  <p className="font-medium break-all">{contractReference(c.id)}</p>
+                  <p className="text-muted-foreground text-sm">Luotu {dateTime(c.created_at)}</p>
                   <p>
                     Tila: <strong>{contractLabels[c.status]}</strong> · {dateTime(c.changed_at)}
                   </p>
-                  <p>Lähdetarjous: {c.offer_id}</p>
+                  <p>
+                    Lähdetarjous:{" "}
+                    {offers.data?.find((offer) => offer.id === c.offer_id)?.title ?? "Tarjouksen nimi ei saatavilla"}
+                  </p>
+                  <details className="text-muted-foreground text-xs">
+                    <summary className="min-h-11 cursor-pointer">Tekniset tunnisteet ja PDF-viite</summary>
+                    <p className="break-all">Sopimus: {c.id}</p>
+                    <p className="break-all">Lähdetarjous: {c.offer_id}</p>
+                    <p>SOP-viite on työtilan pysyvä viite. Alkuperäinen PDF käyttää teknistä tunnistetta eikä muutu.</p>
+                  </details>
                   <Link className="underline" href={`/workspace/crm/company?id=${c.company_id}`}>
                     Yrityskortti
                   </Link>
@@ -346,10 +366,7 @@ export async function PersistentCommercial({
                     ["accepted", "active", "ended"].includes(c.status) && (
                       <Form action="contract-signature" label="Varmenna allekirjoitus">
                         <input type="hidden" name="contract_id" value={c.id} />
-                        <label className="block">
-                          Todellinen allekirjoitusaika (UTC, ISO 8601)
-                          <input name="signed_at" placeholder="2026-12-28T07:00:00Z" required className={input} />
-                        </label>
+                        <SignatureTimeFields />
                         <label className="block">
                           Allekirjoitetun asiakirjan HTTPS-todenne
                           <input name="evidence_reference" type="url" maxLength={1000} required className={input} />

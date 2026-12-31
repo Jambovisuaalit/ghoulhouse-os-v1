@@ -128,6 +128,16 @@ async function main() {
       "--grep=phase2",
       "--output=test-results/commercial-approved",
     ]);
+    const signatures = await data.db.query<{ signed_at: Date }>(
+      "select signed_at from public.commercial_contract_signatures where organization_id=$1",
+      [account.orgA],
+    );
+    if (
+      signatures.rows.length !== 1 ||
+      new Date(signatures.rows[0].signed_at).toISOString() !== "2026-10-25T01:30:00.000Z"
+    ) {
+      throw Error("Signature must persist the selected Helsinki winter-time occurrence");
+    }
   } finally {
     if (server && server.exitCode === null) {
       const stopped = once(server, "exit");

@@ -24,6 +24,10 @@ export async function PipelineView({
     () => true,
     () => false,
   );
+  const canCreate = await requirePermission(client, org, "sales.create").then(
+    () => true,
+    () => false,
+  );
   const results = await Promise.all([
     client
       .from("sales_pipeline_stages")
@@ -171,9 +175,15 @@ export async function PipelineView({
                 </p>
                 <p className="text-sm">Seuranta: {dateTime(task.due_at)}</p>
                 <p className="text-sm">{company.next_action || "Seuraava toimenpide avoinna"}</p>
-                <Link href={`/workspace/crm/revenue?id=${prospectId}`} className="text-xs underline">
-                  Avaa prospektin tiedot
-                </Link>
+                {canCreate && task.assigned_to === userId ? (
+                  <Link href={`/workspace/crm/revenue?id=${prospectId}#followup-task`} className="gh-primary-action">
+                    Aseta jatkotehtävä
+                  </Link>
+                ) : (
+                  <Link href={`/workspace/crm/revenue?id=${prospectId}`} className="gh-secondary-action">
+                    Avaa prospektin tiedot
+                  </Link>
+                )}
               </article>
             ))}
           </div>
@@ -244,6 +254,14 @@ export async function PipelineView({
                           (row.assigned_to === userId ? "Sinä (nimeä ei voitu ladata)" : "Nimi ei saatavilla")}
                       </p>
                       <p className="text-sm">Seuraavaksi: {row.next_action || "Tieto puuttuu"}</p>
+                      {canCreate && stage.outcome === "open" && activeIds.has(row.id) && row.assigned_to === userId && (
+                        <Link
+                          className="gh-primary-action"
+                          href={`/workspace/commercial/generator?company=${row.company_id}&opportunity=${row.id}`}
+                        >
+                          Luo tarjous
+                        </Link>
+                      )}
                       <p className="text-muted-foreground text-xs">Päivitetty {dateTime(row.updated_at)}</p>
                       {stage.outcome === "open" && !activeIds.has(row.id) && (
                         <p role="status">Lukittu: kontaktointikelpoisuus tai hyväksyntä ei ole voimassa.</p>
