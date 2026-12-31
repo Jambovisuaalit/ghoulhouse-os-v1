@@ -39,7 +39,7 @@ export function WorkTaskActions({
   const start =
     task.status === "open" ? (
       <form action="/workspace/work-task/save" method="post" className="w-fit gap-0 p-0">
-        <TransitionFields task={task} next="in_progress" />
+        <TransitionFields task={task} next="in_progress" focus={focus} />
         <button type="submit" className={quiet}>
           <Play size={16} aria-hidden="true" />
           Aloita työ

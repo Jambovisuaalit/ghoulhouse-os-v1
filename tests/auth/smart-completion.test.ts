@@ -169,8 +169,18 @@ test("a recorded completion hands off to the workspace naming the task, and keep
     ).status,
     303,
   );
-  const started = await post({ action: "transition", id: focusId, status: "open", next: "in_progress" });
-  assert.equal(new URL(started.headers.get("location") ?? "", origin).search, "");
+  const started = await post({
+    action: "transition",
+    id: focusId,
+    status: "open",
+    next: "in_progress",
+    from: "focus",
+  });
+  assert.equal(started.status, 303);
+  const startedURL = new URL(started.headers.get("location") ?? "", origin);
+  assert.equal(startedURL.pathname, "/workspace");
+  assert.equal(startedURL.searchParams.get("focus"), "1");
+  assert.equal(startedURL.searchParams.get("valmis"), null);
 
   const focusFinished = await post({
     action: "transition",

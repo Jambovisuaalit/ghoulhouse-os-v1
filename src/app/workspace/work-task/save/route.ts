@@ -115,14 +115,17 @@ export async function POST(request: NextRequest) {
       )
         throw new WorkspaceUnavailable();
     },
-    // A finished task hands off to the workspace with the recorded work named, in focus mode when started there.
+    // Focus Mode stays in place across transitions; a finished task also names its recorded work.
     (form) => {
-      if (form.action !== "transition" || form.next !== "done") return "/workspace";
-      const id = taskId.safeParse(form.id);
-      if (!id.success) return "/workspace";
-      const params = new URLSearchParams({ valmis: id.data });
+      if (form.action !== "transition") return "/workspace";
+      const params = new URLSearchParams();
       if (form.from === "focus") params.set("focus", "1");
-      return `/workspace?${params.toString()}`;
+      if (form.next === "done") {
+        const id = taskId.safeParse(form.id);
+        if (id.success) params.set("valmis", id.data);
+      }
+      const query = params.toString();
+      return query ? `/workspace?${query}` : "/workspace";
     },
   );
 }

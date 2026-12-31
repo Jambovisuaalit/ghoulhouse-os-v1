@@ -38,7 +38,7 @@ Both the focus cards and the personal task list use the same guarded form (`Work
 
 ### Completion handoff
 
-After a recorded completion the workspace returns with `?valmis=<task id>` (plus `focus=1` when the task was completed in Focus Mode, so the distraction-free view stays in place). The page looks the id up only among the signed-in user's own verified completed rows and shows a confirmation (`TaskCompletedNotice`) with the recorded outcome and evidence above **Seuraava tehtäväsi**. An id that is not in those rows shows no confirmation — the query parameter is presentation only and never a data source.
+After a recorded completion the workspace returns with `?valmis=<task id>`. Every transition started from Focus Mode returns to `?focus=1` (starting work and completing alike), so the distraction-free view stays in place while the queue advances. The page looks the id up only among the signed-in user's own verified completed rows and shows a confirmation (`TaskCompletedNotice`) with the recorded outcome and evidence above **Seuraava tehtäväsi**. An id that is not in those rows shows no confirmation — the query parameter is presentation only and never a data source.
 
 The completion columns live in `supabase/candidates/gh_os_work_task_completion_v1.sql` (`work_tasks.completion_outcome`, `work_tasks.completion_evidence`), because production `public.work_tasks` is not created by `supabase/migrations`. The save route and the role home probe for these columns:
 

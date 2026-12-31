@@ -318,6 +318,82 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect(await home()).not.toContain("Apua päivittäiseen työhön");
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
 });
+
+test("role homes show scoped focus mode across start, recorded completion and the next action", async ({ request }) => {
+  await control({ reset: true });
+  await control({ roleHomeData: true, taskOutcomes: true, permissions: ["management.read", "management.write"] });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  expect(
+    (
+      await request.post("/auth/sign-in", { headers, form: { email: a.email, password: a.password }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  expect(
+    (
+      await request.post("/workspace/organization", { headers, form: { organization_id: a.orgA }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  const post = (data: Record<string, string>) =>
+    request.post("/workspace/work-task/save", { headers, form: data, maxRedirects: 0 });
+
+  const id = randomUUID();
+  const twoDaysAgo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(
+    new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+  );
+  expect(
+    (
+      await post({
+        action: "create",
+        id,
+        title: "Fixture: fokustestin kärkitehtävä",
+        description: "",
+        priority: "1",
+        due: twoDaysAgo,
+      })
+    ).status(),
+  ).toBe(303);
+
+  const focus = await (await request.get("/workspace?focus=1")).text();
+  expect(focus).toContain('data-workspace="focus"');
+  expect(focus).not.toContain('data-workspace="personal-operations"');
+  expect(focus).not.toContain("Fokusnäkymä");
+  expect(focus).not.toContain("Lisää oma tehtävä");
+  expect(focus).toContain("Näytä koko työpäivä");
+  expect(focus).toContain("Jonossa");
+  const topCard = focus.slice(focus.indexOf('aria-label="Prioriteetti 1"'));
+  expect(topCard.slice(0, topCard.indexOf("</article>"))).toContain("Fixture: fokustestin kärkitehtävä");
+
+  const started = await post({ action: "transition", id, status: "open", next: "in_progress", from: "focus" });
+  expect(started.status()).toBe(303);
+  const startedURL = new URL(started.headers().location ?? "", origin);
+  expect(startedURL.pathname).toBe("/workspace");
+  expect(startedURL.searchParams.get("focus")).toBe("1");
+  expect(startedURL.searchParams.get("valmis")).toBeNull();
+
+  const finished = await post({
+    action: "transition",
+    id,
+    status: "in_progress",
+    next: "done",
+    outcome: "Soitto tehty ja tarjous lähetetty",
+    evidence: "Asiakas hyväksyi sähköpostilla",
+    from: "focus",
+  });
+  expect(finished.status()).toBe(303);
+  const handoffURL = new URL(finished.headers().location ?? "", origin);
+  expect(handoffURL.searchParams.get("focus")).toBe("1");
+  expect(handoffURL.searchParams.get("valmis")).toBe(id);
+
+  const handedOff = await (await request.get(handoffURL.pathname + handoffURL.search)).text();
+  expect(handedOff).toContain('data-workspace="focus"');
+  expect(handedOff).toContain("Työ kirjattu valmiiksi");
+  const notice = handedOff.slice(handedOff.indexOf('aria-label="Tallennettu työ"'));
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain("Soitto tehty ja tarjous lähetetty");
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain("Asiakas hyväksyi sähköpostilla");
+  const nextTop = handedOff.slice(handedOff.indexOf('aria-label="Prioriteetti 1"'));
+  expect(nextTop.slice(0, nextTop.indexOf("</article>"))).not.toContain("Fixture: fokustestin kärkitehtävä");
+  expect(nextTop.slice(0, nextTop.indexOf("</article>"))).toContain("Fixture: oma erääntynyt");
+});
 const originForTest = origin;
 
 test("role homes render a focused management workspace and own schedule on mobile", async ({ page }, info) => {
