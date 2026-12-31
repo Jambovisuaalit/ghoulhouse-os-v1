@@ -16,7 +16,7 @@
     "db:types": "node scripts/database-foundation.mjs types",
     "db:types:check": "node scripts/database-foundation.mjs check-types",
     "verify:eu": "node scripts/verify-eu-bootstrap.mjs",
-    "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts tests/auth/reauthentication.test.ts tests/auth/workspace-ui.test.ts tests/auth/management-overview.test.ts",
+    "test:auth": "tsx --test tests/auth/integration.test.ts tests/auth/workspace.test.ts tests/auth/reauthentication.test.ts tests/auth/workspace-ui.test.ts tests/auth/management-overview.test.ts tests/auth/next-task.test.ts",
     "test:e2e:workspace": "tsx scripts/auth-e2e.ts",
     "test:company": "tsx --test tests/company/company.test.ts tests/company/contacted-pipeline.test.ts tests/company/opportunity-transition.test.ts tests/company/personal-queue.test.ts",
     "test:e2e:company": "tsx scripts/company-e2e.ts",

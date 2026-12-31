@@ -5,6 +5,7 @@ import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.s
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
+import { NextTaskPanel } from "./next-task";
 import { OperationsWorkflow } from "./operations-workflow";
 import {
   ManagementHelp,
@@ -479,6 +480,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
+        <NextTaskPanel work={work} salesTasks={salesTasks} />
         <PersonalOverview data={data} />
         <OperationsWorkflow data={data} mode="operations" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
@@ -526,6 +528,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
           ))}
         </nav>
       )}
+      <NextTaskPanel work={work} salesTasks={salesTasks} />
       {role?.id === "management" && <ManagementStart data={data} />}
       {leadWorkspace && <OperationsWorkflow data={data} mode="lead" />}
       {leadWorkspace && <FocusTaskPanel work={work} userId={userId} />}
