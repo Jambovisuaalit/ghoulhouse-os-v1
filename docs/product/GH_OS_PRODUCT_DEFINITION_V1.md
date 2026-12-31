@@ -42,7 +42,7 @@ The completion columns live in `supabase/candidates/gh_os_work_task_completion_v
 - columns present → `done` requires outcome and evidence, and the completed list shows the recorded result and evidence;
 - probe failed for another reason → completion fails closed (`WorkspaceUnavailable`), never marks a task done without a record.
 
-Applying the candidate SQL switches the gate on without further code changes.
+Applying the candidate SQL switches the gate on without further code changes. The SQL is replay-verified on a disposable PostgreSQL model of `public.work_tasks` by `scripts/work-task-completion-test.mjs` (`npm run db:test:completion`): double-apply idempotency, length constraints, column grants and RLS isolation.
 
 ### Ordering rule
 
