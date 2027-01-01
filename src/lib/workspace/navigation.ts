@@ -189,6 +189,7 @@ const legacyTitles: Readonly<Record<string, string>> = {
 };
 export function routeTitle(pathname: string): string {
   if (pathname === "/workspace") return "Työpöytä";
+  if (pathname === "/workspace/next-action") return "Seuraava toimenpide";
   return (
     legacyTitles[pathname] ??
     workspaceRoutes.find((route) => route.href === canonicalNavigationPath(pathname))?.title ??

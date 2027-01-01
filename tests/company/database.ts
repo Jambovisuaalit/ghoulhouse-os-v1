@@ -4,13 +4,18 @@ import type { LocalDataHandler } from "../auth/fixture";
 import { readdir, readFile } from "node:fs/promises";
 
 // SQL-backed REST subset ONLY for loopback tests. Not a PostgREST replacement or app code.
-export async function companyDatabase() {
+export async function companyDatabase(options: { nextAction?: boolean } = {}) {
   const db = new PGlite();
   await db.exec(await readFile("supabase/tests/rbac/postgres-auth-fixture.sql", "utf8"));
   for (const name of (await readdir("supabase/migrations")).filter((n) => n.endsWith(".sql")).sort())
     await db.exec(await readFile(`supabase/migrations/${name}`, "utf8"));
+  if (options.nextAction) {
+    await db.exec(await readFile("tests/dashboard/work-task-fixture.sql", "utf8"));
+    await db.exec(await readFile("supabase/candidates/gh_next_action_engine_v1.sql", "utf8"));
+  }
   let seeded = false;
   const tables = new Set([
+    ...(options.nextAction ? ["work_tasks"] : []),
     "crm_companies",
     "crm_personal_sales_queue",
     "suppression_list",
@@ -122,6 +127,19 @@ export async function companyDatabase() {
               return { status: 200, data: r.rows[0].value };
             }
             const commercial: Record<string, readonly string[]> = {
+              ...(options.nextAction
+                ? {
+                    "rpc/gh_next_action_snapshot": ["p_org"],
+                    "rpc/gh_save_next_action_context": [
+                      "p_org",
+                      "p_kind",
+                      "p_task",
+                      "p_impact",
+                      "p_dependencies",
+                      "p_revision",
+                    ],
+                  }
+                : {}),
               "rpc/gh_commercial_contract_status": [
                 "p_org",
                 "p_contract",

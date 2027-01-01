@@ -5,6 +5,7 @@ import type { HomeTask, Loaded, RoleHomeData } from "@/lib/dashboard/role-home.s
 import { dateTime, money } from "@/lib/workspace/sales-data";
 
 import { ManagementOverview } from "./management-overview";
+import { NextActionCard } from "./next-action-card";
 import { OperationsWorkflow } from "./operations-workflow";
 import {
   ManagementHelp,
@@ -479,6 +480,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
         <p role="status" className="sr-only">
           Nykyinen organisaatio: {organization}
         </p>
+        <NextActionCard tasks={data.nextActionTasks} now={data.evaluatedAt} />
         <PersonalOverview data={data} />
         <OperationsWorkflow data={data} mode="operations" />
         <div className="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
@@ -511,6 +513,7 @@ export function RoleHomeView({ data, organization }: { data: RoleHomeData; organ
       <p role="status" className="sr-only">
         Nykyinen organisaatio: {organization}
       </p>
+      <NextActionCard tasks={data.nextActionTasks} now={data.evaluatedAt} />
       <PageHeader title={role?.title ?? "Oma työpöytä"} description={day.label} />
       {roles.length > 1 && (
         <nav aria-label="Roolikohtaiset työpöydät" className="flex flex-wrap gap-2">

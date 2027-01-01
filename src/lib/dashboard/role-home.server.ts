@@ -8,6 +8,7 @@ import { ownProfile } from "@/lib/workspace/context";
 import type { workspaceContext } from "@/lib/workspace/server";
 
 import { loadManagementOverview } from "./management-overview";
+import { loadNextActionTasks } from "./next-action.server";
 import {
   helsinkiDay,
   helsinkiWeekWindow,
@@ -233,6 +234,7 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
   const roles = permittedRoleHomes(permissions);
   const role = requested ? roles.find((item) => item.id === requested) : roles[0];
   if (requested && !role) return null;
+  const nextActionPromise = loadNextActionTasks(client, org, userId);
   const day = helsinkiDay(now);
   const window = helsinkiWorkWindow(now);
   const isManager = role?.id === "management";
@@ -286,7 +288,8 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
         : null,
     ]);
   const weeklyWindow = isFocusedOperations(permissions) && isManager ? helsinkiWeekWindow(now) : null;
-  const [management, profile, weeklyShifts, completedWork] = await Promise.all([
+  const [nextActionTasks, management, profile, weeklyShifts, completedWork] = await Promise.all([
+    nextActionPromise,
     isManager ? loadManagementOverview(client, org, userId, now) : null,
     isManager ? ownProfile(client, userId).catch(() => null) : null,
     weeklyWindow ? loadShifts(client, org, weeklyWindow, userId) : null,
@@ -307,6 +310,8 @@ export async function getRoleHome(context: Context, requested?: RoleHome, now = 
     ),
   ]);
   return {
+    nextActionTasks,
+    evaluatedAt: now.toISOString(),
     management,
     displayName: profile?.display_name ?? null,
     weeklyWindow,
