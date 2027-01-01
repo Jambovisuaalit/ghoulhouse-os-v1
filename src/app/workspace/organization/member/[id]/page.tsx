@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { EntityDetail } from "@/components/entity/entity-detail";
 import { requirePermission } from "@/lib/auth/authorization.server";
+import { activeMemberNames } from "@/lib/workspace/member-directory";
 import { workspaceContext } from "@/lib/workspace/server";
 
 export default async function MemberPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,6 +27,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     .maybeSingle();
   if (member.error) return <p role="alert">Ei saatavilla.</p>;
   if (!member.data) redirect("/404");
+  const names = await activeMemberNames(context.client, [member.data]).catch(() => null);
   const roles = await context.client
     .from("membership_roles")
     .select("role_code,granted_at")
@@ -56,10 +58,11 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         status={member.data.status === "active" ? "Aktiivinen" : "Keskeytetty"}
         owner={null}
         fields={[
-          { label: "Profiilinimi", value: null },
+          { label: "Profiilinimi", value: names?.get(id) ?? null },
           { label: "Jäsenyys luotu", value: member.data.created_at },
         ]}
       >
+        {names === null && <p role="alert">Profiilinimeä ei voitu ladata.</p>}
         <section>
           <h2 className="font-semibold">Organisaatiokohtaiset roolit</h2>
           {roles.error ? (

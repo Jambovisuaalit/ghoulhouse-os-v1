@@ -16,6 +16,7 @@
 // 20261228074500_gh_os_active_accounts_v1.sql: 569013b67883f7908454e25ac1c85cd3462117ab096fac3e6f3e88c8d86661e4
 // 20261228080200_gh_os_finance_reconciliation_v1.sql: 57a81c6eaec60c26f8c1ac3dab36033592fae302fbec5830f15fba89ec818f46
 // 20261228203818_gh_os_content_workspace_v1.sql: 84b321ccf22e6b5459443928d4b1092911557e3839a6906614c9f3078aa5794d
+// 20261230060636_gh_os_org_directory_profile_names.sql: 1ae006839003d73c6a7dc4db9f4b558e4ddd12683a00e18f14f2116c666c8a28
 // This is the candidate schema, NOT an attestation of the remote database.
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 

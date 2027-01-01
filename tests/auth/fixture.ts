@@ -32,6 +32,12 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   let suspendedA = false;
   let noMemberships = false;
   let dataUnavailable = false;
+  let directoryData = false;
+  let directoryUnavailable = false;
+  const directoryPeer = randomUUID();
+  const directoryPeer2 = randomUUID();
+  const directorySuspended = randomUUID();
+  const directoryForeign = randomUUID();
   let roleHomeData = false;
   let contentData = false;
   let researchData = false;
@@ -144,6 +150,10 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         foreignOrg,
         userId,
         contentCompany,
+        directoryPeer,
+        directoryPeer2,
+        directorySuspended,
+        directoryForeign,
         researchId,
         otherResearchId,
         displayName,
@@ -166,6 +176,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.suspendedA === "boolean") suspendedA = body.suspendedA;
       if (typeof body.noMemberships === "boolean") noMemberships = body.noMemberships;
       if (typeof body.dataUnavailable === "boolean") dataUnavailable = body.dataUnavailable;
+      if (typeof body.directoryData === "boolean") directoryData = body.directoryData;
+      if (typeof body.directoryUnavailable === "boolean") directoryUnavailable = body.directoryUnavailable;
       if (typeof body.roleHomeData === "boolean") roleHomeData = body.roleHomeData;
       if (typeof body.contentData === "boolean") contentData = body.contentData;
       if (typeof body.researchData === "boolean") researchData = body.researchData;
@@ -193,6 +205,8 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         suspendedA = false;
         noMemberships = false;
         dataUnavailable = false;
+        directoryData = false;
+        directoryUnavailable = false;
         roleHomeData = false;
         contentData = false;
         researchData = false;
@@ -440,6 +454,52 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
               ]
             : [];
         send(200, { count: body.p_org === orgA ? 1 : 0, rows });
+        return;
+      }
+      // Opt-in directory fixture models the selected organization and RLS.
+      if (
+        directoryData &&
+        request.method === "GET" &&
+        url.pathname === "/rest/v1/memberships" &&
+        url.searchParams.get("select") === "profile_id,status,created_at"
+      ) {
+        const scope = url.searchParams.get("organization_id");
+        if (!permissions.includes("organization.members_read") || scope !== `eq.${orgA}` || suspendedA || noMemberships) {
+          send(403, {});
+          return;
+        }
+        const target = url.searchParams.get("profile_id");
+        const rows = [userId, directoryPeer, directoryPeer2, directorySuspended].map((id) => ({
+          profile_id: id,
+          status: id === directorySuspended ? "suspended" : "active",
+          created_at: "2026-12-26T00:00:00Z",
+        }));
+        send(200, rows.filter((row) => !target || target === `eq.${row.profile_id}`));
+        return;
+      }
+      if (
+        directoryData &&
+        request.method === "GET" &&
+        url.pathname === "/rest/v1/profiles" &&
+        url.searchParams.get("id")?.startsWith("in.")
+      ) {
+        if (directoryUnavailable) {
+          send(503, {});
+          return;
+        }
+        const names = [
+          { id: userId, display_name: displayName },
+          { id: directoryPeer, display_name: "Testijäsen Myynti" },
+          { id: directoryPeer2, display_name: "Testijäsen Johto" },
+        ];
+        const ids = url.searchParams.get("id")?.slice(4, -1).split(",") ?? [];
+        // Check the query itself: an inactive or foreign member must never be requested.
+        if (url.searchParams.get("select") !== "id,display_name" || ids.some((id) => !names.some((row) => row.id === id))) {
+          send(400, { message: "Invalid directory scope" });
+          return;
+        }
+        send(200, names.filter((row) => ids.includes(row.id) && (row.id === userId ||
+          (permissions.includes("organization.members_read") && !suspendedA && !noMemberships))));
         return;
       }
       if (url.pathname === "/rest/v1/memberships" && request.method === "GET") {
