@@ -1,18 +1,11 @@
 import Link from "next/link";
 
-import {
-  ArrowUpRight,
-  CalendarDays,
-  CheckCircle2,
-  ChevronRight,
-  CircleHelp,
-  ClipboardList,
-  CreditCard,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronRight, CircleHelp, ClipboardList, CreditCard, Users } from "lucide-react";
 
 import type { HomeTask, RoleHomeData } from "@/lib/dashboard/role-home.server";
+import type { TaskCompletionMode } from "@/lib/dashboard/task-completion";
 
+import { WorkTaskActions } from "./work-task-actions";
 import { randomUUID } from "node:crypto";
 
 const guides = [
@@ -228,7 +221,9 @@ export function PersonalOverview({ data }: { data: RoleHomeData }) {
                     {"description" in task && task.description && (
                       <p className="text-sm whitespace-pre-wrap">{task.description}</p>
                     )}
-                    {task.assigned_to === data.userId && <PersonalTaskActions task={task} />}
+                    {task.assigned_to === data.userId && (
+                      <PersonalTaskActions task={task} completion={data.taskCompletion} />
+                    )}
                   </div>
                 </details>
               </li>
@@ -260,25 +255,11 @@ export function PersonalOverview({ data }: { data: RoleHomeData }) {
   );
 }
 
-export function PersonalTaskActions({ task }: { task: HomeTask }) {
+export function PersonalTaskActions({ task, completion }: { task: HomeTask; completion: TaskCompletionMode }) {
   if ("prospect_id" in task) return null;
   return (
-    <div className="flex flex-wrap gap-2 pt-2">
-      {(task.status === "open" ? ["in_progress", "done"] : ["done"]).map((next) => (
-        <form key={next} action="/workspace/work-task/save" method="post">
-          <input type="hidden" name="action" value="transition" />
-          <input type="hidden" name="id" value={task.id} />
-          <input type="hidden" name="status" value={task.status} />
-          <input type="hidden" name="next" value={next} />
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
-          >
-            {next === "done" ? <CheckCircle2 size={16} aria-hidden="true" /> : null}
-            {next === "done" ? "Merkitse valmiiksi" : "Aloita"}
-          </button>
-        </form>
-      ))}
+    <div className="pt-2">
+      <WorkTaskActions task={task} completion={completion} variant="compact" />
     </div>
   );
 }

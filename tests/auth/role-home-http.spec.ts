@@ -259,7 +259,7 @@ test("role homes show scoped personal management help and enforce own-task mutat
       await request.post("/workspace/organization", { headers, form: { organization_id: a.orgA }, maxRedirects: 0 })
     ).status(),
   ).toBe(303);
-  const home = async () => await (await request.get("/workspace")).text();
+  const home = async (url = "/workspace") => await (await request.get(url)).text();
   const initial = await home();
   expect(initial).toContain("Hei, Testikäyttäjä!");
   expect(initial).toContain('data-workspace="personal-operations"');
@@ -296,18 +296,103 @@ test("role homes show scoped personal management help and enforce own-task mutat
   expect((await post({ action: "transition", id: randomUUID(), status: "open", next: "done" })).status()).toBe(409);
   expect((await post({ action: "transition", id, status: "open", next: "in_progress" })).status()).toBe(303);
   expect((await post({ action: "transition", id, status: "open", next: "done" })).status()).toBe(409);
-  expect((await post({ action: "transition", id, status: "in_progress", next: "done" })).status()).toBe(303);
-  const completed = await home();
+  const finished = await post({ action: "transition", id, status: "in_progress", next: "done" });
+  expect(finished.status()).toBe(303);
+  const handoffURL = new URL(finished.headers().location ?? "", origin);
+  expect(handoffURL.pathname).toBe("/workspace");
+  expect(handoffURL.searchParams.get("valmis")).toBe(id);
+  const completed = await home(handoffURL.pathname + handoffURL.search);
   expect(completed).toContain("Valmiit omat työtehtävät");
   expect(completed).toContain(form.title);
   expect(completed.slice(completed.indexOf("Valmiit omat työtehtävät"))).toContain(form.title);
   expect(completed).not.toContain("Fixture: kollegan valmis tehtävä");
+  expect(completed).toContain("Työ kirjattu valmiiksi");
+  const notice = completed.slice(completed.indexOf('aria-label="Tallennettu työ"'));
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain(form.title);
+  // An id that is not one of the user's own completed rows never produces a confirmation.
+  expect(await home(`/workspace?valmis=${randomUUID()}`)).not.toContain("Työ kirjattu valmiiksi");
   await control({ permissions: ["management.read"] });
   expect(await home()).not.toContain("Lisää oma tehtävä");
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
   await control({ permissions: ["sales.read"] });
   expect(await home()).not.toContain("Apua päivittäiseen työhön");
   expect((await post({ ...form, id: randomUUID() })).status()).toBe(403);
+});
+
+test("role homes show scoped focus mode across start, recorded completion and the next action", async ({ request }) => {
+  await control({ reset: true });
+  await control({ roleHomeData: true, taskOutcomes: true, permissions: ["management.read", "management.write"] });
+  const a = await fetch(`${fixtureURL}/_fixture`).then((r) => r.json());
+  expect(
+    (
+      await request.post("/auth/sign-in", { headers, form: { email: a.email, password: a.password }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  expect(
+    (
+      await request.post("/workspace/organization", { headers, form: { organization_id: a.orgA }, maxRedirects: 0 })
+    ).status(),
+  ).toBe(303);
+  const post = (data: Record<string, string>) =>
+    request.post("/workspace/work-task/save", { headers, form: data, maxRedirects: 0 });
+
+  const id = randomUUID();
+  const twoDaysAgo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Helsinki" }).format(
+    new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+  );
+  expect(
+    (
+      await post({
+        action: "create",
+        id,
+        title: "Fixture: fokustestin kärkitehtävä",
+        description: "",
+        priority: "1",
+        due: twoDaysAgo,
+      })
+    ).status(),
+  ).toBe(303);
+
+  const focus = await (await request.get("/workspace?focus=1")).text();
+  expect(focus).toContain('data-workspace="focus"');
+  expect(focus).not.toContain('data-workspace="personal-operations"');
+  expect(focus).not.toContain("Fokusnäkymä");
+  expect(focus).not.toContain("Lisää oma tehtävä");
+  expect(focus).toContain("Näytä koko työpäivä");
+  expect(focus).toContain("Jonossa");
+  const topCard = focus.slice(focus.indexOf('aria-label="Prioriteetti 1"'));
+  expect(topCard.slice(0, topCard.indexOf("</article>"))).toContain("Fixture: fokustestin kärkitehtävä");
+
+  const started = await post({ action: "transition", id, status: "open", next: "in_progress", from: "focus" });
+  expect(started.status()).toBe(303);
+  const startedURL = new URL(started.headers().location ?? "", origin);
+  expect(startedURL.pathname).toBe("/workspace");
+  expect(startedURL.searchParams.get("focus")).toBe("1");
+  expect(startedURL.searchParams.get("valmis")).toBeNull();
+
+  const finished = await post({
+    action: "transition",
+    id,
+    status: "in_progress",
+    next: "done",
+    outcome: "Soitto tehty ja tarjous lähetetty",
+    evidence: "Asiakas hyväksyi sähköpostilla",
+    from: "focus",
+  });
+  expect(finished.status()).toBe(303);
+  const handoffURL = new URL(finished.headers().location ?? "", origin);
+  expect(handoffURL.searchParams.get("focus")).toBe("1");
+  expect(handoffURL.searchParams.get("valmis")).toBe(id);
+
+  const handedOff = await (await request.get(handoffURL.pathname + handoffURL.search)).text();
+  expect(handedOff).toContain('data-workspace="focus"');
+  expect(handedOff).toContain("Työ kirjattu valmiiksi");
+  const notice = handedOff.slice(handedOff.indexOf('aria-label="Tallennettu työ"'));
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain("Soitto tehty ja tarjous lähetetty");
+  expect(notice.slice(0, notice.indexOf("</section>"))).toContain("Asiakas hyväksyi sähköpostilla");
+  const nextTop = handedOff.slice(handedOff.indexOf('aria-label="Prioriteetti 1"'));
+  expect(nextTop.slice(0, nextTop.indexOf("</article>"))).not.toContain("Fixture: fokustestin kärkitehtävä");
+  expect(nextTop.slice(0, nextTop.indexOf("</article>"))).toContain("Fixture: oma erääntynyt");
 });
 const originForTest = origin;
 

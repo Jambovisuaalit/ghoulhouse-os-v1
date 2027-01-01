@@ -45,6 +45,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
   const personalWork = new Map<string, Record<string, unknown>>();
   let roleHomeForeignData = false;
   let roleHomeUnavailable = false;
+  let taskOutcomes = false;
   let displayName = "Testikäyttäjä";
   let profileExists = true;
   let emptyWrites = false;
@@ -172,6 +173,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (typeof body.researchForeignData === "boolean") researchForeignData = body.researchForeignData;
       if (typeof body.roleHomeForeignData === "boolean") roleHomeForeignData = body.roleHomeForeignData;
       if (typeof body.roleHomeUnavailable === "boolean") roleHomeUnavailable = body.roleHomeUnavailable;
+      if (typeof body.taskOutcomes === "boolean") taskOutcomes = body.taskOutcomes;
       if (typeof body.profileExists === "boolean") profileExists = body.profileExists;
       if (typeof body.emptyWrites === "boolean") emptyWrites = body.emptyWrites;
       if (typeof body.invited === "boolean") invited = body.invited;
@@ -202,6 +204,7 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
         personalWork.clear();
         roleHomeForeignData = false;
         roleHomeUnavailable = false;
+        taskOutcomes = false;
         displayName = "Testikäyttäjä";
         profileExists = true;
         emptyWrites = false;
@@ -734,9 +737,10 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
           send(200, []);
           return;
         }
+        const completionKeys = taskOutcomes ? ["completion_outcome", "completion_evidence"] : [];
         if (
           !["in_progress", "done"].includes(String(body.status)) ||
-          Object.keys(body).some((k) => !["status", "completed_at"].includes(k))
+          Object.keys(body).some((k) => !["status", "completed_at", ...completionKeys].includes(k))
         ) {
           send(400, {});
           return;
@@ -749,6 +753,14 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
       if (roleHomeData && table && homeTables.includes(table) && request.method === "GET") {
         if (roleHomeUnavailable) {
           send(503, { message: "Synthetic unavailable" });
+          return;
+        }
+        if (
+          table === "work_tasks" &&
+          !taskOutcomes &&
+          (url.searchParams.get("select") ?? "").includes("completion_outcome")
+        ) {
+          send(400, { code: "42703", message: "column work_tasks.completion_outcome does not exist" });
           return;
         }
         if (url.searchParams.get("organization_id") !== `eq.${orgA}`) {
@@ -795,6 +807,12 @@ export async function startAuthFixture(dataHandler?: LocalDataHandler) {
                   title: "Fixture: oma valmis tehtävä",
                   due_at: date(start),
                   completed_at: date(start + 3000),
+                  ...(taskOutcomes
+                    ? {
+                        completion_outcome: "Fixture: valmis tulos",
+                        completion_evidence: "Fixture: asiakas hyväksyi",
+                      }
+                    : {}),
                 },
                 { ...colleague, ...work, title: "Fixture: kollegan tänään", due_at: date(start + 7200000) },
                 {
